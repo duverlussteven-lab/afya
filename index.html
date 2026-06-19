@@ -532,7 +532,9 @@ footer{background:var(--ink);padding:60px 52px 32px}
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="city-autocomplete.js"></script>
 <script src="i18n.js" defer></script>
+<script src="ai-planner.js" defer></script>
 <script src="add-to-modal.js" defer></script>
 </head>
 <body>
@@ -564,10 +566,10 @@ footer{background:var(--ink);padding:60px 52px 32px}
     </div>
 
     <label>Email</label>
-    <input type="email" id="authEmail" placeholder="you@example.com">
+    <input type="email" id="authEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')handleAuth()">
 
     <label>Password</label>
-    <input type="password" id="authPassword" placeholder="At least 6 characters">
+    <input type="password" id="authPassword" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter')handleAuth()">
 
     <div id="authError" style="display:none;color:var(--red);font-size:12px;margin-bottom:12px;padding:10px;background:rgba(201,79,58,.1);border-radius:8px"></div>
 
@@ -774,11 +776,11 @@ footer{background:var(--ink);padding:60px 52px 32px}
       <a href="#activities" class="btn-ghost" data-i18n="hero_cta2">Browse Activities</a>
     </div>
     <div class="hero-trust">
-      <div><div class="trust-num">4.8</div><div class="trust-stars"><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span></div><div class="trust-label" data-i18n="trust_rating">Average rating</div></div>
+      <div><div class="trust-num" id="trustAvgRating">—</div><div class="trust-stars" id="trustStars"><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span></div><div class="trust-label" data-i18n="trust_rating">Average rating</div></div>
       <div class="trust-div"></div>
-      <div><div class="trust-num" id="totalReviewCount">2,847</div><div class="trust-label" data-i18n="trust_reviews">Verified reviews</div></div>
+      <div><div class="trust-num" id="totalReviewCount">—</div><div class="trust-label" data-i18n="trust_reviews">Verified reviews</div></div>
       <div class="trust-div"></div>
-      <div><div class="trust-num">98%</div><div class="trust-label" data-i18n="trust_recommend">Would recommend</div></div>
+      <div><div class="trust-num" id="trustRecommend">—</div><div class="trust-label" data-i18n="trust_recommend">Would recommend</div></div>
       <div class="trust-div"></div>
       <div><div class="trust-num">45+</div><div class="trust-label" data-i18n="trust_cities">Cities covered</div></div>
     </div>
@@ -789,8 +791,8 @@ footer{background:var(--ink);padding:60px 52px 32px}
 <div class="tp-band">
   <div class="tp-logo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="#00B67A"/></svg>Trustpilot</div>
   <div class="tp-stars"><div class="tp-star">★</div><div class="tp-star">★</div><div class="tp-star">★</div><div class="tp-star">★</div><div class="tp-star">★</div></div>
-  <div class="tp-score">4.8</div>
-  <div class="tp-count">1,204 reviews on Trustpilot</div>
+  <div class="tp-score" id="tpScore">—</div>
+  <div class="tp-count" id="tpCount">— reviews</div>
   <div class="tp-badge">Excellent</div>
 </div>
 
@@ -834,7 +836,7 @@ footer{background:var(--ink);padding:60px 52px 32px}
         <div class="section-divider"><span data-i18n="label_prefs">Preferences</span></div>
         <div class="form-grid-3">
           <div class="form-group"><label data-i18n="flabel_city">City</label>
-            <select id="citySel"><option>New York, USA</option><option>Paris, France</option><option>London, UK</option><option>Tokyo, Japan</option><option>Barcelona, Spain</option><option>Lisbon, Portugal</option><option>Rome, Italy</option><option>Berlin, Germany</option></select>
+            <input type="text" id="citySel" placeholder="Search a city…" autocomplete="off" style="width:100%">
           </div>
           <div class="form-group"><label data-i18n="flabel_radius">Radius</label>
             <select id="radiusSel"><option value="1">1 km — Walking only</option><option value="5">5 km — Neighbourhood</option><option value="15" selected>15 km — City wide</option><option value="30">30 km — Greater area</option><option value="50">50 km — Day trip</option></select>
@@ -853,6 +855,32 @@ footer{background:var(--ink);padding:60px 52px 32px}
             <div class="budget-row"><span class="budget-unit">$</span><input type="number" id="budgetMax" value="200" min="0" class="budget-input"></div>
           </div>
         </div>
+
+        <div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(157,79,204,.06);border:1px solid rgba(157,79,204,.18);border-radius:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="flex:1">
+      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px">
+        🌙 Include nightlife activities?
+      </div>
+      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)">
+        AFYA AI will recommend evening/night activities if available (bars, shows, jazz clubs, etc.)
+      </div>
+    </div>
+    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
+      <input type="checkbox" id="wantsNightlife" style="opacity:0;width:0;height:0">
+      <span class="toggle-slider" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
+    </label>
+  </div>
+</div>
+
+<style>
+  #wantsNightlife:checked + .toggle-slider { background:#9D4FCC !important; }
+  #wantsNightlife + .toggle-slider:before {
+    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
+    background:#FFF;border-radius:50%;transition:.2s;
+  }
+  #wantsNightlife:checked + .toggle-slider:before { transform:translateX(22px); }
+</style>
 
         <div class="section-divider"><span data-i18n="label_acts">What activities?</span></div>
         <div class="chips" id="actChips">
@@ -974,9 +1002,9 @@ footer{background:var(--ink);padding:60px 52px 32px}
     </div>
     <div class="rating-summary reveal">
       <div class="rating-big">
-        <div class="rating-num-big">4.8</div>
+        <div class="rating-num-big" id="ratingNumBig">—</div>
         <div class="rating-stars-big" id="mainStars"></div>
-        <div class="rating-count-big" id="mainCount">Based on 2,847 reviews</div>
+        <div class="rating-count-big" id="mainCount">—</div>
       </div>
       <div class="rating-bars" id="ratingBars"></div>
       <div class="rating-actions">
@@ -1709,7 +1737,7 @@ function toggleChip(el){ el.classList.toggle('on'); }
 function timeToMins(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
 function minsToTime(m){ return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
 
-function generate(){
+async function generate(){
   const who = document.querySelector('.who-pill.on')?.dataset.who||'friends';
   const city = document.getElementById('citySel').value;
   const cityName = city.split(',')[0];
@@ -1728,6 +1756,45 @@ function generate(){
   const pace = document.getElementById('paceSel').value;
   const count = pace==='relaxed'?4:pace==='packed'?8:6;
 
+  // ── État chargement ──
+  const genBtn = document.querySelector('.gen-btn');
+  const genSpan = genBtn?.querySelector('span');
+  if(genBtn){ genBtn.disabled=true; if(genSpan) genSpan.textContent='Generating…'; }
+
+  // ── IA réelle (single day uniquement) ──
+  let usedAI = false;
+  if(window.AfyaAI && !multi){
+    try{
+      const date = document.getElementById('startDate').value || new Date().toISOString().split('T')[0];
+      const radius = parseInt(document.getElementById('radiusSel').value)||15;
+      const nightlife = document.getElementById('wantsNightlife')?.checked||false;
+
+      const result = await window.AfyaAI.generatePlan({
+        city:cityName, date, leaveAt:leave, returnBy:returnT,
+        group:who, pace, budgetMin:bMin, budgetMax:bMax,
+        categories:tags, radius, wantsNightlife:nightlife
+      });
+
+      if(result.success && result.schedule && result.schedule.length > 0){
+        document.getElementById('resTitle').innerHTML=`Your Day in <em>${cityName}</em>`;
+        document.getElementById('aiSummary').textContent = result.summary;
+        document.getElementById('aiSumLabel').textContent = t('sum_label');
+        window.AfyaAI.renderSchedule(result,'timeline','dayTabs');
+        usedAI = true;
+      }
+    } catch(e){ console.warn('AfyaAI error, fallback mock:', e); }
+  }
+
+  if(genBtn){ genBtn.disabled=false; if(genSpan) genSpan.textContent=t('gen_btn')||'Generate My Schedule'; }
+
+  if(usedAI){
+    const r = document.getElementById('results');
+    r.classList.add('show');
+    setTimeout(()=>r.scrollIntoView({behavior:'smooth',block:'start'}),200);
+    return;
+  }
+
+  // ── Fallback mock ──
   const all = actData[who]||actData.friends;
   let filtered = all.filter(a=>tags.includes(a.tag)&&a.cost>=bMin&&a.cost<=bMax);
   if(filtered.length<2) filtered = all.filter(a=>tags.includes(a.tag));
@@ -1781,7 +1848,7 @@ function buildSingle(acts, leave, returnT){
       <div style="flex:1">
         <div class="tl-card">
           <div class="tl-emoji">${act.emoji}</div>
-          <div class="tl-info"><div class="tl-name">${act.name}</div><div class="tl-desc">${act.desc} · Until ${endTime}</div></div>
+          <div class="tl-info"><div class="tl-name">${act.name}</div><div class="tl-desc">${act.desc} · <span>Until ${endTime}</span></div></div>
           <div class="tl-tag">${act.tag}</div>
           <div class="tl-price ${act.cost===0?'free':''}">${act.cost===0?'🆓 Free':'$'+act.cost}</div>
           <button class="add1-btn" onclick="addOne(this,'${act.name.replace(/'/g,"\\'")}')">+ Cal</button>
@@ -1849,7 +1916,7 @@ function renderMultiDay(idx, acts, city, leave, returnT, showHotel){
       <div style="flex:1">
         <div class="tl-card">
           <div class="tl-emoji">${act.emoji}</div>
-          <div class="tl-info"><div class="tl-name">${act.name}</div><div class="tl-desc">${act.desc} · Until ${endTime}</div></div>
+          <div class="tl-info"><div class="tl-name">${act.name}</div><div class="tl-desc">${act.desc} · <span>Until ${endTime}</span></div></div>
           <div class="tl-tag">${act.tag}</div>
           <div class="tl-price ${act.cost===0?'free':''}">${act.cost===0?'🆓 Free':'$'+act.cost}</div>
           <button class="add1-btn" onclick="addOne(this,'${act.name.replace(/'/g,"\\'")}')">+ Cal</button>
@@ -2029,28 +2096,11 @@ function addResto(btn,name){ btn.textContent='✓ Added'; btn.classList.add('add
 
 // ═════════════════════ REVIEWS ═════════════════════
 const avatarColors = ['#6D8F82','#3B5068','#C94F3A','#D4A843','#4A9E6F','#7A5C8A','#4A7AB5'];
-let totalReviews = 2847;
 let currentFilter = 'all';
 let reviewPage = 1;
 
-// Avis simulés Trustpilot/Google (fallback tant qu'on n'a pas 20 avis AFYA)
-const simulatedReviews = [
-  {id:'sim1',name:'Sophie L.',city:'Paris',title:'Transformed how I travel',body:'AFYA planned our 3-day Barcelona trip from scratch. Every activity was perfectly timed, the budget was spot on. The departure time alerts saved us multiple times.',stars:5,date:'March 12, 2026',source:'trustpilot',trip:'👫 Friends',helpful:142,avatar:'SL',color:'#6D8F82',featured:true,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim2',name:'Marco V.',city:'Milan',title:'The AI summary was surprisingly accurate',body:'Planned a romantic weekend in Lisbon. The AI summary genuinely captured the mood — poetic, warm, and spot on. My girlfriend cried reading it.',stars:5,date:'March 8, 2026',source:'google',trip:'❤️ Couple',helpful:89,avatar:'MV',color:'#C94F3A',featured:true,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim3',name:'Emma R.',city:'London',title:'Great for families',body:'Three kids and a husband who hates museums. AFYA somehow satisfied everyone. The Family mode really understands what works for mixed age groups.',stars:5,date:'Feb 28, 2026',source:'google',trip:'🏠 Family',helpful:67,avatar:'ER',color:'#D4A843',featured:false,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim4',name:'James K.',city:'New York',title:'Used it for a client day',body:'Business mode is surprisingly refined. The restaurant choices were Michelin-level and the pacing was perfect for a full day of client entertainment.',stars:5,date:'Feb 20, 2026',source:'trustpilot',trip:'💼 Business',helpful:211,avatar:'JK',color:'#3B5068',featured:false,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim5',name:'Amira T.',city:'Dubai',title:'Multi-day planning is flawless',body:'Used the multi-day planner for 5 days in Kyoto. Hotel suggestions were well-priced and perfectly located. Must-use for any Japan trip.',stars:5,date:'Feb 14, 2026',source:'trustpilot',trip:'🎒 Solo',helpful:94,avatar:'AT',color:'#4A9E6F',featured:true,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim6',name:'Lucas P.',city:'São Paulo',title:'Good but sometimes generic',body:'Really love the concept and the UI is beautiful. 4 stars because some activity suggestions felt more touristy than I hoped. But the planning engine is genuinely useful.',stars:4,date:'Feb 10, 2026',source:'google',trip:'🎒 Solo',helpful:38,avatar:'LP',color:'#7A5C8A',featured:false,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim7',name:'Chloe M.',city:'Amsterdam',title:'Perfect for weekend plans',body:'Saturday morning, no plans. Opened AFYA, set parameters. Had a full day itinerary in 3 seconds. We followed it and had one of the best days ever.',stars:5,date:'Feb 5, 2026',source:'trustpilot',trip:'👫 Friends',helpful:178,avatar:'CM',color:'#6D8F82',featured:false,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim8',name:'Ryo N.',city:'Tokyo',title:'Departure feature is genius',body:'The "leave by X:XX" notice between activities is the best feature. I used to always lose track of time. Now every transition is perfectly planned.',stars:5,date:'Jan 30, 2026',source:'trustpilot',trip:'👫 Friends',helpful:55,avatar:'RN',color:'#C94F3A',featured:false,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim9',name:'Fatima A.',city:'Casablanca',title:'Budget filters actually work',body:'Set max $60 per person for Paris. AFYA found real quality activities within budget — free museums on Sunday, market picnic, cheap excellent bistro.',stars:5,date:'Jan 24, 2026',source:'trustpilot',trip:'👫 Friends',helpful:73,avatar:'FA',color:'#D4A843',featured:false,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim10',name:'Tom B.',city:'Sydney',title:'Needs more local gems',body:'Obvious tourist spots are great but I want hidden gems. Restaurant suggestions leaned heavily towards chains rather than independent spots.',stars:3,date:'Jan 18, 2026',source:'google',trip:'🎒 Solo',helpful:22,avatar:'TB',color:'#4A7AB5',featured:false,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim11',name:'Yuki S.',city:'Osaka',title:'Used it every day',body:'10 days in Japan with 4 friends and different interests. AFYA handled everything — temples, street food, shopping. Each day had something for everyone.',stars:5,date:'Jan 12, 2026',source:'trustpilot',trip:'👫 Friends',helpful:130,avatar:'YS',color:'#4A9E6F',featured:true,is_approved:true,is_verified:false,replies:[]},
-  {id:'sim12',name:'Isabella C.',city:'Rome',title:'Couple mode is pure magic',body:'Surprise trip to Amalfi using couple mode. The AI summary made us both emotional — it described our trip as if it had already happened. Then we went and it matched perfectly.',stars:5,date:'Jan 8, 2026',source:'trustpilot',trip:'❤️ Couple',helpful:98,avatar:'IC',color:'#C94F3A',featured:true,is_approved:true,is_verified:false,replies:[]},
-];
-
-// allReviews est dynamique : combine Supabase + simulés selon la règle des 20 avis
-let allReviews = [...simulatedReviews];
+// Uniquement les vrais avis Supabase — chargés via loadReviewsFromSupabase()
+let allReviews = [];
 let currentUserData = null; // user connecté
 let currentUserProfile = null; // son profil (avec rôle)
 let allRestosForReviews = []; // pour le dropdown du formulaire
@@ -2142,30 +2192,33 @@ async function loadReviewsFromSupabase() {
       };
     });
     
-    // 6) Compter les avis AFYA approuvés
-    const approvedAfyaCount = afyaReviews.filter(r => r.is_approved).length;
-    
-    // 7) Switch automatique
-    if (approvedAfyaCount >= 20) {
-      console.log(`✅ ${approvedAfyaCount} avis AFYA approuvés — affichage AFYA only`);
-      allReviews = afyaReviews;
-    } else {
-      console.log(`📊 ${approvedAfyaCount}/20 avis AFYA — affichage mixte (AFYA + simulés)`);
-      // Avis AFYA d'abord, puis simulés
-      allReviews = [...afyaReviews, ...simulatedReviews];
-    }
-    
-    // Mise à jour du compteur total
-    const realTotal = approvedAfyaCount + (approvedAfyaCount < 20 ? simulatedReviews.length : 0);
-    if (document.getElementById('totalReviewCount')) {
-      document.getElementById('totalReviewCount').textContent = realTotal.toLocaleString();
-    }
-    if (document.getElementById('mainCount')) {
-      document.getElementById('mainCount').textContent = `Based on ${realTotal.toLocaleString()} reviews`;
-    }
+    // 6) Utiliser uniquement les vrais avis AFYA
+    allReviews = afyaReviews;
+    console.log(`✅ ${afyaReviews.length} avis AFYA chargés`);
+
+    // 7) Mettre à jour les stats dynamiques
+    updateReviewStats();
+    renderRatingBars();
+    renderMainStars();
   } catch (e) {
     console.error('❌ Exception loading reviews:', e);
   }
+}
+
+function updateReviewStats() {
+  const approved = allReviews.filter(r => r.is_approved !== false);
+  const total = approved.length;
+  const avgRaw = total > 0 ? approved.reduce((s, r) => s + r.stars, 0) / total : 0;
+  const avg = total > 0 ? avgRaw.toFixed(1) : '—';
+  const recommend = total > 0 ? Math.round(approved.filter(r => r.stars >= 4).length / total * 100) + '%' : '—';
+
+  document.getElementById('trustAvgRating') && (document.getElementById('trustAvgRating').textContent = avg);
+  document.getElementById('trustRecommend') && (document.getElementById('trustRecommend').textContent = recommend);
+  document.getElementById('totalReviewCount') && (document.getElementById('totalReviewCount').textContent = total > 0 ? total.toLocaleString() : '—');
+  document.getElementById('tpScore') && (document.getElementById('tpScore').textContent = avg);
+  document.getElementById('tpCount') && (document.getElementById('tpCount').textContent = total > 0 ? `${total.toLocaleString()} reviews` : '— reviews');
+  document.getElementById('ratingNumBig') && (document.getElementById('ratingNumBig').textContent = avg);
+  document.getElementById('mainCount') && (document.getElementById('mainCount').textContent = total > 0 ? `Based on ${total.toLocaleString()} reviews` : 'No reviews yet');
 }
 
 // ═════════ Helpers pour le formulaire d'avis ═════════
@@ -2366,14 +2419,21 @@ document.addEventListener('click', (e) => {
     dd.classList.remove('open');
   }
 });
-const ratingDist = {5:71,4:18,3:6,2:3,1:2};
 function renderRatingBars(){
-  document.getElementById('ratingBars').innerHTML = [5,4,3,2,1].map(n=>`
-    <div class="rbar-row"><span class="rbar-label">${n}</span><div class="rbar-track"><div class="rbar-fill" style="width:${ratingDist[n]}%"></div></div><span class="rbar-pct">${ratingDist[n]}%</span></div>
-  `).join('');
+  const approved = allReviews.filter(r => r.is_approved !== false);
+  const total = approved.length || 1;
+  const dist = {5:0,4:0,3:0,2:0,1:0};
+  approved.forEach(r => { if(dist[r.stars] !== undefined) dist[r.stars]++; });
+  document.getElementById('ratingBars').innerHTML = [5,4,3,2,1].map(n => {
+    const pct = Math.round(dist[n] / total * 100);
+    return `<div class="rbar-row"><span class="rbar-label">${n}</span><div class="rbar-track"><div class="rbar-fill" style="width:${pct}%"></div></div><span class="rbar-pct">${pct}%</span></div>`;
+  }).join('');
 }
 function renderMainStars(){
-  document.getElementById('mainStars').innerHTML = [1,2,3,4,5].map(n=>`<span class="star-big ${n<=4?'':'e'}">★</span>`).join('');
+  const approved = allReviews.filter(r => r.is_approved !== false);
+  const avg = approved.length > 0 ? approved.reduce((s,r)=>s+r.stars,0)/approved.length : 0;
+  const filled = Math.round(avg);
+  document.getElementById('mainStars').innerHTML = [1,2,3,4,5].map(n=>`<span class="star-big ${n<=filled?'':'e'}">★</span>`).join('');
 }
 function starsHtml(n){ return [1,2,3,4,5].map(i=>`<span class="rc-star-${i<=n?'f':'e'}">★</span>`).join(''); }
 function filterReviews(type,btn){
@@ -2389,13 +2449,16 @@ function renderReviews(filter='all', page=1){
   else if(filter==='friends') list = list.filter(r=>r.trip.includes('Friend'));
   else if(filter==='couple') list = list.filter(r=>r.trip.includes('Couple'));
   else if(filter==='family') list = list.filter(r=>r.trip.includes('Family'));
-  const afyaApprovedCount = allReviews.filter(r=>r.source==='afya' && r.is_approved).length;
-  const autoTp = afyaApprovedCount < 20 && !['trustpilot','google'].includes(filter);
   const perPage = 9;
   const shown = list.slice(0, page*perPage);
   const hasMore = list.length > page*perPage;
   const labels = {afya:'<span class="source-afya">AFYA</span>',trustpilot:'<span class="source-tp">Trustpilot</span>',google:'<span class="source-g">Google</span>'};
   
+  if(shown.length === 0){
+    document.getElementById('reviewsGrid').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:56px 24px;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">✍️</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink2)">No reviews yet</div><div style="font-size:13px">Be the first to share your experience!</div></div>`;
+    document.getElementById('loadMoreBtn').style.display='none';
+    return;
+  }
   document.getElementById('reviewsGrid').innerHTML = shown.map(r=>{
     // Badges
     let badges = '';
@@ -2490,7 +2553,7 @@ function renderReviews(filter='all', page=1){
       </div>
       ${repliesHtml}
     </div>`;
-  }).join('') + (autoTp?`<div style="grid-column:1/-1;text-align:center;padding:12px;font-size:12px;color:var(--ink3);font-family:var(--ui)">Showing Trustpilot/Google reviews while AFYA grows (${afyaApprovedCount}/20 AFYA reviews).</div>`:'');
+  }).join('');
   document.getElementById('loadMoreBtn').style.display = hasMore?'':'none';
 }
 function markHelpful(id, btn){
@@ -2552,6 +2615,32 @@ loadRestosAndActsForReviewForm();
       document.body.style.overflow = 'hidden';
     }, 600);
   }, 1000);
+})();
+// ═══ Persistance du toggle nightlife (planner) ═══
+(function setupNightlifeToggle() {
+  function init() {
+    const toggle = document.getElementById('wantsNightlife');
+    if (!toggle) return;
+    const saved = localStorage.getItem('afya_wants_nightlife') === 'true';
+    toggle.checked = saved;
+    toggle.addEventListener('change', () => {
+      localStorage.setItem('afya_wants_nightlife', toggle.checked);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // City autocomplete — shows only cities already in the DB
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.CityAC) CityAC.init('citySel');
+    });
+  } else {
+    if (window.CityAC) CityAC.init('citySel');
+  }
 })();
 </script>
 </body>

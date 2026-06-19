@@ -459,7 +459,38 @@
     'planning better days': { fr: 'qui planifient mieux leurs journées', es: 'planificando días mejores', it: 'che pianificano giorni migliori', de: 'die bessere Tage planen' },
     'Free to start. No credit card required.': { fr: 'Gratuit pour commencer. Pas de carte bancaire requise.', es: 'Gratis para empezar. Sin tarjeta de crédito.', it: 'Inizio gratuito. Nessuna carta di credito richiesta.', de: 'Kostenloser Start. Keine Kreditkarte erforderlich.' },
     'Start Planning Free': { fr: 'Commencer gratuitement', es: 'Empezar gratis', it: 'Inizia gratis', de: 'Kostenlos starten' },
-    'Start planning free': { fr: 'Commencer gratuitement', es: 'Empezar gratis', it: 'Inizia gratis', de: 'Kostenlos starten' }
+    'Start planning free': { fr: 'Commencer gratuitement', es: 'Empezar gratis', it: 'Inizia gratis', de: 'Kostenlos starten' },
+
+    // PLANNER — État de chargement IA
+    'Generating…': { fr: 'Génération…', es: 'Generando…', it: 'Generando…', de: 'Generieren…' },
+    'Generating...': { fr: 'Génération...', es: 'Generando...', it: 'Generando...', de: 'Generieren...' },
+
+    // PLANNER — Toggle Nightlife
+    '🌙 Include nightlife activities?': { fr: '🌙 Inclure les activités nocturnes ?', es: '🌙 ¿Incluir actividades nocturnas?', it: '🌙 Includere attività notturne?', de: '🌙 Nachtleben einschließen?' },
+    'AFYA AI will recommend evening/night activities if available (bars, shows, jazz clubs, etc.)': { fr: 'AFYA IA recommandera des activités en soirée si disponibles (bars, spectacles, clubs de jazz, etc.)', es: 'AFYA IA recomendará actividades nocturnas si están disponibles (bares, espectáculos, clubs de jazz, etc.)', it: 'AFYA AI consiglierà attività serali se disponibili (bar, spettacoli, jazz club, ecc.)', de: 'AFYA AI empfiehlt Abend-/Nachtaktivitäten, wenn verfügbar (Bars, Shows, Jazzclubs usw.)' },
+
+    // PLANNER — Timeline : coûts & badges
+    'Estimated total per person': { fr: 'Total estimé par personne', es: 'Total estimado por persona', it: 'Totale stimato a persona', de: 'Geschätztes Gesamtbudget pro Person' },
+    'Free day!': { fr: 'Journée gratuite !', es: '¡Día gratis!', it: 'Giornata gratuita!', de: 'Kostenloser Tag!' },
+    '🆓 Free day!': { fr: '🆓 Journée gratuite !', es: '🆓 ¡Día gratis!', it: '🆓 Giornata gratuita!', de: '🆓 Kostenloser Tag!' },
+    '🆓 Free': { fr: '🆓 Gratuit', es: '🆓 Gratis', it: '🆓 Gratuito', de: '🆓 Kostenlos' },
+    'Restaurant': { fr: 'Restaurant', es: 'Restaurante', it: 'Ristorante', de: 'Restaurant' },
+    '⚠ Hours not verified': { fr: '⚠ Horaires non vérifiés', es: '⚠ Horarios no verificados', it: '⚠ Orari non verificati', de: '⚠ Öffnungszeiten nicht bestätigt' },
+    'No results found for this city. Try expanding your radius or adjusting filters.': { fr: 'Aucun résultat pour cette ville. Essayez d\'élargir le rayon ou changer les filtres.', es: 'Sin resultados para esta ciudad. Prueba a ampliar el radio o cambiar los filtros.', it: 'Nessun risultato per questa città. Prova ad ampliare il raggio o cambiare i filtri.', de: 'Keine Ergebnisse für diese Stadt. Erweitere den Radius oder passe die Filter an.' },
+
+    // PLANNER — Patterns dynamiques (heure dans la timeline)
+    '__until_time__': {
+      _pattern: /^Until (\d{2}:\d{2})$/,
+      _template: { fr: "Jusqu'à $1", es: 'Hasta las $1', it: 'Fino alle $1', de: 'Bis $1 Uhr' }
+    },
+    '__leave_by_activity__': {
+      _pattern: /^Leave by (\d{2}:\d{2}) for your next activity$/,
+      _template: { fr: 'Partir avant $1 pour la prochaine activité', es: 'Salir antes de las $1 para tu próxima actividad', it: 'Partire entro le $1 per la prossima attività', de: 'Vor $1 Uhr zur nächsten Aktivität aufbrechen' }
+    },
+    '__leave_by_stop__': {
+      _pattern: /^Leave by (\d{2}:\d{2}) for your next stop$/,
+      _template: { fr: 'Partir avant $1 pour la prochaine étape', es: 'Salir antes de las $1 para tu próxima parada', it: 'Partire entro le $1 per la prossima tappa', de: 'Vor $1 Uhr zur nächsten Station aufbrechen' }
+    }
   };
 
   // ═══════════════════════════════════════════════════════════

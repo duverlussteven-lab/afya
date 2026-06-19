@@ -277,6 +277,31 @@ function renderProgram() {
 
   html += `
     <div class="danger-zone">
+        <div style="margin-bottom:32px;padding:20px 24px;background:rgba(157,79,204,.06);border:1.5px solid rgba(157,79,204,.18);border-radius:18px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:14px">
+    <div style="flex:1">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:#1D2B3A;letter-spacing:.05em;margin-bottom:4px">
+        🌙 Include nightlife activities?
+      </div>
+      <div style="font-size:12px;color:#7A93A8;line-height:1.5">
+        AFYA AI will recommend evening/night activities (bars, shows, jazz clubs, etc.)
+      </div>
+    </div>
+    <label style="position:relative;width:52px;height:28px;flex-shrink:0;cursor:pointer">
+      <input type="checkbox" id="programWantsNightlife" style="opacity:0;width:0;height:0" onchange="saveNightlifePreference()">
+      <span style="position:absolute;inset:0;background:#7A93A8;border-radius:24px;transition:.2s" class="nl-slider"></span>
+    </label>
+  </div>
+</div>
+
+<style>
+  #programWantsNightlife:checked + .nl-slider { background:#9D4FCC !important; }
+  #programWantsNightlife + .nl-slider:before {
+    content:'';position:absolute;height:22px;width:22px;left:3px;bottom:3px;
+    background:#FFF;border-radius:50%;transition:.2s;
+  }
+  #programWantsNightlife:checked + .nl-slider:before { transform:translateX(24px); }
+</style>
       <div class="danger-zone-text">⚠️ Danger zone</div>
       <button class="btn-danger" onclick="deleteProgram()">Delete this program</button>
     </div>
@@ -428,6 +453,50 @@ function formatTime(t) {
 document.getElementById('authBtn').onclick = () => window.location.href = 'mon-espace.html';
 
 init();
+// ═══ Persistance du toggle nightlife (program) ═══
+async function loadNightlifePreference() {
+  const programId = new URLSearchParams(window.location.search).get('id');
+  if (!programId) return;
+  
+  try {
+    const { data, error } = await sb.from('programs')
+      .select('wants_nightlife')
+      .eq('id', programId)
+      .single();
+    
+    if (!error && data) {
+      const toggle = document.getElementById('programWantsNightlife');
+      if (toggle) toggle.checked = data.wants_nightlife || false;
+    }
+  } catch(e) {
+    console.warn('loadNightlifePreference error:', e);
+  }
+}
+
+async function saveNightlifePreference() {
+  const programId = new URLSearchParams(window.location.search).get('id');
+  if (!programId) return;
+  
+  const toggle = document.getElementById('programWantsNightlife');
+  if (!toggle) return;
+  
+  try {
+    const { error } = await sb.from('programs')
+      .update({ wants_nightlife: toggle.checked })
+      .eq('id', programId);
+    
+    if (error) {
+      console.error('Error saving nightlife preference:', error);
+    } else {
+      console.log('✅ Nightlife preference saved:', toggle.checked);
+    }
+  } catch(e) {
+    console.warn('saveNightlifePreference error:', e);
+  }
+}
+
+// Charge la préférence quand la page est prête
+window.addEventListener('load', () => setTimeout(loadNightlifePreference, 800));
 </script>
 </body>
 </html>

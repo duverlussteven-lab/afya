@@ -1,0 +1,718 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// AI-PLANNER.JS — IA MAISON AFYA
+// Système intelligent de génération de plannings personnalisés
+// Pas d'API externe (OpenAI, Claude...) : algorithme de scoring + sélection
+//
+// Modules :
+//   1. Fondations (fetch, filters, hours) ← CE FICHIER
+//   2. Scoring (à venir)
+//   3. Selection avec diversité (à venir)
+//   4. Generation chronologique (à venir)
+//   5. Affichage (à venir)
+//
+// Usage :
+//   const plan = await window.AfyaAI.generatePlan({
+//     city: 'Paris',
+//     date: '2026-05-25',
+//     leaveAt: '09:00',
+//     returnBy: '23:00',
+//     group: 'couple',         // 'solo','couple','family','friends','business'
+//     pace: 'balanced',        // 'relaxed','balanced','packed'
+//     budgetMin: 50, budgetMax: 200,
+//     categories: ['Food','Culture','Sightseeing'],
+//     radius: 15,
+//     wantsNightlife: true,
+//     multiDay: false          // pour single day
+//   });
+// ═══════════════════════════════════════════════════════════════════════════
+
+(function() {
+  'use strict';
+
+  // ════════════════════════════════════════════════════════════════════════
+  // 1) CONSTANTES & DÉFAUTS INTELLIGENTS
+  // ════════════════════════════════════════════════════════════════════════
+  
+  /**
+   * Horaires par défaut intelligents — utilisés si opening_hours = null en BD.
+   * Permet à l'IA de fonctionner même si l'admin n'a pas saisi les vrais horaires.
+   */
+  const DEFAULT_HOURS = {
+    // Restaurants par type de cuisine
+    restaurant: {
+      default: {
+        monday:[{open:'12:00',close:'14:30'},{open:'19:00',close:'23:00'}],
+        tuesday:[{open:'12:00',close:'14:30'},{open:'19:00',close:'23:00'}],
+        wednesday:[{open:'12:00',close:'14:30'},{open:'19:00',close:'23:00'}],
+        thursday:[{open:'12:00',close:'14:30'},{open:'19:00',close:'23:00'}],
+        friday:[{open:'12:00',close:'14:30'},{open:'19:00',close:'23:30'}],
+        saturday:[{open:'12:00',close:'14:30'},{open:'19:00',close:'23:30'}],
+        sunday:[{open:'12:00',close:'14:30'},{open:'19:00',close:'22:30'}]
+      },
+      brasserie: {
+        monday:[{open:'11:30',close:'23:30'}],tuesday:[{open:'11:30',close:'23:30'}],
+        wednesday:[{open:'11:30',close:'23:30'}],thursday:[{open:'11:30',close:'23:30'}],
+        friday:[{open:'11:30',close:'23:30'}],saturday:[{open:'11:30',close:'23:30'}],
+        sunday:[{open:'11:30',close:'23:00'}]
+      },
+      cafe: {
+        monday:[{open:'07:00',close:'19:00'}],tuesday:[{open:'07:00',close:'19:00'}],
+        wednesday:[{open:'07:00',close:'19:00'}],thursday:[{open:'07:00',close:'19:00'}],
+        friday:[{open:'07:00',close:'19:00'}],saturday:[{open:'08:00',close:'19:00'}],
+        sunday:[{open:'08:00',close:'18:00'}]
+      }
+    },
+    
+    // Activités par tag
+    activity: {
+      default: {
+        monday:[{open:'10:00',close:'18:00'}],tuesday:[{open:'10:00',close:'18:00'}],
+        wednesday:[{open:'10:00',close:'18:00'}],thursday:[{open:'10:00',close:'18:00'}],
+        friday:[{open:'10:00',close:'18:00'}],saturday:[{open:'10:00',close:'18:00'}],
+        sunday:[{open:'10:00',close:'18:00'}]
+      },
+      Culture: {
+        monday:[{open:'10:00',close:'18:00'}],tuesday:[{open:'10:00',close:'18:00'}],
+        wednesday:[{open:'10:00',close:'18:00'}],thursday:[{open:'10:00',close:'18:00'}],
+        friday:[{open:'10:00',close:'21:00'}],saturday:[{open:'10:00',close:'18:00'}],
+        sunday:[{open:'10:00',close:'18:00'}]
+      },
+      Outdoors: {
+        monday:[{open:'06:00',close:'22:00'}],tuesday:[{open:'06:00',close:'22:00'}],
+        wednesday:[{open:'06:00',close:'22:00'}],thursday:[{open:'06:00',close:'22:00'}],
+        friday:[{open:'06:00',close:'22:00'}],saturday:[{open:'06:00',close:'22:00'}],
+        sunday:[{open:'06:00',close:'22:00'}]
+      },
+      Sightseeing: {
+        monday:[{open:'09:00',close:'19:00'}],tuesday:[{open:'09:00',close:'19:00'}],
+        wednesday:[{open:'09:00',close:'19:00'}],thursday:[{open:'09:00',close:'19:00'}],
+        friday:[{open:'09:00',close:'19:00'}],saturday:[{open:'09:00',close:'19:00'}],
+        sunday:[{open:'09:00',close:'19:00'}]
+      },
+      Nightlife: {
+        monday:[{open:'19:00',close:'02:00'}],tuesday:[{open:'19:00',close:'02:00'}],
+        wednesday:[{open:'19:00',close:'02:00'}],thursday:[{open:'19:00',close:'02:00'}],
+        friday:[{open:'19:00',close:'04:00'}],saturday:[{open:'19:00',close:'04:00'}],
+        sunday:[{open:'19:00',close:'01:00'}]
+      },
+      Sports: {
+        monday:[{open:'09:00',close:'21:00'}],tuesday:[{open:'09:00',close:'21:00'}],
+        wednesday:[{open:'09:00',close:'21:00'}],thursday:[{open:'09:00',close:'21:00'}],
+        friday:[{open:'09:00',close:'21:00'}],saturday:[{open:'09:00',close:'19:00'}],
+        sunday:[{open:'09:00',close:'19:00'}]
+      },
+      Wellness: {
+        monday:[{open:'10:00',close:'20:00'}],tuesday:[{open:'10:00',close:'20:00'}],
+        wednesday:[{open:'10:00',close:'20:00'}],thursday:[{open:'10:00',close:'20:00'}],
+        friday:[{open:'10:00',close:'20:00'}],saturday:[{open:'10:00',close:'18:00'}],
+        sunday:[{open:'10:00',close:'18:00'}]
+      },
+      Shopping: {
+        monday:[{open:'10:00',close:'20:00'}],tuesday:[{open:'10:00',close:'20:00'}],
+        wednesday:[{open:'10:00',close:'20:00'}],thursday:[{open:'10:00',close:'20:00'}],
+        friday:[{open:'10:00',close:'20:00'}],saturday:[{open:'10:00',close:'20:00'}],
+        sunday:[]
+      },
+      Shows: {
+        monday:[{open:'19:00',close:'23:00'}],tuesday:[{open:'19:00',close:'23:00'}],
+        wednesday:[{open:'14:00',close:'23:00'}],thursday:[{open:'19:00',close:'23:00'}],
+        friday:[{open:'19:00',close:'23:30'}],saturday:[{open:'14:00',close:'23:30'}],
+        sunday:[{open:'14:00',close:'22:00'}]
+      },
+      Food: {
+        monday:[{open:'10:00',close:'22:00'}],tuesday:[{open:'10:00',close:'22:00'}],
+        wednesday:[{open:'10:00',close:'22:00'}],thursday:[{open:'10:00',close:'22:00'}],
+        friday:[{open:'10:00',close:'22:00'}],saturday:[{open:'10:00',close:'22:00'}],
+        sunday:[{open:'10:00',close:'22:00'}]
+      }
+    }
+  };
+
+  // Durées par défaut (en minutes) si non spécifiées
+  const DEFAULT_DURATION = {
+    restaurant: 90,  // Un repas dure ~90 min en moyenne
+    activity: 90     // Une activité dure ~90 min en moyenne
+  };
+
+  // Nombre d'items selon le pace
+  const PACE_ITEMS = {
+    relaxed: 3,
+    balanced: 5,
+    packed: 8
+  };
+
+  // ════════════════════════════════════════════════════════════════════════
+  // 2) HELPERS — Horaires & Dates
+  // ════════════════════════════════════════════════════════════════════════
+  
+  function timeToMinutes(timeStr) {
+    if (!timeStr) return 0;
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function minutesToTime(minutes) {
+    minutes = ((minutes % (24 * 60)) + 24 * 60) % (24 * 60);
+    const h = Math.floor(minutes / 60).toString().padStart(2, '0');
+    const m = (minutes % 60).toString().padStart(2, '0');
+    return `${h}:${m}`;
+  }
+
+  function getDayKey(dateStr) {
+    const dayKeys = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+    const date = new Date(dateStr + 'T12:00:00');
+    return dayKeys[date.getDay()];
+  }
+
+  /**
+   * Récupère les horaires d'un item, en utilisant les défauts si null.
+   */
+  function getEffectiveHours(item, isRestaurant) {
+    if (item.opening_hours && typeof item.opening_hours === 'object') {
+      return { hours: item.opening_hours, isDefault: false };
+    }
+    
+    // Fallback sur défauts intelligents
+    const type = isRestaurant ? 'restaurant' : 'activity';
+    const subtype = isRestaurant 
+      ? (item.cuisine || '').toLowerCase()
+      : (item.tag || '').toString();
+    
+    const defaults = DEFAULT_HOURS[type];
+    const hours = defaults[subtype] || defaults.default;
+    return { hours, isDefault: true };
+  }
+
+  /**
+   * Vérifie si un lieu est ouvert et utilisable à une heure donnée,
+   * en tenant compte de min_arrival_before_close.
+   */
+  function isUsableAt(item, dateStr, timeStr, isRestaurant) {
+    const { hours } = getEffectiveHours(item, isRestaurant);
+    const dayKey = getDayKey(dateStr);
+    const slots = hours[dayKey];
+    
+    if (!slots || slots.length === 0) return false; // Fermé ce jour
+    
+    const minArrival = item.min_arrival_before_close || (isRestaurant ? 60 : 60);
+    const targetMin = timeToMinutes(timeStr);
+    
+    for (const slot of slots) {
+      const openMin = timeToMinutes(slot.open);
+      let closeMin = timeToMinutes(slot.close);
+      if (closeMin <= openMin) closeMin += 24 * 60; // Fermeture après minuit
+      
+      let target = targetMin;
+      if (target < openMin) target += 24 * 60;
+      
+      // L'user doit arriver au moins minArrival minutes avant fermeture
+      if (target >= openMin && target <= (closeMin - minArrival)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Calcule la distance entre 2 points GPS (km) — formule de Haversine.
+   * Utilisé si distance_km n'est pas pré-calculée en BD.
+   */
+  function haversineDistance(lat1, lon1, lat2, lon2) {
+    if (!lat1 || !lat2 || !lon1 || !lon2) return null;
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 + 
+              Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * 
+              Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // 3) FETCH — Récupération des candidats depuis Supabase
+  // ════════════════════════════════════════════════════════════════════════
+  
+  async function fetchCandidates(city) {
+    if (!window.sb) {
+      console.error('AfyaAI: Supabase client (window.sb) not available');
+      return { restaurants: [], activities: [] };
+    }
+    
+    // Normalise la ville (case-insensitive)
+    const cityVariants = [city, city.toUpperCase(), city.toLowerCase(), 
+                          city.charAt(0).toUpperCase() + city.slice(1).toLowerCase()];
+    const uniqueVariants = [...new Set(cityVariants)];
+    
+    try {
+      // Récupère TOUS les restaurants de la ville (toutes variantes)
+      const { data: restaurants, error: restErr } = await window.sb
+        .from('restaurants')
+        .select('*')
+        .in('city', uniqueVariants);
+      
+      if (restErr) console.warn('AfyaAI: restaurants fetch error', restErr);
+      
+      // Récupère TOUTES les activités de la ville
+      const { data: activities, error: actErr } = await window.sb
+        .from('activities')
+        .select('*')
+        .in('city', uniqueVariants);
+      
+      if (actErr) console.warn('AfyaAI: activities fetch error', actErr);
+      
+      console.log(`AfyaAI: fetched ${restaurants?.length || 0} restaurants, ${activities?.length || 0} activities for ${city}`);
+      
+      return {
+        restaurants: restaurants || [],
+        activities: activities || []
+      };
+    } catch (e) {
+      console.error('AfyaAI: fetch error', e);
+      return { restaurants: [], activities: [] };
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // 4) FILTERS — Filtrage des candidats selon les préférences
+  // ════════════════════════════════════════════════════════════════════════
+  
+  /**
+   * Filtre les restaurants selon les préférences.
+   */
+  function filterRestaurants(restaurants, prefs) {
+    return restaurants.filter(r => {
+      // Filtre budget : on garde si la fourchette de prix overlap avec le budget user
+      const priceMin = parseFloat(r.price_min) || 0;
+      const priceMax = parseFloat(r.price_max) || priceMin;
+      
+      // Si user a budget 50-200€, on garde resto qui coûte au minimum dans cette fourchette
+      // OU dont la fourchette overlap
+      const restoFitsBudget = priceMin <= prefs.budgetMax && priceMax >= prefs.budgetMin;
+      if (!restoFitsBudget) return false;
+      
+      // Filtre rayon (si distance_km pré-calculée)
+      if (r.distance_km !== null && r.distance_km !== undefined) {
+        const dist = parseFloat(r.distance_km);
+        if (!isNaN(dist) && dist > prefs.radius) return false;
+      }
+      
+      return true;
+    });
+  }
+
+  /**
+   * Filtre les activités selon les préférences (catégories, budget, rayon, nightlife).
+   */
+  function filterActivities(activities, prefs) {
+    return activities.filter(a => {
+      // Filtre catégorie (tag) — uniquement celles cochées par le user
+      const tag = a.tag || '';
+      if (prefs.categories && prefs.categories.length > 0) {
+        if (!prefs.categories.includes(tag)) return false;
+      }
+      
+      // Filtre budget
+      const price = parseFloat(a.price) || 0;
+      if (price > prefs.budgetMax) return false;
+      
+      // Filtre rayon (haversine si lat/lng dispo, sinon on garde)
+      if (a.latitude && a.longitude && prefs.userLat && prefs.userLng) {
+        const dist = haversineDistance(prefs.userLat, prefs.userLng, a.latitude, a.longitude);
+        if (dist !== null && dist > prefs.radius) return false;
+      }
+      
+      // Filtre Nightlife
+      if (a.is_nightlife === true) {
+        // Si user ne veut pas de nightlife → exclure
+        if (!prefs.wantsNightlife) return false;
+        
+        // Si user en mode Family → exiger family_nightlife = true
+        if (prefs.group === 'family' && !a.family_nightlife) return false;
+      }
+      
+      return true;
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // MODULE 2 — SCORING
+  // Attribue un score 0–1 à chaque candidat selon 4 critères pondérés.
+  // ════════════════════════════════════════════════════════════════════════
+
+  function scoreRestaurant(r, prefs) {
+    const rating     = parseFloat(r.rating) || 3.5;
+    const priceMin   = parseFloat(r.price_min) || 0;
+    const priceMax   = parseFloat(r.price_max) || (priceMin * 1.5) || 50;
+    const priceMid   = (priceMin + priceMax) / 2;
+    const budgetMid  = (prefs.budgetMin + prefs.budgetMax) / 2;
+    const budgetRange = Math.max(prefs.budgetMax - prefs.budgetMin, 10);
+    const budgetFit  = Math.max(0, 1 - Math.abs(priceMid - budgetMid) / budgetRange);
+    const dist       = parseFloat(r.distance_km);
+    const distScore  = (!isNaN(dist) && prefs.radius > 0) ? Math.max(0, 1 - dist / prefs.radius) : 0.5;
+    const reviews    = parseInt(r.review_count) || 0;
+
+    return (rating / 5)               * 0.40
+         + budgetFit                  * 0.25
+         + distScore                  * 0.20
+         + Math.min(1, reviews / 200) * 0.15;
+  }
+
+  function scoreActivity(a, prefs) {
+    const rating     = parseFloat(a.rating) || 3.5;
+    const price      = parseFloat(a.price) || 0;
+    const budgetRange = Math.max(prefs.budgetMax - prefs.budgetMin, 10);
+    const budgetFit  = price === 0 ? 1 : Math.max(0, 1 - Math.abs(price - prefs.budgetMax * 0.25) / budgetRange);
+    const dist       = parseFloat(a.distance_km);
+    const distScore  = (!isNaN(dist) && prefs.radius > 0) ? Math.max(0, 1 - dist / prefs.radius) : 0.5;
+    const suitScore  = (a.suitable_for && Array.isArray(a.suitable_for) && a.suitable_for.length)
+                       ? (a.suitable_for.includes(prefs.group) ? 1 : 0.4) : 0.5;
+    const reviews    = parseInt(a.review_count) || 0;
+
+    return (rating / 5)               * 0.35
+         + budgetFit                  * 0.20
+         + distScore                  * 0.20
+         + suitScore                  * 0.15
+         + Math.min(1, reviews / 100) * 0.10;
+  }
+
+  function scoreAllCandidates(candidates, prefs) {
+    const scoredRestaurants = candidates.restaurants.map(r => ({
+      ...r,
+      _score: scoreRestaurant(r, prefs),
+      _type: 'restaurant',
+      _duration: parseInt(r.avg_duration_min) || DEFAULT_DURATION.restaurant
+    })).sort((a, b) => b._score - a._score);
+
+    const scoredActivities = candidates.activities.map(a => ({
+      ...a,
+      _score: scoreActivity(a, prefs),
+      _type: 'activity',
+      _duration: parseInt(a.avg_duration_min) || DEFAULT_DURATION.activity
+    })).sort((a, b) => b._score - a._score);
+
+    return { scoredRestaurants, scoredActivities };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // MODULE 3 — SÉLECTION AVEC DIVERSITÉ
+  // Évite les doublons de tags/cuisines, respecte le target de pace.
+  // ════════════════════════════════════════════════════════════════════════
+
+  function selectWithDiversity(scored, prefs) {
+    const leaveMin    = timeToMinutes(prefs.leaveAt);
+    const returnMin   = timeToMinutes(prefs.returnBy);
+    const dayHours    = (returnMin - leaveMin) / 60;
+    const targetRestos = dayHours >= 8 ? 2 : 1;
+    const totalTarget  = PACE_ITEMS[prefs.pace] || 5;
+    const targetActs   = Math.max(1, totalTarget - targetRestos);
+
+    return {
+      selectedRestaurants: _selectRestosDiverse(scored.scoredRestaurants, targetRestos),
+      selectedActivities:  _selectActsDiverse(scored.scoredActivities, targetActs)
+    };
+  }
+
+  function _selectRestosDiverse(scored, target) {
+    const selected = [], usedCuisines = new Set();
+    for (const r of scored) {
+      if (selected.length >= target) break;
+      const cuisine = (r.cuisine || '').toLowerCase();
+      if (!usedCuisines.has(cuisine)) { selected.push(r); usedCuisines.add(cuisine); }
+    }
+    for (const r of scored) {
+      if (selected.length >= target) break;
+      if (!selected.includes(r)) selected.push(r);
+    }
+    return selected;
+  }
+
+  function _selectActsDiverse(scored, target) {
+    const selected = [], tagCounts = {};
+    for (const a of scored) {
+      if (selected.length >= target) break;
+      const tag = a.tag || 'Other';
+      if ((tagCounts[tag] || 0) < 2) { selected.push(a); tagCounts[tag] = (tagCounts[tag] || 0) + 1; }
+    }
+    for (const a of scored) {
+      if (selected.length >= target) break;
+      if (!selected.includes(a)) selected.push(a);
+    }
+    return selected;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // MODULE 4 — GÉNÉRATION CHRONOLOGIQUE
+  // Place les items dans l'ordre, snape sur les créneaux repas, vérifie
+  // que chaque lieu est ouvert, et coupe si on dépasse returnBy.
+  // ════════════════════════════════════════════════════════════════════════
+
+  const TRANSIT_MIN  = 20;
+  const LUNCH_START  = 12 * 60;
+  const DINNER_START = 19 * 60;
+
+  function generateSchedule(selected, prefs) {
+    const { selectedRestaurants, selectedActivities } = selected;
+
+    // Répartition des activités par créneau naturel
+    const morningActs = [], afternoonActs = [], eveningActs = [];
+    for (const a of selectedActivities) {
+      const tag = a.tag || '';
+      if (tag === 'Nightlife' || tag === 'Shows') {
+        eveningActs.push(a);
+      } else if (tag === 'Outdoors' || tag === 'Sightseeing' || tag === 'Sports') {
+        morningActs.push(a);
+      } else if (morningActs.length <= afternoonActs.length) {
+        morningActs.push(a);
+      } else {
+        afternoonActs.push(a);
+      }
+    }
+
+    // Ordre : matin → déjeuner → après-midi → dîner → soir
+    const timeline = [
+      ...morningActs.map(a   => ({ item: a, phase: 'morning' })),
+      ...(selectedRestaurants[0] ? [{ item: selectedRestaurants[0], phase: 'lunch' }]  : []),
+      ...afternoonActs.map(a => ({ item: a, phase: 'afternoon' })),
+      ...(selectedRestaurants[1] ? [{ item: selectedRestaurants[1], phase: 'dinner' }] : []),
+      ...eveningActs.map(a   => ({ item: a, phase: 'evening' }))
+    ];
+
+    let cur    = timeToMinutes(prefs.leaveAt);
+    const endMin = timeToMinutes(prefs.returnBy);
+    const result = [];
+
+    for (let i = 0; i < timeline.length; i++) {
+      const { item, phase } = timeline[i];
+      const isResto = item._type === 'restaurant';
+      const dur     = item._duration || DEFAULT_DURATION[item._type] || 90;
+
+      if (phase === 'lunch')  cur = Math.max(cur, LUNCH_START);
+      if (phase === 'dinner') cur = Math.max(cur, DINNER_START);
+      if (cur + dur > endMin) break;
+
+      const startStr = minutesToTime(cur);
+      const { isDefault: hoursUnverified } = getEffectiveHours(item, isResto);
+      const isOpen  = isUsableAt(item, prefs.date, startStr, isResto);
+      const nextDur = (timeline[i + 1]?.item._duration) || 90;
+      const hasNext = i < timeline.length - 1 && (cur + dur + TRANSIT_MIN + nextDur <= endMin);
+
+      result.push({
+        ...item,
+        startTime: startStr,
+        endTime:   minutesToTime(cur + dur),
+        departTime: minutesToTime(cur + dur + TRANSIT_MIN),
+        phase, isOpen, hoursUnverified, hasNext,
+        index: result.length
+      });
+      cur += dur + TRANSIT_MIN;
+    }
+    return result;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // MODULE 5 — AFFICHAGE
+  // Génère les éléments DOM de la timeline et les injecte dans la page.
+  // ════════════════════════════════════════════════════════════════════════
+
+  const _TAG_EMOJI     = { Food:'🍽',Outdoors:'🌿',Culture:'🏛',Sports:'⚽',Sightseeing:'📸',Nightlife:'🎶',Wellness:'🧘',Shopping:'🛍',Shows:'🎭' };
+  const _CUISINE_EMOJI = { brasserie:'🥂',cafe:'☕',japanese:'🍱',italian:'🍝',french:'🥐',american:'🍔',chinese:'🥢',spanish:'🥘',mediterranean:'🫒',seafood:'🦐' };
+
+  function _getEmoji(item) {
+    return item._type === 'restaurant'
+      ? (_CUISINE_EMOJI[(item.cuisine || '').toLowerCase()] || '🍴')
+      : (_TAG_EMOJI[item.tag] || '✨');
+  }
+
+  function _getTag(item) {
+    if (item._type === 'restaurant') {
+      return item.cuisine ? item.cuisine.charAt(0).toUpperCase() + item.cuisine.slice(1) : 'Restaurant';
+    }
+    return item.tag || 'Activity';
+  }
+
+  function _getPrice(item) {
+    if (item._type === 'restaurant') {
+      const min = parseFloat(item.price_min) || 0;
+      const max = parseFloat(item.price_max) || min;
+      if (min === 0 && max === 0) return { text: '🆓 Free', free: true };
+      return { text: min === max ? '$' + min : '$' + min + '–' + max, free: false };
+    }
+    const p = parseFloat(item.price) || 0;
+    return p === 0 ? { text: '🆓 Free', free: true } : { text: '$' + p, free: false };
+  }
+
+  function _getCost(item) {
+    if (item._type === 'restaurant')
+      return ((parseFloat(item.price_min) || 0) + (parseFloat(item.price_max) || 0)) / 2;
+    return parseFloat(item.price) || 0;
+  }
+
+  function _durText(min) {
+    return min >= 60
+      ? Math.floor(min / 60) + 'h' + (min % 60 ? (min % 60) + 'min' : '')
+      : min + 'min';
+  }
+
+  const _PACE_LABELS = {
+    relaxed:  { en:'relaxed',  fr:'tranquille',  es:'tranquilo',   it:'rilassato',   de:'entspannten'  },
+    balanced: { en:'balanced', fr:'équilibré',   es:'equilibrado', it:'equilibrato', de:'ausgewogenen' },
+    packed:   { en:'packed',   fr:'chargé',      es:'intenso',     it:'intenso',     de:'vollen'       }
+  };
+
+  const _SUMMARY_TMPL = {
+    en: function(pace,city,nA,tags,nR,budget){ let s=`AFYA AI built your ${pace} day in ${city}`;if(nA)s+=` with ${nA} activit${nA>1?'ies':'y'}`;if(tags)s+=` (${tags})`;if(nR)s+=` and ${nR} restaurant${nR>1?'s':''}`;if(budget)s+=`. Estimated budget ~$${budget} per person`;return s+'.'; },
+    fr: function(pace,city,nA,tags,nR,budget){ let s=`AFYA IA a planifié votre journée ${pace} à ${city}`;if(nA)s+=` avec ${nA} activité${nA>1?'s':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` et ${nR} restaurant${nR>1?'s':''}`;if(budget)s+=`. Budget estimé ~${budget}$ par personne`;return s+'.'; },
+    es: function(pace,city,nA,tags,nR,budget){ let s=`AFYA IA planificó tu día ${pace} en ${city}`;if(nA)s+=` con ${nA} actividad${nA>1?'es':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` y ${nR} restaurante${nR>1?'s':''}`;if(budget)s+=`. Presupuesto estimado ~$${budget} por persona`;return s+'.'; },
+    it: function(pace,city,nA,tags,nR,budget){ let s=`AFYA AI ha pianificato la tua giornata ${pace} a ${city}`;if(nA)s+=` con ${nA} attività`;if(tags)s+=` (${tags})`;if(nR)s+=` e ${nR} ristorante${nR>1?'i':''}`;if(budget)s+=`. Budget stimato ~$${budget} a persona`;return s+'.'; },
+    de: function(pace,city,nA,tags,nR,budget){ let s=`AFYA AI hat deinen ${pace} Tag in ${city} geplant`;if(nA)s+=` mit ${nA} Aktivität${nA>1?'en':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` und ${nR} Restaurant${nR>1?'s':''}`;if(budget)s+=`. Geschätztes Budget ~$${budget} pro Person`;return s+'.'; }
+  };
+
+  function _buildSummary(items, prefs) {
+    const lang   = (window.afyaI18n && window.afyaI18n.getLang()) || 'en';
+    const tr     = (s) => window.afyaI18n ? window.afyaI18n.translate(s) : s;
+    const city   = (prefs.city || '').split(',')[0];
+    const restos = items.filter(i => i._type === 'restaurant');
+    const acts   = items.filter(i => i._type === 'activity');
+    const tags   = [...new Set(acts.map(a => a.tag).filter(Boolean))].map(t => tr(t));
+    const total  = items.reduce((s, i) => s + _getCost(i), 0);
+    const paceMap = _PACE_LABELS[prefs.pace] || {};
+    const pace   = paceMap[lang] || paceMap.en || prefs.pace;
+    const tmpl   = _SUMMARY_TMPL[lang] || _SUMMARY_TMPL.en;
+    return tmpl(pace, city, acts.length, tags.join(', '), restos.length, total > 0 ? Math.round(total) : 0);
+  }
+
+  function renderScheduleToDOM(items, prefs, tlEl, dtEl) {
+    if (!tlEl) return;
+    tlEl.innerHTML = '';
+    if (dtEl) dtEl.innerHTML = '';
+
+    if (!items || items.length === 0) {
+      tlEl.innerHTML = '<div style="padding:32px;text-align:center;color:var(--ink3)">No results found for this city. Try expanding your radius or adjusting filters.</div>';
+      return;
+    }
+
+    let totalCost = 0;
+    items.forEach((item, i) => {
+      totalCost += _getCost(item);
+      const price    = _getPrice(item);
+      const rating   = item.rating ? `⭐ ${parseFloat(item.rating).toFixed(1)}` : '';
+      const desc     = (item.description || item.desc || '').replace(/'/g, '&#39;');
+      const hoursNote = item.hoursUnverified ? '<span style="font-size:10px;color:#F5A623;margin-left:6px">⚠ Hours not verified</span>' : '';
+      const safeName  = (item.name || '').replace(/'/g, "\\'");
+
+      const el = document.createElement('div');
+      el.className = 'tl-item';
+      el.innerHTML = `
+        <div class="tl-time-col">
+          <div class="tl-time">${item.startTime}</div>
+          <div class="tl-dur">${_durText(item._duration || 90)}</div>
+        </div>
+        <div class="tl-dot-col">
+          <div class="tl-dot ${i === 0 ? 'fill' : ''}"></div>
+          ${item.hasNext ? '<div class="tl-conn"></div>' : ''}
+        </div>
+        <div style="flex:1">
+          <div class="tl-card">
+            <div class="tl-emoji">${_getEmoji(item)}</div>
+            <div class="tl-info">
+              <div class="tl-name">${item.name || ''}${hoursNote}</div>
+              <div class="tl-desc">${desc ? desc + ' · ' : ''}${rating ? rating + ' · ' : ''}<span>Until ${item.endTime}</span></div>
+            </div>
+            <div class="tl-tag">${_getTag(item)}</div>
+            <div class="tl-price ${price.free ? 'free' : ''}">${price.text}</div>
+            <button class="add1-btn" onclick="addOne(this,'${safeName}')">+ Cal</button>
+            <div class="added-badge">✓ Added</div>
+          </div>
+          ${item.hasNext ? `<div class="depart-notice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Leave by ${item.departTime} for your next stop</div>` : ''}
+        </div>`;
+      tlEl.appendChild(el);
+      setTimeout(() => el.classList.add('show'), i * 120 + 80);
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'cost-total-bar';
+    bar.innerHTML = `<div class="cost-total-inner">
+      <div class="cost-total-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        Estimated total per person
+      </div>
+      <div class="cost-total-amount">${totalCost === 0 ? '🆓 Free day!' : '$' + Math.round(totalCost)}</div>
+    </div>`;
+    tlEl.appendChild(bar);
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // API PUBLIQUE
+  // ════════════════════════════════════════════════════════════════════════
+
+  window.AfyaAI = {
+
+    generatePlan: async function(preferences) {
+      console.log('🧠 AfyaAI: generating plan', preferences);
+
+      const prefs = Object.assign({
+        city: 'Paris',
+        date: new Date().toISOString().split('T')[0],
+        leaveAt: '09:00',
+        returnBy: '23:00',
+        group: 'couple',
+        pace: 'balanced',
+        budgetMin: 0,
+        budgetMax: 500,
+        categories: ['Food','Outdoors','Culture','Sports','Sightseeing','Nightlife','Wellness','Shopping','Shows'],
+        radius: 15,
+        wantsNightlife: false,
+        multiDay: false,
+        userLat: null,
+        userLng: null
+      }, preferences || {});
+
+      // Module 1 — Fetch + Filtres
+      const { restaurants, activities } = await fetchCandidates(prefs.city);
+      const filteredRestos = filterRestaurants(restaurants, prefs);
+      const filteredActs   = filterActivities(activities, prefs);
+
+      console.log(`🧠 AfyaAI: ${filteredRestos.length} restos, ${filteredActs.length} activités après filtrage`);
+
+      if (filteredRestos.length === 0 && filteredActs.length === 0) {
+        return { success: false, preferences: prefs, candidates: { restaurants: [], activities: [] }, schedule: [], summary: 'No results found for this city.' };
+      }
+
+      // Module 2 — Score
+      const scored = scoreAllCandidates({ restaurants: filteredRestos, activities: filteredActs }, prefs);
+
+      // Module 3 — Sélection avec diversité
+      const selected = selectWithDiversity(scored, prefs);
+
+      // Module 4 — Génération chronologique
+      const schedule = generateSchedule(selected, prefs);
+
+      // Module 5 — Résumé texte
+      const summary = _buildSummary(schedule, prefs);
+
+      console.log(`🧠 AfyaAI: planning généré → ${schedule.length} items`);
+
+      return {
+        success: true,
+        preferences: prefs,
+        candidates: { restaurants: filteredRestos, activities: filteredActs },
+        scored, selected, schedule, summary
+      };
+    },
+
+    renderSchedule: function(result, tlIdOrEl, dtIdOrEl) {
+      const tlEl = typeof tlIdOrEl === 'string' ? document.getElementById(tlIdOrEl) : tlIdOrEl;
+      const dtEl = typeof dtIdOrEl === 'string' ? document.getElementById(dtIdOrEl) : dtIdOrEl;
+      renderScheduleToDOM(result.schedule, result.preferences, tlEl, dtEl);
+      return result.summary;
+    },
+
+    _helpers: {
+      timeToMinutes, minutesToTime, getDayKey,
+      getEffectiveHours, isUsableAt, haversineDistance,
+      DEFAULT_HOURS, DEFAULT_DURATION, PACE_ITEMS
+    }
+  };
+
+  console.log('✅ AFYA AI Planner — Modules 1–5 chargés');
+})();
