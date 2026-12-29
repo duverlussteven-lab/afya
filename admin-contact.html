@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Messages — AFYA Admin</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-shared.js"></script>
+<script src="i18n.js" defer></script>
+<style>
+:root{
+  --bg:#FDFCF9; --bg2:#F6F3EE; --bg3:#EEEAE2; --sur:#FFFFFF;
+  --ink:#1D2B3A; --ink2:#3B5068; --ink3:#7A93A8;
+  --sage:#6D8F82; --sage-l:#8BAD9E;
+  --gold:#D4A843; --green:#4A9E6F; --red:#C94F3A;
+  --purple:#9D4FCC; --blue:#3B5068;
+  --border:rgba(109,143,130,.18);
+  --shadow:rgba(29,43,58,.07);
+  --disp:'Cormorant Garamond',serif; --ui:'Syne',sans-serif; --body:'DM Sans',sans-serif;
+  --sidebar-w:260px;
+}
+[data-theme="dark"]{
+  --bg:#0D1820; --bg2:#152430; --bg3:#1D2E3C; --sur:#1A2834;
+  --ink:#F0E8DA; --ink2:#D4CDBF; --ink3:#8FA3B1;
+  --border:rgba(190,210,200,.14);
+  --shadow:rgba(0,0,0,.4);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg2);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.6;min-height:100vh}
+
+.main{margin-left:var(--sidebar-w); padding:32px 40px; min-height:100vh}
+
+.admin-header{margin-bottom:24px}
+.admin-eye{display:inline-flex; align-items:center; gap:10px; font-family:var(--ui); font-size:9px; font-weight:700; letter-spacing:.32em; text-transform:uppercase; color:var(--sage); margin-bottom:10px}
+.admin-eye::before{content:''; display:block; width:20px; height:1px; background:var(--sage)}
+.admin-title{font-family:var(--disp); font-size:42px; font-weight:300; line-height:1.05; color:var(--ink)}
+.admin-title em{font-style:italic; color:var(--sage)}
+
+.stats-row{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px}
+@media (max-width:860px){ .stats-row{grid-template-columns:repeat(2,1fr)} }
+.stat-card{background:var(--sur); border:1px solid var(--border); border-radius:12px; padding:18px 20px}
+.stat-num{font-family:var(--disp); font-size:32px; font-weight:400; color:var(--ink); margin-bottom:4px}
+.stat-label{font-family:var(--ui); font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--ink3)}
+.stat-card.success .stat-num{color:var(--green)}
+.stat-card.warning .stat-num{color:var(--gold)}
+.stat-card.danger .stat-num{color:var(--red)}
+
+.filters-bar{background:var(--sur); border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+.filter-label{font-family:var(--ui); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); margin-right:4px}
+.filter-btn{padding:7px 14px; border:1.5px solid var(--border); border-radius:100px; background:transparent; cursor:pointer; font-family:var(--ui); font-size:10px; font-weight:700; letter-spacing:.08em; color:var(--ink2); transition:all .2s}
+.filter-btn.active{background:var(--sage); border-color:var(--sage); color:white}
+.filter-btn .count{background:rgba(255,255,255,.2); margin-left:6px; padding:1px 6px; border-radius:10px; font-size:9px}
+.filter-btn.active .count{background:rgba(255,255,255,.25)}
+
+.msgs-list{display:flex; flex-direction:column; gap:14px}
+.msg-card{background:var(--sur); border:1px solid var(--border); border-radius:14px; padding:22px 24px; transition:all .2s; position:relative}
+.msg-card.unread{border-left:4px solid var(--sage)}
+.msg-top{display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:12px; flex-wrap:wrap}
+.msg-ident{display:flex; flex-direction:column; gap:3px}
+.msg-name{font-family:var(--ui); font-size:14px; font-weight:700; color:var(--ink)}
+.msg-email{font-size:12px; color:var(--ink3); font-family:var(--ui)}
+.msg-email a{color:var(--sage); text-decoration:none}
+.msg-email a:hover{text-decoration:underline}
+.msg-meta{display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:11px; color:var(--ink3); font-family:var(--ui)}
+.msg-status{font-family:var(--ui); font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:4px 10px; border-radius:100px}
+.msg-status.new{background:rgba(109,143,130,.14); color:var(--sage)}
+.msg-status.read{background:rgba(122,147,168,.14); color:var(--ink3)}
+.msg-status.replied{background:rgba(74,158,111,.14); color:var(--green)}
+.msg-status.archived{background:rgba(29,43,58,.08); color:var(--ink3)}
+.msg-subject{font-family:var(--ui); font-size:12px; font-weight:600; color:var(--sage); letter-spacing:.06em; text-transform:uppercase; margin-bottom:8px}
+.msg-body{color:var(--ink2); line-height:1.65; white-space:pre-wrap; background:var(--bg2); border-radius:10px; padding:14px 16px; font-size:13.5px; margin-bottom:14px; max-height:260px; overflow-y:auto}
+.msg-actions{display:flex; gap:8px; flex-wrap:wrap}
+.action-btn{font-family:var(--ui); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:7px 14px; border:1.5px solid var(--border); border-radius:100px; background:transparent; color:var(--ink2); cursor:pointer; transition:all .15s; text-decoration:none; display:inline-flex; align-items:center; gap:5px}
+.action-btn:hover{background:var(--bg2); color:var(--ink); border-color:var(--ink3)}
+.action-btn.primary{background:var(--sage); border-color:var(--sage); color:white}
+.action-btn.primary:hover{background:var(--ink); border-color:var(--ink); color:white}
+.action-btn.danger{color:var(--red); border-color:rgba(201,79,58,.3)}
+.action-btn.danger:hover{background:rgba(201,79,58,.08); border-color:var(--red)}
+
+.empty{background:var(--sur); border:1px dashed var(--border); border-radius:14px; padding:60px 20px; text-align:center; color:var(--ink3)}
+.empty-emoji{font-size:48px; margin-bottom:14px}
+.empty-title{font-family:var(--ui); font-size:15px; font-weight:700; color:var(--ink2); margin-bottom:6px}
+.empty-sub{font-size:13px}
+
+.toast{position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(120%); background:var(--ink); color:var(--sur); padding:14px 24px; border-radius:12px; font-family:var(--ui); font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; box-shadow:0 10px 30px rgba(0,0,0,.25); transition:transform .3s; z-index:200}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="sidebarPlaceholder"></div>
+
+<main class="main">
+  <header class="admin-header">
+    <div class="admin-eye">COMMUNITY</div>
+    <h1 class="admin-title">Contact <em>messages</em></h1>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num" id="statTotal">—</div><div class="stat-label">Total</div></div>
+    <div class="stat-card warning"><div class="stat-num" id="statNew">—</div><div class="stat-label">New</div></div>
+    <div class="stat-card success"><div class="stat-num" id="statReplied">—</div><div class="stat-label">Replied</div></div>
+    <div class="stat-card"><div class="stat-num" id="statArchived">—</div><div class="stat-label">Archived</div></div>
+  </div>
+
+  <div class="filters-bar">
+    <span class="filter-label">Status</span>
+    <button class="filter-btn active" data-status="all" onclick="setFilter(this,'all')">All <span class="count" id="cAll">0</span></button>
+    <button class="filter-btn" data-status="new" onclick="setFilter(this,'new')">New <span class="count" id="cNew">0</span></button>
+    <button class="filter-btn" data-status="read" onclick="setFilter(this,'read')">Read <span class="count" id="cRead">0</span></button>
+    <button class="filter-btn" data-status="replied" onclick="setFilter(this,'replied')">Replied <span class="count" id="cReplied">0</span></button>
+    <button class="filter-btn" data-status="archived" onclick="setFilter(this,'archived')">Archived <span class="count" id="cArchived">0</span></button>
+  </div>
+
+  <div id="list" class="msgs-list"></div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://zryfceystyipimniarst.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uI4dQX6KFlLcxtxqw52ewA_ujacVkch';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.sb = sb;
+
+let allMessages = [];
+let currentFilter = 'all';
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+}
+
+function subjectLabel(key) {
+  const map = { general:'General question', feedback:'Feedback or suggestion', partnership:'Partnership / Press', bug:'Bug report', account:'Account issue', other:'Other' };
+  return map[key] || key;
+}
+
+async function load() {
+  try {
+    const { data, error } = await sb.from('contact_messages').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    allMessages = data || [];
+    updateStats();
+    render();
+  } catch (e) {
+    console.error('load error', e);
+    document.getElementById('list').innerHTML = '<div class="empty"><div class="empty-emoji">⚠️</div><div class="empty-title">Could not load messages</div><div class="empty-sub">' + escapeHtml(e.message || e) + '</div></div>';
+  }
+}
+
+function updateStats() {
+  const counts = { all: allMessages.length, new: 0, read: 0, replied: 0, archived: 0 };
+  allMessages.forEach(m => { counts[m.status] = (counts[m.status]||0) + 1; });
+  document.getElementById('statTotal').textContent = counts.all;
+  document.getElementById('statNew').textContent = counts.new;
+  document.getElementById('statReplied').textContent = counts.replied;
+  document.getElementById('statArchived').textContent = counts.archived;
+  document.getElementById('cAll').textContent = counts.all;
+  document.getElementById('cNew').textContent = counts.new;
+  document.getElementById('cRead').textContent = counts.read;
+  document.getElementById('cReplied').textContent = counts.replied;
+  document.getElementById('cArchived').textContent = counts.archived;
+}
+
+function setFilter(btn, status) {
+  currentFilter = status;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function render() {
+  const list = currentFilter === 'all' ? allMessages : allMessages.filter(m => m.status === currentFilter);
+  const el = document.getElementById('list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-emoji">📬</div><div class="empty-title">No messages</div><div class="empty-sub">You\'ll see contact messages here as they arrive.</div></div>';
+    return;
+  }
+  el.innerHTML = list.map(m => {
+    const unread = m.status === 'new';
+    const mailto = `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: ' + subjectLabel(m.subject))}`;
+    return `
+      <article class="msg-card${unread ? ' unread' : ''}">
+        <div class="msg-top">
+          <div class="msg-ident">
+            <span class="msg-name">${escapeHtml(m.name)}</span>
+            <span class="msg-email"><a href="mailto:${escapeHtml(m.email)}">${escapeHtml(m.email)}</a></span>
+          </div>
+          <div class="msg-meta">
+            <span class="msg-status ${escapeHtml(m.status)}">${escapeHtml(m.status)}</span>
+            <span>${fmtDate(m.created_at)}</span>
+          </div>
+        </div>
+        <div class="msg-subject">${escapeHtml(subjectLabel(m.subject))}</div>
+        <div class="msg-body">${escapeHtml(m.message)}</div>
+        <div class="msg-actions">
+          <a class="action-btn primary" href="${mailto}" onclick="markReplied('${m.id}')">✉️ Reply via email</a>
+          ${m.status !== 'read' ? `<button class="action-btn" onclick="setStatus('${m.id}','read')">✓ Mark as read</button>` : ''}
+          ${m.status !== 'replied' ? `<button class="action-btn" onclick="setStatus('${m.id}','replied')">✓ Mark as replied</button>` : ''}
+          ${m.status !== 'archived' ? `<button class="action-btn" onclick="setStatus('${m.id}','archived')">📦 Archive</button>` : ''}
+          <button class="action-btn danger" onclick="del('${m.id}')">🗑 Delete</button>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+async function setStatus(id, status) {
+  const payload = { status };
+  if (status === 'replied') payload.replied_at = new Date().toISOString();
+  const { error } = await sb.from('contact_messages').update(payload).eq('id', id);
+  if (error) { toast('Error: ' + error.message); return; }
+  toast('Status updated');
+  load();
+}
+
+async function markReplied(id) {
+  await setStatus(id, 'replied');
+}
+
+async function del(id) {
+  if (!confirm('Delete this message permanently?')) return;
+  const { error } = await sb.from('contact_messages').delete().eq('id', id);
+  if (error) { toast('Error: ' + error.message); return; }
+  toast('Deleted');
+  load();
+}
+
+(function initTheme(){
+  const saved = localStorage.getItem('afya_theme');
+  if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
+  else if (saved === 'auto' || !saved) {
+    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }
+})();
+
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const auth = await afyaCheckAdminAccess(sb, ['admin', 'super_admin']);
+    if (!auth) return;  // Will redirect
+    afyaInjectSidebar(auth.profile, 'contact');
+  } catch(e) {
+    console.error('Auth error:', e);
+    window.location.href = 'index.html';
+    return;
+  }
+  load();
+});
+</script>
+
+</body>
+</html>

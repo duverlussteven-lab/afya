@@ -518,10 +518,14 @@ footer{background:var(--ink);padding:60px 52px 32px}
   .cost-total-bar{margin-left:0}
   .tl-time-col{width:58px;padding-right:12px}
 }
+.card-open-badge{display:inline-block;font-family:var(--ui,'Syne',sans-serif);font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:100px;margin-left:6px;vertical-align:middle;line-height:1}
+.card-open-badge.open{background:rgba(74,158,111,.15);color:#1E7E1E}
+.card-open-badge.closed{background:rgba(201,79,58,.15);color:#B03030}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="city-autocomplete.js"></script>
 <script src="i18n.js" defer></script>
+<script src="hours-picker.js" defer></script>
 <script src="ai-planner.js" defer></script>
 <script src="add-to-modal.js" defer></script>
 </head>
@@ -1365,6 +1369,8 @@ async function loadRestosFromSupabase() {
         longitude: r.longitude ? parseFloat(r.longitude) : null,
         showExternalLinks: r.show_external_links === true,
         priceVerified: !!r.price_source_url,
+        openingHours: r.opening_hours || null,
+        minArrivalBeforeClose: r.min_arrival_before_close || 0,
         topReview: {
           text: r.top_review_text || 'Great place!',
           by: r.top_review_author || 'A guest'
@@ -1410,7 +1416,9 @@ async function loadActivitiesFromSupabase() {
         latitude: a.latitude ? parseFloat(a.latitude) : null,
         longitude: a.longitude ? parseFloat(a.longitude) : null,
         showExternalLinks: a.show_external_links === true,
-        priceVerified: !!a.price_source_url
+        priceVerified: !!a.price_source_url,
+        openingHours: a.opening_hours || null,
+        minArrivalBeforeClose: a.min_arrival_before_close || 0
       });
     });
     renderActivities();
@@ -1717,6 +1725,19 @@ function addAll(){
 // ═════════════════════ ACTIVITIES SECTION ═════════════════════
 const activities = [];
 let actFilter = 'all';
+// ═══ Open/Closed badge helper (uses window.AfyaHours) ═══
+function _openNowBadge(openingHours, minArrival){
+  if (!openingHours || !window.AfyaHours) return '';
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const dateStr = now.toISOString().split('T')[0];
+  const open = window.AfyaHours.isOpenAt(openingHours, dateStr, timeStr, minArrival || 0);
+  const lang = (typeof currentLang !== 'undefined') ? currentLang : 'en';
+  if (open === true) return '<span class="card-open-badge open">● ' + (lang === 'fr' ? 'Ouvert' : 'Open') + '</span>';
+  if (open === false) return '<span class="card-open-badge closed">● ' + (lang === 'fr' ? 'Fermé' : 'Closed') + '</span>';
+  return '';
+}
+
 function filterActs(tag, btn){
   actFilter = tag;
   document.querySelectorAll('#actFilters .filter-btn').forEach(b=>b.classList.remove('active'));
@@ -1734,7 +1755,7 @@ function renderActivities(){
       }
       <div class="act-body">
         <div class="act-tag">${x.tag}</div>
-        <div class="act-name">${x.name}</div>
+        <div class="act-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)}</div>
         <div class="act-desc">${x.desc}</div>
         <div class="act-meta">
           ${x.reviews > 0
@@ -1796,7 +1817,7 @@ function filterRestos(){
         : `<div class="resto-img" style="background:${x.bg}">${x.emoji}</div>`
       }
       <div class="resto-body">
-        <div class="resto-name">${x.name}</div>
+        <div class="resto-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)}</div>
         <div class="resto-cuisine">${x.cuisine}</div>
         ${x.reviews > 0
   ? `<div class="r-stars-row">${[1,2,3,4,5].map(n=>`<span class="r-star-${n<=Math.floor(x.rating)?'f':'e'}">★</span>`).join('')}<span class="r-score">${x.rating}</span><span class="r-count">(${x.reviews.toLocaleString()})</span></div>`

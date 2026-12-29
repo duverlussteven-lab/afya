@@ -75,6 +75,7 @@ function afyaBuildSidebar(profile, activePage) {
       ${link('admin-users.html', '👥', 'Users', 'users')}
       ${link('admin-reviews.html', '⭐', 'Reviews', 'reviews')}
       ${link('admin-reports.html', '🚨', 'Reports', 'reports')}
+      ${link('admin-contact.html', '✉️', 'Contact messages', 'contact')}
       ${link('admin-suggestions.html', '💡', 'Suggestions', 'suggestions')}
       ${link('admin-history.html', '📜', 'History', 'history')}
 
