@@ -89,23 +89,37 @@
 
     try {
       const [r1, r2] = await Promise.all([
-        sb.from('restaurants').select('city, country').not('city', 'is', null),
-        sb.from('activities').select('city, country').not('city', 'is', null)
+        sb.from('restaurants').select('city, country, postal_code').not('city', 'is', null),
+        sb.from('activities').select('city, country, postal_code').not('city', 'is', null)
       ]);
 
       const cSet = new Set();
       const ctrSet = new Set();
+      // postalByCity: { "Paris": Set("75001","75002",...) }
+      const postalByCity = {};
       [...(r1.data || []), ...(r2.data || [])].forEach(function (row) {
         if (row.city  && row.city.trim())    cSet.add(row.city.trim());
         if (row.country && row.country.trim()) ctrSet.add(row.country.trim());
+        if (row.city && row.postal_code && String(row.postal_code).trim()) {
+          const ck = row.city.trim();
+          if (!postalByCity[ck]) postalByCity[ck] = new Set();
+          postalByCity[ck].add(String(row.postal_code).trim());
+        }
+      });
+
+      // Convertit chaque Set en array trie
+      const postalMap = {};
+      Object.keys(postalByCity).forEach(function(k){
+        postalMap[k] = [...postalByCity[k]].sort(function(a,b){ return a.localeCompare(b, undefined, {numeric:true}); });
       });
 
       _cache = {
         cities:    [...cSet].sort(function (a, b) { return a.localeCompare(b); }),
-        countries: [...ctrSet].sort(function (a, b) { return a.localeCompare(b); })
+        countries: [...ctrSet].sort(function (a, b) { return a.localeCompare(b); }),
+        postalByCity: postalMap
       };
     } catch (e) {
-      _cache = { cities: [], countries: [] };
+      _cache = { cities: [], countries: [], postalByCity: {} };
     }
 
     _loading = false;
@@ -117,9 +131,14 @@
   function invalidate() { _cache = null; }
 
   // ── Init autocomplete on an input ───────────────────────────────
-  function init(inputId, type) {
+  // init(inputId)                            → city
+  // init(inputId, 'country')                 → country
+  // init(inputId, 'postal_code', { cityInputId: 'inputCity' })
+  //   filters postal codes by the current value of cityInputId when present
+  function init(inputId, type, opts) {
     type = type || 'city';
-    const ICON = type === 'country' ? '🌍' : '📍';
+    opts = opts || {};
+    const ICON = type === 'country' ? '🌍' : (type === 'postal_code' ? '✉️' : '📍');
 
     // Wait for DOM if needed
     function _attach() {
@@ -139,15 +158,39 @@
       _loadAll();
 
       function _getList(data) {
-        return type === 'country' ? data.countries : data.cities;
+        if (type === 'country') return data.countries;
+        if (type === 'postal_code') {
+          const map = data.postalByCity || {};
+          // Filtre par la ville actuellement saisie, si on la connait
+          const cityEl = opts.cityInputId ? document.getElementById(opts.cityInputId) : null;
+          const cityVal = cityEl && cityEl.value ? cityEl.value.trim() : '';
+          if (cityVal && map[cityVal]) return map[cityVal];
+          // Sinon, montre tous les codes de toutes les villes, dedupes
+          const all = new Set();
+          Object.values(map).forEach(function(arr){ arr.forEach(function(p){ all.add(p); }); });
+          return [...all].sort(function(a,b){ return a.localeCompare(b, undefined, {numeric:true}); });
+        }
+        return data.cities;
       }
 
-      function _render(matches, showHint) {
+      function _label(m, data) {
+        // Pour les codes postaux, montre aussi la/les villes correspondantes
+        if (type === 'postal_code') {
+          const map = data.postalByCity || {};
+          const cities = Object.keys(map).filter(function(c){ return map[c].indexOf(m) !== -1; });
+          return cities.length ? (m + ' — ' + cities.join(', ')) : m;
+        }
+        return m;
+      }
+
+      function _render(matches, showHint, data) {
         dd.innerHTML = '';
         if (!matches.length) {
           const empty = document.createElement('div');
           empty.className = 'city-ac-empty';
-          empty.textContent = type === 'country' ? 'Aucun pays enregistré' : 'Aucune ville enregistrée';
+          empty.textContent = type === 'country' ? 'Aucun pays enregistré'
+                             : type === 'postal_code' ? 'Aucun code postal enregistré'
+                             : 'Aucune ville enregistrée';
           dd.appendChild(empty);
           dd.style.display = 'block';
           return;
@@ -155,10 +198,10 @@
         matches.slice(0, 10).forEach(function (m) {
           const item = document.createElement('div');
           item.className = 'city-ac-item';
-          item.innerHTML = '<span class="ac-icon">' + ICON + '</span>' + _esc(m);
+          item.innerHTML = '<span class="ac-icon">' + ICON + '</span>' + _esc(_label(m, data));
           item.addEventListener('mousedown', function (e) {
             e.preventDefault();
-            input.value = m;
+            input.value = m;  // Stocke uniquement la valeur brute, pas le label enrichi
             dd.style.display = 'none';
             input.dispatchEvent(new Event('change', { bubbles: true }));
           });
@@ -184,7 +227,7 @@
           ? list.filter(function (v) { return v.toLowerCase().includes(val); })
           : list;
 
-        _render(matches, true);
+        _render(matches, true, data);
       }
 
       input.addEventListener('input', _update);

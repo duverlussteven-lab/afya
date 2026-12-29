@@ -808,7 +808,7 @@ async function saveRestaurant() {
     show_external_links: document.getElementById('inputShowExternalLinks').checked,
     photo_url: photoUrl,
     opening_hours: hoursPicker ? hoursPicker.getValue() : null,
-min_arrival_before_close: hoursPicker ? hoursPicker.getMinArrival() : 60,
+    min_arrival_before_close: hoursPicker ? hoursPicker.getMinArrival() : 60,
     updated_at: new Date().toISOString()
   };
 
@@ -890,6 +890,7 @@ async function init() {
   console.log('✅ Restaurants admin loaded');
   CityAC.init('inputCity');
   CityAC.init('inputCountry', 'country');
+  CityAC.init('inputPostalCode', 'postal_code', { cityInputId: 'inputCity' });
 }
 
 init();

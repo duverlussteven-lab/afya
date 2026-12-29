@@ -487,6 +487,33 @@
       _pattern: /^Leave by (\d{2}:\d{2}) for your next activity$/,
       _template: { fr: 'Partir avant $1 pour la prochaine activité', es: 'Salir antes de las $1 para tu próxima actividad', it: 'Partire entro le $1 per la prossima attività', de: 'Vor $1 Uhr zur nächsten Aktivität aufbrechen' }
     },
+
+    // ═══ CONTACT PAGE ═══
+    'GET IN TOUCH': { fr: 'NOUS CONTACTER', es: 'CONTÁCTANOS', it: 'CONTATTACI', de: 'KONTAKT AUFNEHMEN' },
+    'talk': { fr: 'discuter', es: 'hablar', it: 'parlare', de: 'reden' },
+    "Questions, feedback, partnership opportunities — we'd love to hear from you. We reply within 48 hours.": { fr: 'Questions, retours, opportunités de partenariat — nous serions ravis de vous entendre. Nous répondons sous 48 heures.', es: 'Preguntas, comentarios, oportunidades de colaboración — nos encantaría saber de ti. Respondemos en 48 horas.', it: 'Domande, feedback, opportunità di partnership — saremmo felici di sentirti. Rispondiamo entro 48 ore.', de: 'Fragen, Feedback, Partnerschaftsmöglichkeiten — wir freuen uns, von Ihnen zu hören. Wir antworten innerhalb von 48 Stunden.' },
+    'Name': { fr: 'Nom', es: 'Nombre', it: 'Nome', de: 'Name' },
+    'Email': { fr: 'Email', es: 'Correo', it: 'Email', de: 'E-Mail' },
+    'Subject': { fr: 'Sujet', es: 'Asunto', it: 'Oggetto', de: 'Betreff' },
+    '— Choose a topic —': { fr: '— Choisir un sujet —', es: '— Elige un tema —', it: '— Scegli un argomento —', de: '— Thema wählen —' },
+    'General question': { fr: 'Question générale', es: 'Pregunta general', it: 'Domanda generale', de: 'Allgemeine Frage' },
+    'Feedback or suggestion': { fr: 'Retour ou suggestion', es: 'Comentario o sugerencia', it: 'Feedback o suggerimento', de: 'Feedback oder Vorschlag' },
+    'Partnership / Press': { fr: 'Partenariat / Presse', es: 'Colaboración / Prensa', it: 'Partnership / Stampa', de: 'Partnerschaft / Presse' },
+    'Bug report': { fr: 'Signaler un bug', es: 'Reportar un error', it: 'Segnalare un bug', de: 'Fehler melden' },
+    'Account issue': { fr: 'Problème de compte', es: 'Problema de cuenta', it: 'Problema con account', de: 'Konto-Problem' },
+    'Other': { fr: 'Autre', es: 'Otro', it: 'Altro', de: 'Sonstiges' },
+    'Message': { fr: 'Message', es: 'Mensaje', it: 'Messaggio', de: 'Nachricht' },
+    'Send message': { fr: 'Envoyer le message', es: 'Enviar mensaje', it: 'Invia messaggio', de: 'Nachricht senden' },
+    'Sending…': { fr: 'Envoi…', es: 'Enviando…', it: 'Invio in corso…', de: 'Wird gesendet…' },
+    'Thanks! Your message is on its way.': { fr: 'Merci ! Votre message est en route.', es: '¡Gracias! Tu mensaje está en camino.', it: 'Grazie! Il tuo messaggio è stato inviato.', de: 'Danke! Ihre Nachricht ist unterwegs.' },
+    "We'll get back to you within 48 hours.": { fr: 'Nous vous répondrons sous 48 heures.', es: 'Te responderemos en 48 horas.', it: 'Ti risponderemo entro 48 ore.', de: 'Wir melden uns innerhalb von 48 Stunden bei Ihnen.' },
+    'Or email us directly at': { fr: 'Ou envoyez-nous un email directement à', es: 'O envíanos un correo directamente a', it: 'Oppure scrivici direttamente a', de: 'Oder schreiben Sie uns direkt an' },
+    'Please enter your name.': { fr: 'Veuillez saisir votre nom.', es: 'Por favor, introduce tu nombre.', it: 'Inserisci il tuo nome.', de: 'Bitte geben Sie Ihren Namen ein.' },
+    'Please enter a valid email.': { fr: 'Veuillez saisir un email valide.', es: 'Por favor, introduce un correo válido.', it: 'Inserisci un indirizzo email valido.', de: 'Bitte geben Sie eine gültige E-Mail ein.' },
+    'Please choose a subject.': { fr: 'Veuillez choisir un sujet.', es: 'Por favor, elige un asunto.', it: 'Seleziona un argomento.', de: 'Bitte wählen Sie einen Betreff.' },
+    'Please write a message of at least 10 characters.': { fr: 'Veuillez écrire un message d\'au moins 10 caractères.', es: 'Escribe un mensaje de al menos 10 caracteres.', it: 'Scrivi un messaggio di almeno 10 caratteri.', de: 'Bitte schreiben Sie eine Nachricht mit mindestens 10 Zeichen.' },
+    'Could not send your message. Please try again or email us directly.': { fr: 'Impossible d\'envoyer votre message. Réessayez ou envoyez-nous un email directement.', es: 'No se pudo enviar tu mensaje. Inténtalo de nuevo o escríbenos directamente.', it: 'Impossibile inviare il messaggio. Riprova o scrivici direttamente.', de: 'Nachricht konnte nicht gesendet werden. Bitte erneut versuchen oder direkt schreiben.' },
+
     '__leave_by_stop__': {
       _pattern: /^Leave by (\d{2}:\d{2}) for your next stop$/,
       _template: { fr: 'Partir avant $1 pour la prochaine étape', es: 'Salir antes de las $1 para tu próxima parada', it: 'Partire entro le $1 per la prossima tappa', de: 'Vor $1 Uhr zur nächsten Station aufbrechen' }

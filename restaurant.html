@@ -103,8 +103,22 @@ a{color:inherit;text-decoration:none}
 .toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:white;padding:14px 20px;border-radius:10px;font-family:var(--ui);font-size:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);transform:translateY(100px);opacity:0;transition:all .3s;z-index:300}
 .toast.show{transform:translateY(0);opacity:1}
 @media(max-width:768px){.info-card{padding:24px}.info-title{font-size:36px}.info-grid{grid-template-columns:1fr}.container{margin-top:-60px}.hero{height:340px}.hero-emoji{font-size:80px}}
+.opening-hours-block { margin: 18px 0; padding: 18px; background: var(--bg2, #F6F3EE); border: 1px solid var(--border, #dde4e0); border-radius: 14px; }
+.oh-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+.oh-title { font-family: var(--ui, 'Syne', sans-serif); font-size: 13px; font-weight: 700; color: var(--ink, #1D2B3A); letter-spacing: .05em; }
+.oh-badge { font-family: var(--ui, 'Syne', sans-serif); font-size: 11px; font-weight: 700; letter-spacing: .08em; padding: 5px 12px; border-radius: 100px; }
+.oh-badge.oh-open { background: rgba(34, 139, 34, .12); color: #1E7E1E; }
+.oh-badge.oh-closed { background: rgba(200, 50, 50, .12); color: #B03030; }
+.oh-list { display: flex; flex-direction: column; gap: 4px; }
+.oh-row { display: flex; justify-content: space-between; padding: 6px 0; font-family: var(--ui, 'DM Sans', sans-serif); font-size: 13px; color: var(--ink2, #3B5068); border-bottom: 1px dashed rgba(109,143,130,.14); }
+.oh-row:last-child { border-bottom: none; }
+.oh-row.oh-today { font-weight: 700; color: var(--ink, #1D2B3A); background: rgba(109,143,130,.07); margin: 0 -8px; padding: 6px 8px; border-radius: 6px; }
+.oh-day { opacity: .85; }
+.oh-slots { font-variant-numeric: tabular-nums; }
+.oh-closed-day { color: #B03030; opacity: .75; font-style: italic; }
 </style>
 <script src="i18n.js" defer></script>
+<script src="hours-picker.js" defer></script>
 </head>
 <body>
 
@@ -157,6 +171,49 @@ async function checkAuth() {
 
 function handleAuthClick() {
   window.location.href = currentUser ? 'mon-espace.html' : 'index.html';
+}
+
+// ═══ Opening Hours helpers (shared between restaurant.html & activity.html) ═══
+function _getTodayDayKey() {
+  const DAY_KEYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  return DAY_KEYS[new Date().getDay()];
+}
+function _nowTimeStr() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function _dayLabel(key, lang) {
+  const labels = {
+    en: { monday:'Monday', tuesday:'Tuesday', wednesday:'Wednesday', thursday:'Thursday', friday:'Friday', saturday:'Saturday', sunday:'Sunday' },
+    fr: { monday:'Lundi', tuesday:'Mardi', wednesday:'Mercredi', thursday:'Jeudi', friday:'Vendredi', saturday:'Samedi', sunday:'Dimanche' }
+  };
+  return (labels[lang] || labels.en)[key];
+}
+function renderOpeningHoursBlock(openingHours, minArrival) {
+  if (!openingHours || typeof openingHours !== 'object') return '';
+  const DAY_KEYS = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+  const lang = (typeof currentLang !== 'undefined' && currentLang) ? currentLang : 'en';
+  const today = _getTodayDayKey();
+  const now = _nowTimeStr();
+  const isoDate = new Date().toISOString().split('T')[0];
+  const isOpen = window.AfyaHours ? window.AfyaHours.isOpenAt(openingHours, isoDate, now, minArrival || 0) : null;
+  const openBadge = isOpen === true
+    ? '<span class="oh-badge oh-open">● ' + (lang === 'fr' ? 'Ouvert' : 'Open now') + '</span>'
+    : (isOpen === false ? '<span class="oh-badge oh-closed">● ' + (lang === 'fr' ? 'Fermé' : 'Closed') + '</span>' : '');
+  const rows = DAY_KEYS.map(function(k){
+    const slots = openingHours[k] || [];
+    const isToday = k === today;
+    const label = _dayLabel(k, lang);
+    let value;
+    if (slots.length === 0) {
+      value = '<span class="oh-closed-day">' + (lang === 'fr' ? 'Fermé' : 'Closed') + '</span>';
+    } else {
+      value = slots.map(function(s){ return s.open + '–' + s.close; }).join(', ');
+    }
+    return '<div class="oh-row' + (isToday ? ' oh-today' : '') + '"><span class="oh-day">' + label + '</span><span class="oh-slots">' + value + '</span></div>';
+  }).join('');
+  const title = lang === 'fr' ? 'Horaires d\'ouverture' : 'Opening hours';
+  return '<div class="opening-hours-block"><div class="oh-header"><span class="oh-title">⏰ ' + title + '</span>' + openBadge + '</div><div class="oh-list">' + rows + '</div></div>';
 }
 
 async function loadRestaurant() {
@@ -233,6 +290,7 @@ function renderRestaurant() {
         ${r.distance_km ? `<div class="info-item"><span class="info-item-icon">📏</span><div><div class="info-item-label">Distance</div><div class="info-item-value">${r.distance_km} km</div></div></div>` : ''}
         <div class="info-item"><span class="info-item-icon">🍽️</span><div><div class="info-item-label">Cuisine</div><div class="info-item-value">${escapeHtml(r.cuisine || 'Other')}</div></div></div>
       </div>
+      ${r.opening_hours && window.AfyaHours ? renderOpeningHoursBlock(r.opening_hours, r.min_arrival_before_close || 0) : ''}
       <div class="info-actions">
         ${r.website_url ? `<a href="${r.website_url}" target="_blank" rel="noopener" class="action-btn primary">🌐 Visit official site ↗</a>` : ''}
         <button class="action-btn" onclick="addToSchedule()">+ Add to schedule</button>

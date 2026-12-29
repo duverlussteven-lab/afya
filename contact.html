@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact — AFYA</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="i18n.js" defer></script>
+<style>
+:root{
+  --bg:#FDFCF9; --bg2:#F6F3EE; --bg3:#EEEAE2; --sur:#FFFFFF;
+  --ink:#1D2B3A; --ink2:#3B5068; --ink3:#7A93A8;
+  --sage:#6D8F82; --sage-l:#8BAD9E; --sage-p:#C8D8D2;
+  --gold:#D4A843; --green:#4A9E6F; --red:#C94F3A;
+  --border:rgba(109,143,130,.18); --border2:rgba(109,143,130,.3);
+  --shadow:rgba(29,43,58,.07);
+  --disp:'Cormorant Garamond',serif; --ui:'Syne',sans-serif; --body:'DM Sans',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#0D1820; --bg2:#152430; --bg3:#1D2E3C; --sur:#1A2834;
+  --ink:#F0E8DA; --ink2:#D4CDBF; --ink3:#8FA3B1;
+  --border:rgba(190,210,200,.14); --border2:rgba(190,210,200,.24);
+  --shadow:rgba(0,0,0,.4);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px}
+
+.nav{position:fixed;top:0;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;z-index:100}
+.brand{font-family:var(--disp);font-size:22px;font-weight:600;color:var(--ink);text-decoration:none;letter-spacing:.04em}
+.brand em{font-style:italic;color:var(--sage)}
+.nav-back{display:inline-flex;align-items:center;gap:6px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);text-decoration:none;padding:9px 16px;border-radius:100px;transition:all .15s}
+.nav-back:hover{background:var(--bg2);color:var(--ink)}
+
+.card{
+  background:var(--sur);
+  border-radius:20px;
+  padding:48px 42px;
+  max-width:560px;
+  width:100%;
+  box-shadow:0 24px 64px var(--shadow);
+  margin-top:80px;
+}
+
+.eye{display:inline-flex;align-items:center;gap:10px;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--sage);margin-bottom:18px}
+.eye::before,.eye::after{content:'';display:block;width:20px;height:1px;background:var(--sage)}
+
+h1{font-family:var(--disp);font-size:40px;font-weight:400;margin-bottom:10px;line-height:1.1}
+h1 em{font-style:italic;color:var(--sage)}
+.sub{color:var(--ink3);font-size:14px;line-height:1.6;margin-bottom:28px}
+
+.form-grid{display:flex;flex-direction:column;gap:18px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:520px){ .form-row{grid-template-columns:1fr} }
+
+label{display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin-bottom:7px}
+input,select,textarea{
+  width:100%;
+  background:var(--bg2);
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  padding:13px 15px;
+  font-family:var(--body);
+  font-size:14px;
+  color:var(--ink);
+  transition:all .15s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sage);background:var(--sur);box-shadow:0 0 0 4px rgba(109,143,130,.12)}
+textarea{min-height:140px;resize:vertical;font-family:var(--body)}
+
+.submit-btn{
+  background:var(--ink);
+  color:var(--sur);
+  border:none;
+  padding:15px 28px;
+  border-radius:12px;
+  font-family:var(--ui);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:all .2s;
+  margin-top:8px;
+}
+.submit-btn:hover:not(:disabled){background:var(--sage);transform:translateY(-2px);box-shadow:0 8px 20px rgba(109,143,130,.25)}
+.submit-btn:disabled{opacity:.55;cursor:not-allowed}
+
+.success{
+  display:none;
+  padding:20px;
+  background:rgba(74,158,111,.1);
+  border:1.5px solid rgba(74,158,111,.3);
+  border-radius:14px;
+  color:var(--green);
+  font-family:var(--ui);
+  font-size:13px;
+  font-weight:600;
+  text-align:center;
+  line-height:1.6;
+  margin-bottom:20px;
+}
+.success.show{display:block}
+.success .big{font-size:40px;display:block;margin-bottom:10px}
+
+.error-msg{
+  color:var(--red);
+  font-size:12px;
+  font-family:var(--ui);
+  font-weight:600;
+  padding:10px 14px;
+  background:rgba(201,79,58,.08);
+  border:1px solid rgba(201,79,58,.2);
+  border-radius:10px;
+  margin-top:10px;
+  display:none;
+}
+.error-msg.show{display:block}
+
+.alt-contact{
+  margin-top:28px;
+  padding-top:24px;
+  border-top:1px solid var(--border);
+  text-align:center;
+  font-size:13px;
+  color:var(--ink3);
+  line-height:1.8;
+}
+.alt-contact a{color:var(--sage);text-decoration:none;font-weight:600}
+.alt-contact a:hover{text-decoration:underline}
+
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(120%);background:var(--ink);color:var(--sur);padding:14px 24px;border-radius:12px;font-family:var(--ui);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .3s;z-index:200}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="index.html" class="brand">AFY<em>a</em></a>
+  <a href="index.html" class="nav-back" data-i18n="back_home">← Back to home</a>
+</nav>
+
+<main class="card">
+  <div class="eye" data-i18n="contact_eye">GET IN TOUCH</div>
+  <h1><span data-i18n="contact_title">Let's</span> <em data-i18n="contact_title_em">talk</em></h1>
+  <p class="sub" data-i18n="contact_sub">Questions, feedback, partnership opportunities — we'd love to hear from you. We reply within 48 hours.</p>
+
+  <div id="successMsg" class="success">
+    <span class="big">✉️</span>
+    <span data-i18n="contact_success">Thanks! Your message is on its way.</span><br>
+    <span style="color:var(--ink3);font-weight:400;font-size:12px" data-i18n="contact_success_sub">We'll get back to you within 48 hours.</span>
+  </div>
+
+  <form id="contactForm" class="form-grid" novalidate>
+    <div class="form-row">
+      <div>
+        <label for="name" data-i18n="contact_name">Name</label>
+        <input type="text" id="name" name="name" required maxlength="80" autocomplete="name">
+      </div>
+      <div>
+        <label for="email" data-i18n="contact_email">Email</label>
+        <input type="email" id="email" name="email" required maxlength="120" autocomplete="email">
+      </div>
+    </div>
+
+    <div>
+      <label for="subject" data-i18n="contact_subject">Subject</label>
+      <select id="subject" name="subject" required>
+        <option value="" data-i18n="contact_subject_choose">— Choose a topic —</option>
+        <option value="general" data-i18n="contact_subject_general">General question</option>
+        <option value="feedback" data-i18n="contact_subject_feedback">Feedback or suggestion</option>
+        <option value="partnership" data-i18n="contact_subject_partnership">Partnership / Press</option>
+        <option value="bug" data-i18n="contact_subject_bug">Bug report</option>
+        <option value="account" data-i18n="contact_subject_account">Account issue</option>
+        <option value="other" data-i18n="contact_subject_other">Other</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="message" data-i18n="contact_message">Message</label>
+      <textarea id="message" name="message" required maxlength="2000" placeholder=""></textarea>
+    </div>
+
+    <div id="errorMsg" class="error-msg"></div>
+
+    <button type="submit" id="submitBtn" class="submit-btn" data-i18n="contact_send">Send message</button>
+  </form>
+
+  <div class="alt-contact">
+    <span data-i18n="contact_alt_prefix">Or email us directly at</span><br>
+    <a href="mailto:hello@afya.app">hello@afya.app</a>
+  </div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// Supabase
+const SUPABASE_URL = 'https://zryfceystyipimniarst.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uI4dQX6KFlLcxtxqw52ewA_ujacVkch';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.sb = sb;
+
+let currentUser = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+async function prefillFromProfile() {
+  try {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+    currentUser = user;
+    const { data: profile } = await sb.from('profiles').select('first_name, last_name, email').eq('id', user.id).single();
+    const nameEl = document.getElementById('name');
+    const emailEl = document.getElementById('email');
+    if (profile) {
+      const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim();
+      if (fullName && !nameEl.value) nameEl.value = fullName;
+      if ((profile.email || user.email) && !emailEl.value) emailEl.value = profile.email || user.email;
+    } else if (user.email && !emailEl.value) {
+      emailEl.value = user.email;
+    }
+  } catch(e) { console.warn('prefill error', e); }
+}
+
+async function handleSubmit(e) {
+  e.preventDefault();
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const subject = document.getElementById('subject').value;
+  const message = document.getElementById('message').value.trim();
+  const errorEl = document.getElementById('errorMsg');
+  const btn = document.getElementById('submitBtn');
+  errorEl.classList.remove('show');
+
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!name || name.length < 2) { errorEl.textContent = (typeof t === 'function' ? t('contact_err_name') : '') || 'Please enter your name.'; errorEl.classList.add('show'); return; }
+  if (!emailOk) { errorEl.textContent = (typeof t === 'function' ? t('contact_err_email') : '') || 'Please enter a valid email.'; errorEl.classList.add('show'); return; }
+  if (!subject) { errorEl.textContent = (typeof t === 'function' ? t('contact_err_subject') : '') || 'Please choose a subject.'; errorEl.classList.add('show'); return; }
+  if (!message || message.length < 10) { errorEl.textContent = (typeof t === 'function' ? t('contact_err_message') : '') || 'Please write a message of at least 10 characters.'; errorEl.classList.add('show'); return; }
+
+  btn.disabled = true;
+  const originalLabel = btn.textContent;
+  btn.textContent = (typeof t === 'function' ? t('contact_sending') : '') || 'Sending…';
+
+  try {
+    const { error } = await sb.from('contact_messages').insert({
+      name, email, subject, message,
+      user_id: currentUser?.id || null
+    });
+    if (error) throw error;
+    document.getElementById('contactForm').style.display = 'none';
+    document.getElementById('successMsg').classList.add('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch(err) {
+    console.error('Contact submit error:', err);
+    errorEl.textContent = (typeof t === 'function' ? t('contact_err_send') : '') || 'Could not send your message. Please try again or email us directly.';
+    errorEl.classList.add('show');
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+  }
+}
+
+// Theme restore
+(function initTheme(){
+  const saved = localStorage.getItem('afya_theme');
+  if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
+  else if (saved === 'auto' || !saved) {
+    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('contactForm').addEventListener('submit', handleSubmit);
+  prefillFromProfile();
+});
+</script>
+
+</body>
+</html>
