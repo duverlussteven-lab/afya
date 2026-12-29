@@ -330,6 +330,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--sage)}
 .tl-desc{font-size:12px;color:var(--ink2);line-height:1.5}
 .tl-tag{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sage);background:rgba(109,143,130,.12);padding:3px 8px;border-radius:100px;white-space:nowrap;flex-shrink:0}
 .tl-chain-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7D6F4A;background:rgba(214,186,122,.18);padding:2px 7px;border-radius:100px;margin-left:6px;vertical-align:middle;cursor:help}
+.browse-chain-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.06em;color:#7D6F4A;background:rgba(214,186,122,.18);padding:2px 7px;border-radius:100px;margin-left:4px;vertical-align:middle;white-space:nowrap}
 .tl-price{font-family:var(--ui);font-size:12px;font-weight:700;color:var(--sage);white-space:nowrap;flex-shrink:0;background:rgba(109,143,130,.1);border-radius:6px;padding:4px 9px}
 .tl-price.free{color:var(--green);background:rgba(74,158,111,.1)}
 .tl-price-pp{font-weight:500;font-size:10px;opacity:.7;margin-left:4px}
@@ -2039,7 +2040,8 @@ function filterActs(tag, btn){
 }
 function renderActivities(){
   const sel = [...document.querySelectorAll('#actFilters .filter-btn.active')].map(c=>c.dataset.tag);
-  const list = (sel.length===0 || sel.includes('all') || actFilter==='all') ? activities : activities.filter(a=>sel.includes(a.tag) || a.tag.toLowerCase()===actFilter.toLowerCase());
+  let list = (sel.length===0 || sel.includes('all') || actFilter==='all') ? activities : activities.filter(a=>sel.includes(a.tag) || a.tag.toLowerCase()===actFilter.toLowerCase());
+  list = _collapseBrowseChains(list);
   document.getElementById('actGrid').innerHTML = list.map(x=>`
     <a href="activity.html?id=${x.id}" style="text-decoration:none;color:inherit;display:block"><div class="act-card">
       ${x.photoUrl
@@ -2048,7 +2050,7 @@ function renderActivities(){
       }
       <div class="act-body">
         <div class="act-tag">${x.tag}</div>
-        <div class="act-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)}</div>
+        <div class="act-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
         <div class="act-desc">${x.desc}</div>
         <div class="act-meta">
           ${x.reviews > 0
@@ -2087,6 +2089,35 @@ function sortRestos(key, btn){
   btn.classList.add('active');
   filterRestos();
 }
+// Regroupement des chaines/franchises pour l'affichage browsable.
+// Un McDonald's avec 47 adresses devient 1 seule card "McDonald's" + badge
+// "47 adresses" ; le clic mene a la fiche detail qui liste deja les autres
+// (voir restaurant.html - loadChainSiblings). Garde l'adresse la plus
+// proche comme representant pour que le lien soit utile.
+function _collapseBrowseChains(items){
+  const groups = {};
+  for (const it of items) {
+    const k = ((it.name||'')+'').toLowerCase().trim();
+    if (!k) continue;
+    (groups[k] = groups[k] || []).push(it);
+  }
+  const out = [];
+  for (const k in groups) {
+    const g = groups[k];
+    if (g.length === 1) { out.push(g[0]); continue; }
+    // Franchise detectee : garde le plus proche (fallback: meilleur rating)
+    g.sort((a,b) => {
+      const da = a.dist != null ? a.dist : (a.distance_km != null ? a.distance_km : 99);
+      const db = b.dist != null ? b.dist : (b.distance_km != null ? b.distance_km : 99);
+      if (da !== db) return da - db;
+      return (b.rating||0) - (a.rating||0);
+    });
+    const rep = Object.assign({}, g[0], { _chainCount: g.length });
+    out.push(rep);
+  }
+  return out;
+}
+
 function filterRestos(){
   const cu = document.getElementById('cuisineF').value;
   const d = parseFloat(document.getElementById('distF').value);
@@ -2094,6 +2125,7 @@ function filterRestos(){
   const bMin = parseFloat(document.getElementById('bMin').value)||0;
   const bMax = parseFloat(document.getElementById('bMax').value)||9999;
   let list = restos.filter(x=>(!cu||x.cuisine===cu)&&x.dist<=d&&x.rating>=r&&x.priceMax>=bMin&&x.priceMin<=bMax);
+  list = _collapseBrowseChains(list);
   list.sort((a,b)=>{
     if(restoSort==='rating') return b.rating-a.rating;
     if(restoSort==='dist') return a.dist-b.dist;
@@ -2110,7 +2142,7 @@ function filterRestos(){
         : `<div class="resto-img" style="background:${x.bg}">${x.emoji}</div>`
       }
       <div class="resto-body">
-        <div class="resto-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)}</div>
+        <div class="resto-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
         <div class="resto-cuisine">${x.cuisine}</div>
         ${x.reviews > 0
   ? `<div class="r-stars-row">${[1,2,3,4,5].map(n=>`<span class="r-star-${n<=Math.floor(x.rating)?'f':'e'}">★</span>`).join('')}<span class="r-score">${x.rating}</span><span class="r-count">(${x.reviews.toLocaleString()})</span></div>`
