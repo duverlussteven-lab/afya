@@ -3,3 +3,6 @@
 *-BACKUP.html
 *.docx
 ~$*.docx
+
+# One-shot IDF import scripts & raw data
+scripts/idf/
