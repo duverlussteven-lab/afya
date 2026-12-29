@@ -1074,6 +1074,9 @@
         group: 'couple', pace: 'balanced',
         budgetMin: 0, budgetMax: 500,
         userLat: null, userLng: null,
+        // Hôtel : point de départ des jours 2+. Jour 1 part toujours de userLat/userLng.
+        // Si hotelLat/hotelLng non définis, les jours 2+ partent aussi de userLat/userLng.
+        hotelLat: null, hotelLng: null, hotelName: null, hotelAddress: null,
         categories: ['Food','Outdoors','Culture','Sports','Sightseeing','Nightlife','Wellness','Shopping','Shows'],
         radius: 15, wantsNightlife: false, student: false, freeActsOnly: false
       }, preferences || {});
@@ -1108,11 +1111,18 @@
       const usedIds = new Set();      // ids déjà placés (tous jours confondus)
       let grandTotal = 0;
 
+      // Détermine quels lat/lng utiliser pour chaque jour :
+      // jour 1 → start address, jours 2+ → hôtel si défini, sinon start address
+      const hasHotel = basePrefs.hotelLat != null && basePrefs.hotelLng != null;
+
       for (let i = 0; i < dates.length; i++) {
         const dayDate = dates[i];
+        const useHotel = hasHotel && i >= 1;
         const dayPrefs = Object.assign({}, basePrefs, {
           date: dayDate,
-          excludeIds: usedIds
+          excludeIds: usedIds,
+          userLat: useHotel ? basePrefs.hotelLat : basePrefs.userLat,
+          userLng: useHotel ? basePrefs.hotelLng : basePrefs.userLng
         });
 
         // Pipeline single-day avec candidates déjà en main
@@ -1139,6 +1149,9 @@
           day: i + 1,
           date: dayDate,
           dayLabel: new Date(dayDate + 'T00:00:00').toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }),
+          startFrom: useHotel
+            ? { name: basePrefs.hotelName || 'Your hotel', lat: basePrefs.hotelLat, lng: basePrefs.hotelLng, kind: 'hotel' }
+            : { name: 'Start address', lat: basePrefs.userLat, lng: basePrefs.userLng, kind: 'start' },
           schedule, summary, priceBreakdown, dayTotal
         });
       }
@@ -1171,6 +1184,7 @@
             Array.from(dtEl.children).forEach(function(b){ b.classList.remove('active'); });
             btn.classList.add('active');
             renderScheduleToDOM(d.schedule, result.preferences, tlEl, null);
+            if (window.AfyaAI && window.AfyaAI._prependStartFromBadge) window.AfyaAI._prependStartFromBadge(tlEl, d);
           };
           dtEl.appendChild(btn);
         });
@@ -1179,10 +1193,26 @@
       // Timeline du 1er jour par défaut
       if (result.days[0]) {
         renderScheduleToDOM(result.days[0].schedule, result.preferences, tlEl, null);
+        if (window.AfyaAI && window.AfyaAI._prependStartFromBadge) window.AfyaAI._prependStartFromBadge(tlEl, result.days[0]);
       }
       return result.summary;
     },
 
+    // Badge "🏨 Partant de X" en tête de timeline pour signaler le point de départ du jour
+    _prependStartFromBadge: function(tlEl, dayObj) {
+      if (!tlEl || !dayObj || !dayObj.startFrom) return;
+      const sf = dayObj.startFrom;
+      if (!sf.lat || !sf.lng) return;
+      const old = tlEl.querySelector('.start-from-badge');
+      if (old) old.remove();
+      const badge = document.createElement('div');
+      badge.className = 'start-from-badge';
+      badge.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;background:var(--hazel-5,rgba(214,186,122,.1));border-left:3px solid var(--sage);border-radius:10px;font-family:var(--ui,sans-serif);font-size:12px;color:var(--ink2)';
+      const emoji = sf.kind === 'hotel' ? '🏨' : '📍';
+      const prefix = sf.kind === 'hotel' ? 'Starting from your hotel' : 'Starting from';
+      badge.innerHTML = '<span style="font-size:18px">' + emoji + '</span><span><strong>' + prefix + '</strong> · ' + (sf.name || '') + '</span>';
+      tlEl.insertBefore(badge, tlEl.firstChild);
+    },
     _helpers: {
       timeToMinutes, minutesToTime, getDayKey,
       getEffectiveHours, isUsableAt, haversineDistance,

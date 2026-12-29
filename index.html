@@ -966,6 +966,23 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
           <div id="startAddressFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
         </div>
 
+        <!-- 🏨 Hôtel : point de départ des jours 2+ (visible uniquement en multi-day) -->
+        <div class="form-group" id="hotelWrap" style="display:none;margin-bottom:20px;padding:16px;background:var(--hazel-5,rgba(214,186,122,.08));border:1px solid var(--border);border-radius:14px">
+          <label for="hotelAddress" style="display:block;margin-bottom:8px">
+            🏨 <span data-i18n="flabel_hotel_address">Where are you staying?</span>
+            <span style="font-size:11px;color:var(--ink3);font-weight:400;margin-left:6px" data-i18n="flabel_hotel_hint">(Day 2+ will start from here)</span>
+          </label>
+          <!-- Picker des hôtels sauvegardés -->
+          <select id="hotelPicker" style="width:100%;margin-bottom:8px;display:none" onchange="_onHotelPick()"></select>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input type="text" id="hotelAddress" style="flex:1" autocomplete="off"
+                   placeholder="e.g. Hôtel Lutetia, 45 bd Raspail, 75006 Paris" data-i18n-placeholder="hotel_address_placeholder">
+            <button type="button" id="sameAsStartBtn" class="action-btn" style="padding:0 12px;white-space:nowrap;font-size:11px" title="Same as start address" data-i18n-title="hotel_same_as_start_title">= Start</button>
+            <button type="button" id="saveHotelBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save this hotel" data-i18n-title="hotel_save_title">💾</button>
+          </div>
+          <div id="hotelFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
+        </div>
+
         <div class="section-divider"><span data-i18n="label_budget">Budget</span></div>
         <div class="form-grid-2">
           <div class="form-group"><label data-i18n="flabel_min">Minimum</label>
@@ -1864,8 +1881,8 @@ const langMeta = {
   it:{flag:'🇮🇹',code:'IT',name:'Italiano'},
 };
 const translations = {
-  en:{hero_badge:'Now with AI-powered planning',hero_h1:'Your entire schedule',hero_h1_em:'all in one place !',hero_p:'Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.',hero_cta1:'Plan My Day',hero_cta2:'Browse Activities',trust_rating:'Average rating',trust_reviews:'Verified reviews',trust_recommend:'Would recommend',trust_cities:'Cities covered',planner_eye:'AI Day Planner',planner_h2:'Build your perfect',planner_h2_em:'schedule',planner_lead:'One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.',tab_day:'📅 Single Day',tab_multi:'🗺️ Multi-Day Trip',label_who:'Who are you going with?',label_date:'Date & Time',label_prefs:'Preferences',label_budget:'Budget',label_acts:'What activities?',label_hotel:'Hotel Preferences',who_friends:'Friends',who_partner:'Partner',who_family:'Family',who_business:'Business',who_solo:'Solo',flabel_startdate:'Start Date',flabel_enddate:'End Date',flabel_nights:'Duration',flabel_leave:'Leave Home At',flabel_return:'Return By',flabel_city:'City',flabel_radius:'Radius',flabel_pace:'Pace',flabel_people:'Number of people',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Generate My Schedule',add_all:'Add All to Calendar',sum_label:'AFYA AI — Your Trip Summary'},
-  fr:{hero_badge:'Maintenant avec planification IA',hero_h1:'Ton programme complet',hero_h1_em:'réuni en un seul endroit !',hero_p:'Planifiez votre journée ou votre séjour avec l\'IA, découvrez des activités notées par de vrais voyageurs.',hero_cta1:'Planifier ma journée',hero_cta2:'Voir les activités',trust_rating:'Note moyenne',trust_reviews:'Avis vérifiés',trust_recommend:'Recommanderaient',trust_cities:'Villes',planner_eye:'Planificateur IA',planner_h2:'Construisez votre',planner_h2_em:'planning idéal',planner_lead:'Une journée ou une semaine — AFYA planifie chaque moment.',tab_day:'📅 Jour unique',tab_multi:'🗺️ Multi-jours',label_who:'Avec qui partez-vous ?',label_date:'Date et heure',label_prefs:'Préférences',label_budget:'Budget',label_acts:'Quelles activités ?',label_hotel:'Hôtel',who_friends:'Amis',who_partner:'Partenaire',who_family:'Famille',who_business:'Affaires',who_solo:'Solo',flabel_startdate:'Début',flabel_enddate:'Fin',flabel_nights:'Durée',flabel_leave:'Départ',flabel_return:'Retour',flabel_city:'Ville',flabel_radius:'Rayon',flabel_pace:'Rythme',flabel_people:'Nombre de personnes',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Générer mon planning',add_all:'Tout ajouter à l\'agenda',sum_label:'AFYA IA — Résumé du séjour'},
+  en:{hero_badge:'Now with AI-powered planning',hero_h1:'Your entire schedule',hero_h1_em:'all in one place !',hero_p:'Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.',hero_cta1:'Plan My Day',hero_cta2:'Browse Activities',trust_rating:'Average rating',trust_reviews:'Verified reviews',trust_recommend:'Would recommend',trust_cities:'Cities covered',planner_eye:'AI Day Planner',planner_h2:'Build your perfect',planner_h2_em:'schedule',planner_lead:'One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.',tab_day:'📅 Single Day',tab_multi:'🗺️ Multi-Day Trip',label_who:'Who are you going with?',label_date:'Date & Time',label_prefs:'Preferences',label_budget:'Budget',label_acts:'What activities?',label_hotel:'Hotel Preferences',who_friends:'Friends',who_partner:'Partner',who_family:'Family',who_business:'Business',who_solo:'Solo',flabel_startdate:'Start Date',flabel_enddate:'End Date',flabel_nights:'Duration',flabel_leave:'Leave Home At',flabel_return:'Return By',flabel_city:'City',flabel_radius:'Radius',flabel_pace:'Pace',flabel_people:'Number of people',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Generate My Schedule',add_all:'Add All to Calendar',sum_label:'AFYA AI — Your Trip Summary',flabel_hotel_address:'Where are you staying?',flabel_hotel_hint:'(Day 2+ will start from here)',hotel_address_placeholder:'e.g. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Use the same as the start address',hotel_save_title:'Save this hotel to your account',start_address_gps_title:'Use my current GPS location',start_address_save_title:'Save this address to your account',flabel_start_address:'📍 Starting point (optional)'},
+  fr:{hero_badge:'Maintenant avec planification IA',hero_h1:'Ton programme complet',hero_h1_em:'réuni en un seul endroit !',hero_p:'Planifiez votre journée ou votre séjour avec l\'IA, découvrez des activités notées par de vrais voyageurs.',hero_cta1:'Planifier ma journée',hero_cta2:'Voir les activités',trust_rating:'Note moyenne',trust_reviews:'Avis vérifiés',trust_recommend:'Recommanderaient',trust_cities:'Villes',planner_eye:'Planificateur IA',planner_h2:'Construisez votre',planner_h2_em:'planning idéal',planner_lead:'Une journée ou une semaine — AFYA planifie chaque moment.',tab_day:'📅 Jour unique',tab_multi:'🗺️ Multi-jours',label_who:'Avec qui partez-vous ?',label_date:'Date et heure',label_prefs:'Préférences',label_budget:'Budget',label_acts:'Quelles activités ?',label_hotel:'Hôtel',who_friends:'Amis',who_partner:'Partenaire',who_family:'Famille',who_business:'Affaires',who_solo:'Solo',flabel_startdate:'Début',flabel_enddate:'Fin',flabel_nights:'Durée',flabel_leave:'Départ',flabel_return:'Retour',flabel_city:'Ville',flabel_radius:'Rayon',flabel_pace:'Rythme',flabel_people:'Nombre de personnes',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Générer mon planning',add_all:'Tout ajouter à l\'agenda',sum_label:'AFYA IA — Résumé du séjour',flabel_hotel_address:'Où logez-vous ?',flabel_hotel_hint:'(Les jours 2+ partiront d\'ici)',hotel_address_placeholder:'ex. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Utiliser la même que l\'adresse de départ',hotel_save_title:'Enregistrer cet hôtel sur mon compte',start_address_gps_title:'Utiliser ma position GPS actuelle',start_address_save_title:'Enregistrer cette adresse sur mon compte',flabel_start_address:'📍 Point de départ (facultatif)'},
 };
 let currentLang = 'en';
 function t(key){ return (translations[currentLang]&&translations[currentLang][key]) || translations.en[key] || key; }
@@ -1890,6 +1907,16 @@ function setLang(lang){
     const k = el.getAttribute('data-i18n');
     const txt = t(k);
     if(txt && txt !== k) el.textContent = txt;
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{
+    const k = el.getAttribute('data-i18n-title');
+    const txt = t(k);
+    if(txt && txt !== k) el.title = txt;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{
+    const k = el.getAttribute('data-i18n-placeholder');
+    const txt = t(k);
+    if(txt && txt !== k) el.placeholder = txt;
   });
   toggleLangMenu(true);
   renderLangGrid();
@@ -2008,6 +2035,9 @@ function switchTab(mode, el){
   document.getElementById('plannerTitle').textContent = multi?'Multi-Day Trip Planner':'Day Planner';
   document.getElementById('endDateWrap').style.display = multi?'':'none';
   document.getElementById('nightsBadgeWrap').style.display = multi?'':'none';
+  const hw = document.getElementById('hotelWrap');
+  if (hw) hw.style.display = multi ? '' : 'none';
+  if (multi) _loadUserHotels();
   document.getElementById('hotelSection').style.display = multi?'':'none';
 }
 document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
@@ -2104,11 +2134,32 @@ async function generate(){
       if (multi) {
         const startDate = document.getElementById('startDate').value || date;
         const endDate   = document.getElementById('endDate').value || startDate;
+        // Résout l'hôtel : si un hôtel a été sélectionné/saisi, on géocode et on passe au planner
+        let hotelLat = null, hotelLng = null, hotelName = null, hotelAddress = null;
+        const hotelInput = (document.getElementById('hotelAddress')?.value || '').trim();
+        const pickedHotel = window._pickedHotel;
+        if (pickedHotel && pickedHotel.latitude != null) {
+          hotelLat = pickedHotel.latitude; hotelLng = pickedHotel.longitude;
+          hotelName = pickedHotel.name; hotelAddress = pickedHotel.address;
+        } else if (hotelInput) {
+          _setHotelFeedback('Locating hotel…', 'ok');
+          const g = await _geocodeAddress(hotelInput);
+          if (g) {
+            hotelLat = g.lat; hotelLng = g.lon;
+            hotelName = hotelInput.split(',')[0].trim();
+            hotelAddress = g.displayName || hotelInput;
+            _setHotelFeedback('🏨 ' + hotelAddress, 'ok');
+          } else {
+            _setHotelFeedback('Could not locate the hotel. Day 2+ will start from the home address.', 'warn');
+          }
+        }
         result = await window.AfyaAI.generateMultiDayPlan({
           city:cityName, startDate, endDate, leaveAt:leave, returnBy:returnT,
           group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
           categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly,
-          userLat, userLng, excludeIds: visitedIds
+          userLat, userLng,
+          hotelLat, hotelLng, hotelName, hotelAddress,
+          excludeIds: visitedIds
         });
       } else {
         result = await window.AfyaAI.generatePlan({
@@ -3296,6 +3347,98 @@ function renderPlanMap(result) {
   if (allLatLngs.length) _planMap.fitBounds(L.latLngBounds(allLatLngs), { padding: [36, 36], maxZoom: 15 });
   setTimeout(() => _planMap && _planMap.invalidateSize(), 150);
 }
+
+
+// ═══════════════════════════════════════════════════════════
+// HÔTEL — helpers (point de départ des jours 2+)
+// ═══════════════════════════════════════════════════════════
+function _setHotelFeedback(msg, kind){
+  const el = document.getElementById('hotelFeedback');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = kind === 'warn' ? '#B45309' : 'var(--ink3)';
+}
+async function _loadUserHotels(){
+  try {
+    const { data: { user } } = await window.sb.auth.getUser();
+    const picker  = document.getElementById('hotelPicker');
+    const saveBtn = document.getElementById('saveHotelBtn');
+    if (!picker) return;
+    if (!user) { picker.style.display='none'; if (saveBtn) saveBtn.style.display='none'; return; }
+    if (saveBtn) saveBtn.style.display = '';
+    const { data } = await window.sb.from('hotels')
+      .select('id,name,address,latitude,longitude,is_default')
+      .eq('user_id', user.id)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: false });
+    window._userHotels = data || [];
+    if (!data || data.length === 0) { picker.style.display='none'; return; }
+    picker.style.display = '';
+    picker.innerHTML = '<option value="">Choose a saved hotel, or type a new one below…</option>' +
+      data.map(h => '<option value="'+h.id+'">🏨 '+h.name+(h.is_default ? ' (default)' : '')+'</option>').join('');
+    const def = data.find(h => h.is_default);
+    if (def) {
+      picker.value = def.id;
+      document.getElementById('hotelAddress').value = def.address || def.name;
+      window._pickedHotel = def;
+      _setHotelFeedback('🏨 ' + def.name, 'ok');
+    }
+  } catch (e) { /* silent */ }
+}
+function _onHotelPick(){
+  const picker = document.getElementById('hotelPicker');
+  const input  = document.getElementById('hotelAddress');
+  const v = picker.value;
+  if (!v) { window._pickedHotel = null; input.value = ''; _setHotelFeedback('Enter a hotel address', 'ok'); return; }
+  const h = (window._userHotels || []).find(x => x.id === v);
+  if (h) {
+    input.value = h.address || h.name;
+    window._pickedHotel = h;
+    _setHotelFeedback('🏨 ' + h.name, 'ok');
+  }
+}
+// Hook save hotel + "Same as start" button
+document.addEventListener('click', async function(ev){
+  const saveT = ev.target.closest && ev.target.closest('#saveHotelBtn');
+  if (saveT) {
+    const addr = (document.getElementById('hotelAddress')?.value || '').trim();
+    if (!addr) { _setHotelFeedback('Enter a hotel address first.', 'warn'); return; }
+    const name = (prompt('Name for this hotel (e.g. Lutetia, Airbnb Marais):', addr.split(',')[0].trim()) || '').trim();
+    if (!name) return;
+    const g = await _geocodeAddress(addr);
+    if (!g) { _setHotelFeedback('Could not locate that address.', 'warn'); return; }
+    try {
+      const { data: { user } } = await window.sb.auth.getUser();
+      if (!user) { _setHotelFeedback('Sign in first to save it.', 'warn'); return; }
+      const isFirst = (window._userHotels || []).length === 0;
+      const city = (document.getElementById('citySel')?.value || 'Paris').trim();
+      const { error } = await window.sb.from('hotels').insert({
+        user_id: user.id, name, address: addr, city,
+        latitude: g.lat, longitude: g.lon,
+        is_default: isFirst
+      });
+      if (error) _setHotelFeedback('Save failed: ' + error.message, 'warn');
+      else {
+        _setHotelFeedback('Saved as "' + name + '" ✓', 'ok');
+        await _loadUserHotels();
+      }
+    } catch (e) { _setHotelFeedback('Save failed.', 'warn'); }
+  }
+  const sameT = ev.target.closest && ev.target.closest('#sameAsStartBtn');
+  if (sameT) {
+    const startAddr = (document.getElementById('startAddress')?.value || '').trim();
+    if (!startAddr) { _setHotelFeedback('Set a start address first.', 'warn'); return; }
+    document.getElementById('hotelAddress').value = startAddr;
+    const pickedStart = window._pickedLoc;
+    if (pickedStart) {
+      window._pickedHotel = { name: pickedStart.label || 'Start', address: pickedStart.address,
+                               latitude: pickedStart.latitude, longitude: pickedStart.longitude };
+      _setHotelFeedback('🏨 Same as your start address', 'ok');
+    } else {
+      _setHotelFeedback('Will use the start address as hotel location.', 'ok');
+    }
+  }
+});
 
 </script>
 </body>

@@ -1,0 +1,45 @@
+→ Fetching Lyon (bbox (45.7, 4.75, 45.81, 4.9))
+  Restaurants...
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/urllib/request.py", line 1348, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+  File "/usr/lib/python3.10/http/client.py", line 1312, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/usr/lib/python3.10/http/client.py", line 1358, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/usr/lib/python3.10/http/client.py", line 1307, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/usr/lib/python3.10/http/client.py", line 1067, in _send_output
+    self.send(msg)
+  File "/usr/lib/python3.10/http/client.py", line 1005, in send
+    self.connect()
+  File "/usr/lib/python3.10/http/client.py", line 1477, in connect
+    super().connect()
+  File "/usr/lib/python3.10/http/client.py", line 981, in connect
+    self._tunnel()
+  File "/usr/lib/python3.10/http/client.py", line 954, in _tunnel
+    raise OSError(f"Tunnel connection failed: {code} {message.strip()}")
+OSError: Tunnel connection failed: 403 host is not on the allow list
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/sessions/rcw-01aawechedhntntukyecsahq/mnt/afya/scripts/extend_city.py", line 263, in <module>
+    main()
+  File "/sessions/rcw-01aawechedhntntukyecsahq/mnt/afya/scripts/extend_city.py", line 166, in main
+    restos = overpass_fetch(meta['bbox'], resto_tag_query())
+  File "/sessions/rcw-01aawechedhntntukyecsahq/mnt/afya/scripts/extend_city.py", line 37, in overpass_fetch
+    with urllib.request.urlopen(req, timeout=120) as r:
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 519, in open
+    response = self._open(req, data)
+  File "/usr/lib/python3.10/urllib/request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 1391, in https_open
+    return self.do_open(http.client.HTTPSConnection, req,
+  File "/usr/lib/python3.10/urllib/request.py", line 1351, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error Tunnel connection failed: 403 host is not on the allow list>
