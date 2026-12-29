@@ -969,6 +969,9 @@ let currentUserData = null;
 let currentUserProfile = null;
 let restos = [];
 let activities = [];
+let allReviews = [];
+let currentFilter = 'all';
+let reviewPage = 1;
 let authMode = 'signin'; // 'signin' ou 'signup'
 
 // Ouvre le modal d'auth
@@ -1390,7 +1393,7 @@ function _refreshActLoadMoreBtn(){
   }
 }
 
-loadActivitiesFromSupabase();
+if (document.getElementById('actGrid')) loadActivitiesFromSupabase();
 
 // ────────────────────────────────────────────────────────────────────
 // Compteurs par option : charge une fois (cuisine, postal_code) pour
@@ -1476,10 +1479,12 @@ function _applyCountsToActFilters(countsMap) {
 }
 
 // Lance au chargement (après que le DOM est prêt)
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFilterCounts);
-else setTimeout(loadFilterCounts, 100);
+if (document.getElementById('cuisineF')) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFilterCounts);
+  else setTimeout(loadFilterCounts, 100);
+}
 
-loadRestosFromSupabase();
+if (document.getElementById('restoGrid')) loadRestosFromSupabase();
 
 // ═════════════════════ LOGO MOUNT ═════════════════════
 function mountLogos(){
@@ -1683,9 +1688,11 @@ function switchTab(mode, el){
   if (multi) _loadUserHotels();
   document.getElementById('hotelSection').style.display = multi?'':'none';
 }
-document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
-document.getElementById('endDate').addEventListener('change',updateNights);
-document.getElementById('startDate').addEventListener('change',updateNights);
+if (document.getElementById('startDate')) {
+  document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('endDate').addEventListener('change',updateNights);
+  document.getElementById('startDate').addEventListener('change',updateNights);
+}
 function updateNights(){
   const s = new Date(document.getElementById('startDate').value);
   const e = new Date(document.getElementById('endDate').value);
@@ -2296,11 +2303,8 @@ function addResto(btn,name){ btn.textContent='✓ Added'; btn.classList.add('add
 
 // ═════════════════════ REVIEWS ═════════════════════
 const avatarColors = ['#6D8F82','#3B5068','#C94F3A','#D4A843','#4A9E6F','#7A5C8A','#4A7AB5'];
-let currentFilter = 'all';
-let reviewPage = 1;
 
 // Uniquement les vrais avis Supabase — chargés via loadReviewsFromSupabase()
-let allReviews = [];
 let allRestosForReviews = []; // pour le dropdown du formulaire
 let allActivitiesForReviews = []; // pour le dropdown du formulaire
 
