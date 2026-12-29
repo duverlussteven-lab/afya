@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="plan-map.js" defer></script>
 <style>
 /* ═══ TOKENS ═══ */
 :root{
@@ -1114,10 +1115,16 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
           <div id="priceBreakdown" class="price-breakdown" style="display:none"></div>
           <div class="results-head">
             <div class="results-title" id="resTitle">Your Day in <em>New York</em></div>
-            <button class="cal-all-btn" onclick="addAll()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span data-i18n="add_all">Add All to Calendar</span>
-            </button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="cal-all-btn" onclick="sharePlan()" style="background:var(--sage)" title="Share this plan with a friend" data-i18n-title="share_plan_title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <span data-i18n="share_plan">Share</span>
+              </button>
+              <button class="cal-all-btn" onclick="addAll()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span data-i18n="add_all">Add All to Calendar</span>
+              </button>
+            </div>
           </div>
           <div class="day-tabs" id="dayTabs"></div>
           <div class="timeline" id="timeline"></div>
@@ -1881,8 +1888,8 @@ const langMeta = {
   it:{flag:'🇮🇹',code:'IT',name:'Italiano'},
 };
 const translations = {
-  en:{hero_badge:'Now with AI-powered planning',hero_h1:'Your entire schedule',hero_h1_em:'all in one place !',hero_p:'Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.',hero_cta1:'Plan My Day',hero_cta2:'Browse Activities',trust_rating:'Average rating',trust_reviews:'Verified reviews',trust_recommend:'Would recommend',trust_cities:'Cities covered',planner_eye:'AI Day Planner',planner_h2:'Build your perfect',planner_h2_em:'schedule',planner_lead:'One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.',tab_day:'📅 Single Day',tab_multi:'🗺️ Multi-Day Trip',label_who:'Who are you going with?',label_date:'Date & Time',label_prefs:'Preferences',label_budget:'Budget',label_acts:'What activities?',label_hotel:'Hotel Preferences',who_friends:'Friends',who_partner:'Partner',who_family:'Family',who_business:'Business',who_solo:'Solo',flabel_startdate:'Start Date',flabel_enddate:'End Date',flabel_nights:'Duration',flabel_leave:'Leave Home At',flabel_return:'Return By',flabel_city:'City',flabel_radius:'Radius',flabel_pace:'Pace',flabel_people:'Number of people',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Generate My Schedule',add_all:'Add All to Calendar',sum_label:'AFYA AI — Your Trip Summary',flabel_hotel_address:'Where are you staying?',flabel_hotel_hint:'(Day 2+ will start from here)',hotel_address_placeholder:'e.g. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Use the same as the start address',hotel_save_title:'Save this hotel to your account',start_address_gps_title:'Use my current GPS location',start_address_save_title:'Save this address to your account',flabel_start_address:'📍 Starting point (optional)'},
-  fr:{hero_badge:'Maintenant avec planification IA',hero_h1:'Ton programme complet',hero_h1_em:'réuni en un seul endroit !',hero_p:'Planifiez votre journée ou votre séjour avec l\'IA, découvrez des activités notées par de vrais voyageurs.',hero_cta1:'Planifier ma journée',hero_cta2:'Voir les activités',trust_rating:'Note moyenne',trust_reviews:'Avis vérifiés',trust_recommend:'Recommanderaient',trust_cities:'Villes',planner_eye:'Planificateur IA',planner_h2:'Construisez votre',planner_h2_em:'planning idéal',planner_lead:'Une journée ou une semaine — AFYA planifie chaque moment.',tab_day:'📅 Jour unique',tab_multi:'🗺️ Multi-jours',label_who:'Avec qui partez-vous ?',label_date:'Date et heure',label_prefs:'Préférences',label_budget:'Budget',label_acts:'Quelles activités ?',label_hotel:'Hôtel',who_friends:'Amis',who_partner:'Partenaire',who_family:'Famille',who_business:'Affaires',who_solo:'Solo',flabel_startdate:'Début',flabel_enddate:'Fin',flabel_nights:'Durée',flabel_leave:'Départ',flabel_return:'Retour',flabel_city:'Ville',flabel_radius:'Rayon',flabel_pace:'Rythme',flabel_people:'Nombre de personnes',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Générer mon planning',add_all:'Tout ajouter à l\'agenda',sum_label:'AFYA IA — Résumé du séjour',flabel_hotel_address:'Où logez-vous ?',flabel_hotel_hint:'(Les jours 2+ partiront d\'ici)',hotel_address_placeholder:'ex. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Utiliser la même que l\'adresse de départ',hotel_save_title:'Enregistrer cet hôtel sur mon compte',start_address_gps_title:'Utiliser ma position GPS actuelle',start_address_save_title:'Enregistrer cette adresse sur mon compte',flabel_start_address:'📍 Point de départ (facultatif)'},
+  en:{hero_badge:'Now with AI-powered planning',hero_h1:'Your entire schedule',hero_h1_em:'all in one place !',hero_p:'Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.',hero_cta1:'Plan My Day',hero_cta2:'Browse Activities',trust_rating:'Average rating',trust_reviews:'Verified reviews',trust_recommend:'Would recommend',trust_cities:'Cities covered',planner_eye:'AI Day Planner',planner_h2:'Build your perfect',planner_h2_em:'schedule',planner_lead:'One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.',tab_day:'📅 Single Day',tab_multi:'🗺️ Multi-Day Trip',label_who:'Who are you going with?',label_date:'Date & Time',label_prefs:'Preferences',label_budget:'Budget',label_acts:'What activities?',label_hotel:'Hotel Preferences',who_friends:'Friends',who_partner:'Partner',who_family:'Family',who_business:'Business',who_solo:'Solo',flabel_startdate:'Start Date',flabel_enddate:'End Date',flabel_nights:'Duration',flabel_leave:'Leave Home At',flabel_return:'Return By',flabel_city:'City',flabel_radius:'Radius',flabel_pace:'Pace',flabel_people:'Number of people',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Generate My Schedule',add_all:'Add All to Calendar',sum_label:'AFYA AI — Your Trip Summary',flabel_hotel_address:'Where are you staying?',flabel_hotel_hint:'(Day 2+ will start from here)',hotel_address_placeholder:'e.g. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Use the same as the start address',hotel_save_title:'Save this hotel to your account',start_address_gps_title:'Use my current GPS location',start_address_save_title:'Save this address to your account',flabel_start_address:'📍 Starting point (optional)',share_plan:'Share',share_plan_title:'Share this plan with a friend'},
+  fr:{hero_badge:'Maintenant avec planification IA',hero_h1:'Ton programme complet',hero_h1_em:'réuni en un seul endroit !',hero_p:'Planifiez votre journée ou votre séjour avec l\'IA, découvrez des activités notées par de vrais voyageurs.',hero_cta1:'Planifier ma journée',hero_cta2:'Voir les activités',trust_rating:'Note moyenne',trust_reviews:'Avis vérifiés',trust_recommend:'Recommanderaient',trust_cities:'Villes',planner_eye:'Planificateur IA',planner_h2:'Construisez votre',planner_h2_em:'planning idéal',planner_lead:'Une journée ou une semaine — AFYA planifie chaque moment.',tab_day:'📅 Jour unique',tab_multi:'🗺️ Multi-jours',label_who:'Avec qui partez-vous ?',label_date:'Date et heure',label_prefs:'Préférences',label_budget:'Budget',label_acts:'Quelles activités ?',label_hotel:'Hôtel',who_friends:'Amis',who_partner:'Partenaire',who_family:'Famille',who_business:'Affaires',who_solo:'Solo',flabel_startdate:'Début',flabel_enddate:'Fin',flabel_nights:'Durée',flabel_leave:'Départ',flabel_return:'Retour',flabel_city:'Ville',flabel_radius:'Rayon',flabel_pace:'Rythme',flabel_people:'Nombre de personnes',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Générer mon planning',add_all:'Tout ajouter à l\'agenda',sum_label:'AFYA IA — Résumé du séjour',flabel_hotel_address:'Où logez-vous ?',flabel_hotel_hint:'(Les jours 2+ partiront d\'ici)',hotel_address_placeholder:'ex. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Utiliser la même que l\'adresse de départ',hotel_save_title:'Enregistrer cet hôtel sur mon compte',start_address_gps_title:'Utiliser ma position GPS actuelle',start_address_save_title:'Enregistrer cette adresse sur mon compte',flabel_start_address:'📍 Point de départ (facultatif)',share_plan:'Partager',share_plan_title:'Partager ce plan avec un ami'},
 };
 let currentLang = 'en';
 function t(key){ return (translations[currentLang]&&translations[currentLang][key]) || translations.en[key] || key; }
@@ -2186,12 +2193,14 @@ async function generate(){
           // Somme des price breakdowns des jours
           const combined = _combineDayBreakdowns(result.days, groupSize);
           renderPriceBreakdown(combined, isStudent);
+          window._lastPlanResult = result;
           window.AfyaAI.renderMultiDaySchedule(result, 'timeline', 'dayTabs');
-          renderPlanMap(result);
+          window.AfyaPlanMap && window.AfyaPlanMap.render(result);
         } else {
           renderPriceBreakdown(result.priceBreakdown, isStudent);
+          window._lastPlanResult = result;
           window.AfyaAI.renderSchedule(result,'timeline','dayTabs');
-          renderPlanMap(result);
+          window.AfyaPlanMap && window.AfyaPlanMap.render(result);
         }
       } else {
         document.getElementById('aiSummary').textContent = '';
@@ -3263,91 +3272,6 @@ function _renderSkeletons(n){
 }
 
 
-// ═══════════════════════════════════════════════════════════
-// LEAFLET — carte interactive du plan généré
-// ═══════════════════════════════════════════════════════════
-let _planMap = null;
-let _planMapLayers = [];
-const _DAY_COLORS = ['#6D8F82','#D6BA7A','#4A9E6F','#8A6B1E','#9D4FCC','#C68A3C','#5C8D7F'];
-
-function _makeNumberedIcon(num, color) {
-  return L.divIcon({
-    className: 'afya-pin',
-    html: '<div style="background:'+color+';color:white;width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3);font-family:Syne,sans-serif;font-size:13px;font-weight:700"><span style="transform:rotate(45deg)">'+num+'</span></div>',
-    iconSize: [32, 32],
-    iconAnchor: [16, 32]
-  });
-}
-function _clearPlanMap() {
-  if (!_planMap) return;
-  for (const l of _planMapLayers) try { _planMap.removeLayer(l); } catch(e){}
-  _planMapLayers = [];
-}
-
-function renderPlanMap(result) {
-  const wrap = document.getElementById('planMapWrapper');
-  const mapEl = document.getElementById('planMap');
-  if (!wrap || !mapEl || typeof L === 'undefined') return;
-
-  const daySets = [];
-  if (result.multiDay && result.days) {
-    result.days.forEach(d => {
-      const items = (d.schedule || []).filter(x => x.latitude && x.longitude);
-      if (items.length) daySets.push({ label: 'Day ' + d.day + (d.dayLabel ? ' · ' + d.dayLabel : ''), items });
-    });
-  } else {
-    const items = (result.schedule || []).filter(x => x.latitude && x.longitude);
-    if (items.length) daySets.push({ label: 'Your day', items });
-  }
-
-  if (!daySets.length) { wrap.style.display = 'none'; return; }
-  wrap.style.display = 'block';
-
-  if (!_planMap) {
-    _planMap = L.map('planMap', { scrollWheelZoom: false }).setView([48.8566, 2.3522], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(_planMap);
-    _planMap.on('click', () => _planMap.scrollWheelZoom.enable());
-    _planMap.on('mouseout', () => _planMap.scrollWheelZoom.disable());
-  } else {
-    _clearPlanMap();
-  }
-
-  const legendEl = document.getElementById('planMapLegend');
-  if (legendEl) {
-    legendEl.innerHTML = daySets.map((ds, i) => {
-      const c = _DAY_COLORS[i % _DAY_COLORS.length];
-      return '<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;background:' + c + ';border-radius:50%"></span>' + ds.label + '</span>';
-    }).join('');
-  }
-
-  const allLatLngs = [];
-  daySets.forEach((ds, dayIdx) => {
-    const color = _DAY_COLORS[dayIdx % _DAY_COLORS.length];
-    const latlngs = [];
-    ds.items.forEach((item, i) => {
-      const ll = [Number(item.latitude), Number(item.longitude)];
-      latlngs.push(ll);
-      allLatLngs.push(ll);
-      const marker = L.marker(ll, { icon: _makeNumberedIcon(i + 1, color) }).addTo(_planMap);
-      const safeName = (item.name || '').replace(/[<>]/g, '');
-      const hours = item.startTime && item.endTime ? ('<div style="font-size:11px;color:#6B8A9A;margin-top:3px">' + item.startTime + ' → ' + item.endTime + '</div>') : '';
-      const dayBadge = daySets.length > 1 ? '<div style="font-size:10px;color:' + color + ';font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">' + ds.label + '</div>' : '';
-      marker.bindPopup(dayBadge + '<div style="font-family:Syne,sans-serif;font-weight:700;font-size:13px">' + safeName + '</div>' + hours);
-      _planMapLayers.push(marker);
-    });
-    if (latlngs.length >= 2) {
-      const poly = L.polyline(latlngs, { color, weight: 3, opacity: .75, dashArray: '8 8' }).addTo(_planMap);
-      _planMapLayers.push(poly);
-    }
-  });
-
-  if (allLatLngs.length) _planMap.fitBounds(L.latLngBounds(allLatLngs), { padding: [36, 36], maxZoom: 15 });
-  setTimeout(() => _planMap && _planMap.invalidateSize(), 150);
-}
-
 
 // ═══════════════════════════════════════════════════════════
 // HÔTEL — helpers (point de départ des jours 2+)
@@ -3439,6 +3363,112 @@ document.addEventListener('click', async function(ev){
     }
   }
 });
+
+
+// ═══════════════════════════════════════════════════════════
+// 📤 PARTAGE DE PLAN — génère un slug court, insère en DB, montre l'URL
+// ═══════════════════════════════════════════════════════════
+function _generateSlug(len) {
+  // nanoid-light : 8 caractères lisibles, pas de confusion 0/O 1/l
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+  let out = '';
+  const n = len || 8;
+  const arr = new Uint32Array(n);
+  (window.crypto || window.msCrypto).getRandomValues(arr);
+  for (let i = 0; i < n; i++) out += alphabet[arr[i] % alphabet.length];
+  return out;
+}
+
+async function sharePlan() {
+  const result = window._lastPlanResult;
+  if (!result) {
+    toast('Generate a plan first');
+    return;
+  }
+  // Récupère l'utilisateur (optionnel — un plan peut être partagé sans compte, user_id=null)
+  let user = null, authorName = null;
+  try {
+    const { data: { user: u } } = await sb.auth.getUser();
+    user = u;
+    if (user) {
+      // Récupère son display_name depuis profiles si dispo
+      const { data: prof } = await sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
+      authorName = prof?.display_name || user.email?.split('@')[0] || null;
+    }
+  } catch(e) {}
+
+  // Titre auto si non fourni
+  const city = result.preferences?.city || 'Paris';
+  const defaultTitle = (result.multiDay ? 'A ' + (result.days?.length || 1) + '-day trip to ' : 'A day in ') + city;
+  const title = (prompt('Give this plan a title (or leave empty):', defaultTitle) || defaultTitle).trim().slice(0, 120);
+  if (title === null) return; // cancelled
+
+  // Génère un slug unique (retry max 3x au cas peu probable de collision)
+  let slug = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const candidate = _generateSlug(8);
+    const { data: existing } = await sb.from('shared_plans').select('slug').eq('slug', candidate).maybeSingle();
+    if (!existing) { slug = candidate; break; }
+  }
+  if (!slug) { toast('Could not generate a unique link, retry'); return; }
+
+  // Insert
+  const { error } = await sb.from('shared_plans').insert({
+    slug,
+    author_id: user?.id || null,
+    author_name: authorName,
+    title,
+    city,
+    is_multiday: !!result.multiDay,
+    payload: result
+  });
+  if (error) { toast('Share failed: ' + error.message); return; }
+
+  const url = window.location.origin + '/plan.html?id=' + slug;
+  // Show modal with URL + copy button
+  _showShareModal(url, title);
+}
+
+function _showShareModal(url, title) {
+  // Supprime un ancien modal s'il existe
+  const old = document.getElementById('shareModal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'shareModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px';
+  modal.innerHTML = '' +
+    '<div style="background:var(--sur);border-radius:20px;padding:36px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative">' +
+    '  <button onclick="document.getElementById(\'shareModal\').remove()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:24px;color:var(--ink3);cursor:pointer;line-height:1">×</button>' +
+    '  <div style="font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:10px">Your plan is ready to share</div>' +
+    '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:8px"><em>' + title + '</em></h2>' +
+    '  <p style="color:var(--ink3);font-size:13px;margin-bottom:20px">Anyone with this link can see the plan. No account needed.</p>' +
+    '  <div style="display:flex;gap:8px;margin-bottom:16px">' +
+    '    <input id="shareUrlInput" type="text" readonly value="' + url + '" style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-family:var(--ui);font-size:12px;background:var(--bg2);color:var(--ink)"/>' +
+    '    <button onclick="_copyShareUrl()" style="padding:12px 20px;background:var(--sage);color:white;border:none;border-radius:10px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">Copy</button>' +
+    '  </div>' +
+    '  <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '    <a href="https://wa.me/?text=' + encodeURIComponent(title + ' — ' + url) + '" target="_blank" rel="noopener" style="padding:10px 16px;background:#25D366;color:white;border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px">💬 WhatsApp</a>' +
+    '    <a href="mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent('I built this plan for us: ' + url) + '" style="padding:10px 16px;background:var(--ink);color:white;border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px">✉️ Email</a>' +
+    '    <a href="/plan.html?id=' + url.split('id=')[1] + '" target="_blank" rel="noopener" style="padding:10px 16px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px">👀 Preview</a>' +
+    '  </div>' +
+    '</div>';
+  document.body.appendChild(modal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+}
+
+async function _copyShareUrl() {
+  const input = document.getElementById('shareUrlInput');
+  if (!input) return;
+  try {
+    await navigator.clipboard.writeText(input.value);
+    toast('Link copied ✓');
+  } catch(e) {
+    input.select();
+    document.execCommand('copy');
+    toast('Link copied ✓');
+  }
+}
 
 </script>
 </body>

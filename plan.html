@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shared Plan — AFYA</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
+
+<!-- Open Graph (previews for WhatsApp, Facebook, Twitter) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AFYA">
+<meta property="og:title" id="ogTitle" content="A travel plan to discover">
+<meta property="og:description" id="ogDesc" content="This plan was built with AFYA. Open the link to see the full itinerary.">
+<meta property="og:image" content="https://zryfceystyipimniarst.supabase.co/storage/v1/object/public/public-assets/og-afya.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ai-planner.js" defer></script>
+<script src="plan-map.js" defer></script>
+<style>
+:root{--bg:#FDFCF9;--bg2:#F6F3EE;--sur:#FFFFFF;--ink:#1D2B3A;--ink2:#3B5068;--ink3:#7A93A8;--sage:#6D8F82;--sage-l:#8BAD9E;--gold:#D4A843;--hazel:#D6BA7A;--green:#4A9E6F;--red:#C94F3A;--border:rgba(109,143,130,.18);--shadow:rgba(29,43,58,.07);--disp:'Cormorant Garamond',serif;--ui:'Syne',sans-serif;--body:'DM Sans',sans-serif;--hazel-5:rgba(214,186,122,.08)}
+[data-theme="dark"]{--bg:#0F1419;--bg2:#141A21;--sur:#1A222B;--ink:#E8EEF3;--ink2:#C5CDD5;--ink3:#8A95A0;--border:rgba(109,143,130,.25);--shadow:rgba(0,0,0,.4);--hazel-5:rgba(214,186,122,.12)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg2);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.65;min-height:100vh}
+a{color:inherit;text-decoration:none}
+#nav{position:sticky;top:0;background:var(--sur);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;z-index:50}
+.nav-logo{font-family:var(--disp);font-size:24px;font-weight:600;color:var(--ink);letter-spacing:-.02em}
+.nav-logo em{color:var(--sage);font-style:italic}
+.nav-cta{padding:10px 24px;background:var(--ink);color:white;border:none;border-radius:100px;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;transition:all .2s}
+.nav-cta:hover{background:var(--sage);transform:translateY(-1px)}
+.container{max-width:860px;margin:40px auto 60px;padding:0 24px}
+.plan-header{background:var(--sur);border-radius:20px;padding:36px;box-shadow:0 12px 40px var(--shadow);margin-bottom:24px;border:1px solid var(--border)}
+.plan-eye{font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.plan-eye::before{content:'';width:8px;height:8px;background:var(--sage);border-radius:50%}
+.plan-title{font-family:var(--disp);font-size:42px;line-height:1.1;font-weight:400;color:var(--ink);margin-bottom:12px}
+.plan-title em{font-style:italic;color:var(--sage)}
+.plan-meta{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--ui);font-size:12px;color:var(--ink3);margin-top:16px}
+.plan-meta-item{display:inline-flex;align-items:center;gap:6px}
+.plan-cta-row{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.btn-primary{padding:12px 24px;background:var(--sage);color:white;border:none;border-radius:100px;cursor:pointer;font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;transition:all .2s}
+.btn-primary:hover{background:#5a7b6f;transform:translateY(-1px)}
+.btn-ghost{padding:12px 24px;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:100px;cursor:pointer;font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;transition:all .2s}
+.btn-ghost:hover{background:var(--bg2);border-color:var(--sage)}
+.plan-body{background:var(--sur);border-radius:20px;padding:36px;box-shadow:0 12px 40px var(--shadow);border:1px solid var(--border)}
+.multiday-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;overflow-x:auto;padding-bottom:4px}
+.multiday-tab{padding:10px 18px;background:var(--bg2);color:var(--ink2);border:1px solid var(--border);border-radius:100px;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;white-space:nowrap;transition:all .2s}
+.multiday-tab.active{background:var(--sage);color:white;border-color:var(--sage)}
+.timeline{position:relative}
+#planMapWrapper{margin-top:28px}
+#planMap{height:440px;border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 4px 16px var(--shadow)}
+[data-theme="dark"] #planMap{filter:invert(.92) hue-rotate(180deg) brightness(.95) contrast(.95)}
+[data-theme="dark"] .leaflet-marker-icon{filter:invert(.92) hue-rotate(180deg)}
+.loading{text-align:center;padding:80px 20px;font-family:var(--ui);color:var(--ink3)}
+.loading-spin{display:inline-block;width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--sage);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-state{text-align:center;padding:60px 20px}
+.error-emoji{font-size:56px;margin-bottom:16px;opacity:.6}
+.error-title{font-family:var(--disp);font-size:28px;color:var(--ink);margin-bottom:8px}
+.error-p{color:var(--ink3);margin-bottom:24px}
+.start-from-badge{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;background:var(--hazel-5);border-left:3px solid var(--sage);border-radius:10px;font-family:var(--ui);font-size:12px;color:var(--ink2)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 20px;border-radius:100px;font-family:var(--ui);font-size:12px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+/* Timeline rendering styles (copied from index.html core subset) */
+.timeline-item{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}
+.timeline-item:last-child{border:none}
+.timeline-time{font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sage);min-width:72px;padding-top:4px}
+.timeline-content{flex:1}
+.timeline-emoji{font-size:28px;margin-bottom:4px;line-height:1}
+.timeline-name{font-family:var(--ui);font-size:15px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.timeline-sub{font-size:12px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div id="nav">
+  <a href="/" class="nav-logo">AFYA<em>.</em></a>
+  <button class="nav-cta" onclick="window.location.href='/'">Build my plan</button>
+</div>
+
+<div class="container">
+  <div id="loading" class="loading">
+    <div class="loading-spin"></div>
+    <div>Loading the plan…</div>
+  </div>
+
+  <div id="planContent" style="display:none">
+    <div class="plan-header">
+      <div class="plan-eye"><span id="planAuthor">A plan shared with you</span></div>
+      <h1 class="plan-title"><em id="planTitle">A trip</em></h1>
+      <div class="plan-meta">
+        <span class="plan-meta-item">📍 <span id="planCity">—</span></span>
+        <span class="plan-meta-item">📅 <span id="planDuration">—</span></span>
+        <span class="plan-meta-item">💰 <span id="planBudget">—</span></span>
+        <span class="plan-meta-item">👁️ <span id="planViews">—</span></span>
+      </div>
+      <div class="plan-cta-row">
+        <button class="btn-primary" onclick="window.location.href='/'">Build your own plan</button>
+        <button class="btn-ghost" id="copyLinkBtn">🔗 Copy link</button>
+      </div>
+    </div>
+
+    <div class="plan-body">
+      <div class="multiday-tabs" id="dayTabs" style="display:none"></div>
+      <div class="timeline" id="timeline"></div>
+      <div id="planMapWrapper" style="display:none;margin-top:28px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:10px">
+          <h3 style="font-family:var(--disp);font-size:20px;font-weight:400;color:var(--ink);margin:0">
+            <em>The route on the map</em>
+          </h3>
+          <div id="planMapLegend" style="font-family:var(--ui);font-size:11px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap"></div>
+        </div>
+        <div id="planMap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="errorState" style="display:none" class="error-state">
+    <div class="error-emoji">🙁</div>
+    <h2 class="error-title">We couldn't find this plan</h2>
+    <p class="error-p" id="errorMsg">The link may be broken or the plan expired.</p>
+    <button class="btn-primary" onclick="window.location.href='/'">Build your own plan</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">Link copied ✓</div>
+
+<script>
+const SUPABASE_URL = 'https://zryfceystyipimniarst.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uI4dQX6KFlLcxtxqw52ewA_ujacVkch';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Détecte le thème sombre si l'utilisateur l'a enregistré
+try {
+  const saved = localStorage.getItem('afya-theme');
+  if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+} catch(e){}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Rendu basique du schedule (si AfyaAI.renderSchedule indisponible, fallback)
+function renderBasicSchedule(schedule, containerEl) {
+  containerEl.innerHTML = '';
+  if (!schedule || !schedule.length) {
+    containerEl.innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)">No items in this day.</div>';
+    return;
+  }
+  schedule.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'timeline-item';
+    const time = (item.startTime || '') + (item.endTime ? ' → ' + item.endTime : '');
+    row.innerHTML =
+      '<div class="timeline-time">' + time + '</div>' +
+      '<div class="timeline-content">' +
+        '<div class="timeline-emoji">' + (item.emoji || '📍') + '</div>' +
+        '<div class="timeline-name">' + (item.name || '') + '</div>' +
+        (item.address ? '<div class="timeline-sub">' + item.address + '</div>' : '') +
+      '</div>';
+    containerEl.appendChild(row);
+  });
+}
+
+function renderStartFromBadge(dayObj, tlEl) {
+  if (!dayObj || !dayObj.startFrom) return;
+  const sf = dayObj.startFrom;
+  if (!sf.lat || !sf.lng) return;
+  const badge = document.createElement('div');
+  badge.className = 'start-from-badge';
+  const emoji = sf.kind === 'hotel' ? '🏨' : '📍';
+  const prefix = sf.kind === 'hotel' ? 'Starting from their hotel' : 'Starting from';
+  badge.innerHTML = '<span style="font-size:18px">' + emoji + '</span><span><strong>' + prefix + '</strong> · ' + (sf.name || '') + '</span>';
+  tlEl.insertBefore(badge, tlEl.firstChild);
+}
+
+async function loadPlan(){
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get('id');
+  const loadEl = document.getElementById('loading');
+  const errEl  = document.getElementById('errorState');
+  const content = document.getElementById('planContent');
+
+  if (!slug) {
+    loadEl.style.display = 'none';
+    errEl.style.display = 'block';
+    document.getElementById('errorMsg').textContent = 'No plan id in the link.';
+    return;
+  }
+
+  const { data, error } = await sb
+    .from('shared_plans')
+    .select('*')
+    .eq('slug', slug)
+    .single();
+
+  if (error || !data) {
+    loadEl.style.display = 'none';
+    errEl.style.display = 'block';
+    document.getElementById('errorMsg').textContent = 'The link may be broken or the plan expired.';
+    return;
+  }
+
+  // Increment view count (fire-and-forget)
+  sb.rpc('increment_plan_view', { plan_slug: slug }).then(()=>{});
+
+  const payload = data.payload || {};
+  const title = data.title || ('A ' + (payload.multiDay ? 'trip' : 'day') + ' in ' + (data.city || 'town'));
+  document.title = title + ' — AFYA';
+  document.getElementById('ogTitle').setAttribute('content', title);
+  if (data.author_name) document.getElementById('planAuthor').textContent = data.author_name + ' is sharing this plan with you';
+  document.getElementById('planTitle').textContent = title;
+  document.getElementById('planCity').textContent = data.city || payload.preferences?.city || '—';
+
+  // Duration
+  let duration = '1 day';
+  if (payload.multiDay && payload.days) duration = payload.days.length + ' days';
+  else if (payload.schedule) duration = payload.schedule.length + ' stops';
+  document.getElementById('planDuration').textContent = duration;
+
+  // Budget
+  const total = payload.totalPrice;
+  document.getElementById('planBudget').textContent = (total != null) ? ('€' + Math.round(total)) : '—';
+  document.getElementById('planViews').textContent = ((data.view_count || 0) + 1) + ' views';
+
+  loadEl.style.display = 'none';
+  content.style.display = 'block';
+
+  // Render timeline (multi-day vs single)
+  const tlEl = document.getElementById('timeline');
+  const dtEl = document.getElementById('dayTabs');
+
+  if (payload.multiDay && payload.days) {
+    dtEl.style.display = 'flex';
+    dtEl.innerHTML = '';
+    payload.days.forEach((d, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'multiday-tab' + (i === 0 ? ' active' : '');
+      btn.textContent = 'Day ' + d.day + ' · ' + d.dayLabel;
+      btn.onclick = () => {
+        Array.from(dtEl.children).forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderBasicSchedule(d.schedule, tlEl);
+        renderStartFromBadge(d, tlEl);
+      };
+      dtEl.appendChild(btn);
+    });
+    renderBasicSchedule(payload.days[0].schedule, tlEl);
+    renderStartFromBadge(payload.days[0], tlEl);
+  } else {
+    renderBasicSchedule(payload.schedule || [], tlEl);
+  }
+
+  // Render Leaflet map
+  if (window.AfyaPlanMap) {
+    window.AfyaPlanMap.render(payload);
+  } else {
+    // ai-planner / plan-map still loading via defer; wait a tick
+    setTimeout(() => window.AfyaPlanMap && window.AfyaPlanMap.render(payload), 300);
+  }
+}
+
+// Copy link button
+document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast('Link copied ✓');
+  } catch(e) {
+    showToast('Could not copy. Address: ' + window.location.href);
+  }
+});
+
+loadPlan();
+</script>
+</body>
+</html>
