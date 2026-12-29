@@ -798,9 +798,9 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
     <img src="LogositeAFYAdark.png" alt="AFYA" class="logo-dark" style="height:50px;width:auto;display:none">
   </a>
   <ul class="nav-links">
-    <li><a href="#planner">Plan</a></li>
-    <li><a href="#activities">Activities</a></li>
-    <li><a href="#restaurants">Restaurants</a></li>
+    <li><a href="planifier.html">Plan</a></li>
+    <li><a href="activites.html">Activities</a></li>
+    <li><a href="restaurants.html">Restaurants</a></li>
     <li><a href="#reviews">Reviews</a></li>
     <li><a href="#features">Features</a></li>
   </ul>
@@ -880,8 +880,8 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
     <h1 class="hero-h1"><span data-i18n="hero_h1">Your entire schedule</span><br><em data-i18n="hero_h1_em">all in one place !</em></h1>
     <p class="hero-p" data-i18n="hero_p">Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.</p>
     <div class="hero-btns">
-      <button class="btn-primary" onclick="document.getElementById('planner').scrollIntoView({behavior:'smooth'})" data-i18n="hero_cta1">Plan My Day</button>
-      <a href="#activities" class="btn-ghost" data-i18n="hero_cta2">Browse Activities</a>
+      <a href="planifier.html" class="btn-primary" data-i18n="hero_cta1">Plan My Day</a>
+      <button class="btn-ghost" onclick="openBrowseChoice()" data-i18n="hero_cta2">Browse Activities</button>
     </div>
     <div class="hero-trust">
       <div><div class="trust-num" id="trustAvgRating">—</div><div class="trust-stars" id="trustStars"><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span><span class="star-y">★</span></div><div class="trust-label" data-i18n="trust_rating">Average rating</div></div>
@@ -896,372 +896,10 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
 </section>
 
 <!-- ═══ PLANNER ═══ -->
-<section class="planner-sec" id="planner">
-  <div class="inner">
-    <div class="reveal">
-      <div class="eyebrow" data-i18n="planner_eye">AI Day Planner</div>
-      <h2 class="sh2"><span data-i18n="planner_h2">Build your perfect</span> <em data-i18n="planner_h2_em">schedule</em></h2>
-      <p class="slead" data-i18n="planner_lead">One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.</p>
-    </div>
-    <div class="plan-tabs reveal">
-      <button class="plan-tab active" onclick="switchTab('day',this)" data-i18n="tab_day">📅 Single Day</button>
-      <button class="plan-tab" onclick="switchTab('multi',this)" data-i18n="tab_multi">🗺️ Multi-Day Trip</button>
-    </div>
-    <div class="planner-card reveal">
-      <div class="planner-head">
-        <div><div class="planner-title" id="plannerTitle">Day Planner</div><div class="planner-sub">Powered by AFYA AI</div></div>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      </div>
-      <div class="planner-body">
-
-        <div class="section-divider"><span data-i18n="label_who">Who are you going with?</span></div>
-        <div class="who-pills" id="whoPills">
-          <div class="who-pill on" data-who="friends" onclick="toggleWho(this)">👫 <span data-i18n="who_friends">Friends</span></div>
-          <div class="who-pill" data-who="partner" onclick="toggleWho(this)">❤️ <span data-i18n="who_partner">Partner</span></div>
-          <div class="who-pill" data-who="family" onclick="toggleWho(this)">🏠 <span data-i18n="who_family">Family</span></div>
-          <div class="who-pill" data-who="business" onclick="toggleWho(this)">💼 <span data-i18n="who_business">Business</span></div>
-          <div class="who-pill" data-who="solo" onclick="toggleWho(this)">🎒 <span data-i18n="who_solo">Solo</span></div>
-        </div>
-        <div class="form-group" style="margin-top:14px;display:flex;align-items:center;gap:12px">
-          <label data-i18n="flabel_people" style="margin:0;white-space:nowrap">Number of people</label>
-          <div style="display:flex;align-items:center;gap:6px">
-            <button type="button" class="ppl-btn" onclick="changePpl(-1)">−</button>
-            <input type="number" id="groupSize" value="2" min="1" max="30" readonly style="width:44px;text-align:center;font-weight:700;font-family:var(--ui);font-size:15px;border:1px solid var(--border);border-radius:8px;padding:6px 0;background:var(--sur);color:var(--ink)">
-            <button type="button" class="ppl-btn" onclick="changePpl(1)">+</button>
-          </div>
-        </div>
-
-        <div class="section-divider"><span data-i18n="label_date">Date & Time</span></div>
-        <div class="date-grid">
-          <div class="form-group"><label data-i18n="flabel_startdate">Start Date</label><input type="date" id="startDate"></div>
-          <div class="form-group" id="endDateWrap" style="display:none"><label data-i18n="flabel_enddate">End Date</label><input type="date" id="endDate"></div>
-          <div class="form-group" id="nightsBadgeWrap" style="display:none"><label data-i18n="flabel_nights">Duration</label><div class="nights-badge" id="nightsBadge">— nights</div></div>
-          <div class="form-group"><label data-i18n="flabel_leave">Leave Home At</label><input type="time" id="leaveTime" value="09:00"></div>
-          <div class="form-group"><label data-i18n="flabel_return">Return By</label><input type="time" id="returnTime" value="22:00"></div>
-        </div>
-
-        <div class="section-divider"><span data-i18n="label_prefs">Preferences</span></div>
-        <div class="form-grid-3">
-          <div class="form-group"><label data-i18n="flabel_city">City</label>
-            <input type="text" id="citySel" placeholder="Search a city…" autocomplete="off" style="width:100%" value="Paris">
-          </div>
-          <div class="form-group"><label data-i18n="flabel_radius">Radius</label>
-            <select id="radiusSel"><option value="1">1 km — Walking only</option><option value="5">5 km — Neighbourhood</option><option value="15" selected>15 km — City wide</option><option value="30">30 km — Greater area</option><option value="50">50 km — Day trip</option></select>
-          </div>
-          <div class="form-group"><label data-i18n="flabel_pace">Pace</label>
-            <select id="paceSel"><option value="relaxed">Relaxed — 3–4 acts</option><option value="balanced" selected>Balanced — 5–6 acts</option><option value="packed">Packed — 7+ acts</option></select>
-          </div>
-        </div>
-
-        <!-- Adresse de départ : le filtre distance en avait besoin pour fonctionner -->
-        <div class="form-group" style="margin-bottom:20px">
-          <label for="startAddress" data-i18n="flabel_start_address">📍 Point de départ (optionnel)</label>
-          <!-- Dropdown des points de départ enregistrés (caché si 0) -->
-          <select id="startLocPicker" style="width:100%;margin-bottom:8px;display:none" onchange="_onStartLocPick()"></select>
-          <div style="display:flex;gap:8px;align-items:stretch">
-            <input type="text" id="startAddress" style="flex:1" autocomplete="off"
-                   placeholder="e.g. 12 rue de Rivoli, 75001 Paris — leave empty to use city centre">
-            <button type="button" id="useMyLocationBtn" class="action-btn" style="padding:0 14px;white-space:nowrap" title="Use my current GPS location" data-i18n-title="start_address_gps_title">📡</button>
-            <button type="button" id="saveHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save this address" data-i18n-title="start_address_save_title">💾</button>
-          </div>
-          <div id="startAddressFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
-        </div>
-
-        <!-- 🏨 Hôtel : point de départ des jours 2+ (visible uniquement en multi-day) -->
-        <div class="form-group" id="hotelWrap" style="display:none;margin-bottom:20px;padding:16px;background:var(--hazel-5,rgba(214,186,122,.08));border:1px solid var(--border);border-radius:14px">
-          <label for="hotelAddress" style="display:block;margin-bottom:8px">
-            🏨 <span data-i18n="flabel_hotel_address">Where are you staying?</span>
-            <span style="font-size:11px;color:var(--ink3);font-weight:400;margin-left:6px" data-i18n="flabel_hotel_hint">(Day 2+ will start from here)</span>
-          </label>
-          <!-- Picker des hôtels sauvegardés -->
-          <select id="hotelPicker" style="width:100%;margin-bottom:8px;display:none" onchange="_onHotelPick()"></select>
-          <div style="display:flex;gap:8px;align-items:stretch">
-            <input type="text" id="hotelAddress" style="flex:1" autocomplete="off"
-                   placeholder="e.g. Hôtel Lutetia, 45 bd Raspail, 75006 Paris" data-i18n-placeholder="hotel_address_placeholder">
-            <button type="button" id="sameAsStartBtn" class="action-btn" style="padding:0 12px;white-space:nowrap;font-size:11px" title="Same as start address" data-i18n-title="hotel_same_as_start_title">= Start</button>
-            <button type="button" id="saveHotelBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save this hotel" data-i18n-title="hotel_save_title">💾</button>
-          </div>
-          <div id="hotelFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
-        </div>
-
-        <div class="section-divider"><span data-i18n="label_budget">Budget</span></div>
-        <div class="form-grid-2">
-          <div class="form-group"><label data-i18n="flabel_min">Minimum</label>
-            <div class="budget-row"><span class="budget-unit">$</span><input type="number" id="budgetMin" value="0" min="0" class="budget-input"></div>
-          </div>
-          <div class="form-group"><label data-i18n="flabel_max">Maximum</label>
-            <div class="budget-row"><span class="budget-unit">$</span><input type="number" id="budgetMax" value="200" min="0" class="budget-input"></div>
-          </div>
-        </div>
-
-        <div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(157,79,204,.06);border:1px solid rgba(157,79,204,.18);border-radius:14px">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-    <div style="flex:1">
-      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px">
-        🌙 Include nightlife activities?
-      </div>
-      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)">
-        AFYA AI will recommend evening/night activities if available (bars, shows, jazz clubs, etc.)
-      </div>
-    </div>
-    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
-      <input type="checkbox" id="wantsNightlife" style="opacity:0;width:0;height:0">
-      <span class="toggle-slider" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
-    </label>
-  </div>
-</div>
-
-<style>
-  #wantsNightlife:checked + .toggle-slider { background:#9D4FCC !important; }
-  #wantsNightlife + .toggle-slider:before {
-    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
-    background:#FFF;border-radius:50%;transition:.2s;
-  }
-  #wantsNightlife:checked + .toggle-slider:before { transform:translateX(22px); }
-</style>
-
-<div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(74,158,111,.06);border:1px solid rgba(74,158,111,.18);border-radius:14px">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-    <div style="flex:1">
-      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px" data-i18n="label_student">
-        🎓 Student / Under 26 pricing
-      </div>
-      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)" data-i18n="student_hint">
-        Apply student / under-26 discounts where available (national museums are free for under-26 EU residents)
-      </div>
-    </div>
-    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
-      <input type="checkbox" id="isStudent" style="opacity:0;width:0;height:0">
-      <span class="toggle-slider stu" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
-    </label>
-  </div>
-</div>
-
-<style>
-  #isStudent:checked + .toggle-slider.stu { background:#4A9E6F !important; }
-  #isStudent + .toggle-slider.stu:before {
-    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
-    background:#FFF;border-radius:50%;transition:.2s;
-  }
-  #isStudent:checked + .toggle-slider.stu:before { transform:translateX(22px); }
-</style>
-
-<div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(214,186,122,.08);border:1px solid rgba(214,186,122,.25);border-radius:14px">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-    <div style="flex:1">
-      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px" data-i18n="label_free_only">
-        🆓 Free activities only
-      </div>
-      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)" data-i18n="free_only_hint">
-        Only suggest activities that cost nothing (parks, monuments, viewpoints, free museums…). Restaurants are not affected — your food budget still applies.
-      </div>
-    </div>
-    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
-      <input type="checkbox" id="freeActsOnly" style="opacity:0;width:0;height:0">
-      <span class="toggle-slider freeo" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
-    </label>
-  </div>
-</div>
-
-<style>
-  #freeActsOnly:checked + .toggle-slider.freeo { background:#D6BA7A !important; }
-  #freeActsOnly + .toggle-slider.freeo:before {
-    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
-    background:#FFF;border-radius:50%;transition:.2s;
-  }
-  #freeActsOnly:checked + .toggle-slider.freeo:before { transform:translateX(22px); }
-</style>
-
-
-        <div class="section-divider"><span data-i18n="label_acts">What activities?</span></div>
-        <div class="chips" id="actChips">
-          <div class="chip on" data-tag="Food" onclick="toggleChip(this)">🍽 Food</div>
-          <div class="chip" data-tag="Outdoors" onclick="toggleChip(this)">🌿 Outdoors</div>
-          <div class="chip on" data-tag="Culture" onclick="toggleChip(this)">🏛 Culture</div>
-          <div class="chip" data-tag="Sports" onclick="toggleChip(this)">⚽ Sports</div>
-          <div class="chip on" data-tag="Sightseeing" onclick="toggleChip(this)">📸 Sightseeing</div>
-          <div class="chip" data-tag="Nightlife" onclick="toggleChip(this)">🎶 Nightlife</div>
-          <div class="chip" data-tag="Wellness" onclick="toggleChip(this)">🧘 Wellness</div>
-          <div class="chip" data-tag="Shopping" onclick="toggleChip(this)">🛍 Shopping</div>
-          <div class="chip" data-tag="Shows" onclick="toggleChip(this)">🎭 Shows</div>
-        </div>
-
-        <div id="hotelSection" style="display:none">
-          <div class="section-divider"><span data-i18n="label_hotel">Hotel Preferences</span></div>
-          <div class="form-grid-3">
-            <div class="form-group"><label>Category</label>
-              <select id="hotelCat"><option>Budget</option><option selected>Mid-range</option><option>Luxury</option><option>Boutique</option><option>Apartment</option></select>
-            </div>
-            <div class="form-group"><label>Max per night ($)</label><input type="number" id="hotelMax" value="250"></div>
-            <div class="form-group"><label>Location</label>
-              <select id="hotelLoc"><option>City centre</option><option>Near attractions</option><option>Quiet area</option></select>
-            </div>
-          </div>
-        </div>
-
-        <button class="gen-btn" onclick="generate()">
-          <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
-          <span data-i18n="gen_btn">Generate My Schedule</span>
-        </button>
-
-        <div class="results" id="results">
-          <div class="ai-summary">
-            <div class="ai-sum-head">
-              <div class="ai-sum-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-              <span class="ai-sum-label" id="aiSumLabel">AFYA AI — Your Trip Summary</span>
-            </div>
-            <div class="ai-sum-text" id="aiSummary"></div>
-          </div>
-          <div id="priceBreakdown" class="price-breakdown" style="display:none"></div>
-          <div class="results-head">
-            <div class="results-title" id="resTitle">Your Day in <em>New York</em></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="cal-all-btn" onclick="sharePlan()" style="background:var(--sage)" title="Share this plan with a friend" data-i18n-title="share_plan_title">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                <span data-i18n="share_plan">Share</span>
-              </button>
-              <button class="cal-all-btn" onclick="addAll()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span data-i18n="add_all">Add All to Calendar</span>
-              </button>
-            </div>
-          </div>
-          <div class="day-tabs" id="dayTabs"></div>
-          <div class="timeline" id="timeline"></div>
-          <div id="planMapWrapper" style="display:none;margin-top:28px">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:10px">
-              <h3 style="font-family:var(--disp);font-size:20px;font-weight:400;color:var(--ink);margin:0">
-                <em>Your route on the map</em>
-              </h3>
-              <div id="planMapLegend" style="font-family:var(--ui);font-size:11px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap"></div>
-            </div>
-            <div id="planMap" style="height:440px;border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 4px 16px var(--shadow)"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- ═══ ACTIVITIES ═══ -->
-<section class="act-sec" id="activities">
-  <div class="inner">
-    <div class="reveal">
-      <div class="eyebrow">Top Rated Activities</div>
-      <h2 class="sh2">Loved by<br><em>our community</em></h2>
-      <p class="slead">Hand-picked by AI and validated by thousands of real travellers.</p>
-    </div>
-    <div class="filters-row reveal" id="actFilters">
-      <button class="filter-btn active" onclick="filterActs('all',this)">All</button>
-      <button class="filter-btn" onclick="filterActs('Culture',this)">🏛 Culture</button>
-      <button class="filter-btn" onclick="filterActs('Outdoors',this)">🌿 Outdoors</button>
-      <button class="filter-btn" onclick="filterActs('Sightseeing',this)">📸 Sightseeing</button>
-      <button class="filter-btn" onclick="filterActs('Nightlife',this)">🎶 Nightlife</button>
-      <button class="filter-btn" onclick="filterActs('Sports',this)">⚽ Sports</button>
-      <button class="filter-btn" onclick="filterActs('Shows',this)">🎭 Shows</button>
-    </div>
-    <div class="act-subfilters reveal" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center">
-      <select id="actPostalF" onchange="renderActivities()" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-family:var(--ui);font-size:12px">
-        <option value="">All areas</option>
-        <optgroup label="Paris intra-muros">
-          <option value="75001">Paris 1er</option><option value="75002">Paris 2e</option>
-          <option value="75003">Paris 3e</option><option value="75004">Paris 4e</option>
-          <option value="75005">Paris 5e</option><option value="75006">Paris 6e</option>
-          <option value="75007">Paris 7e</option><option value="75008">Paris 8e</option>
-          <option value="75009">Paris 9e</option><option value="75010">Paris 10e</option>
-          <option value="75011">Paris 11e</option><option value="75012">Paris 12e</option>
-          <option value="75013">Paris 13e</option><option value="75014">Paris 14e</option>
-          <option value="75015">Paris 15e</option><option value="75016">Paris 16e</option>
-          <option value="75017">Paris 17e</option><option value="75018">Paris 18e</option>
-          <option value="75019">Paris 19e</option><option value="75020">Paris 20e</option>
-        </optgroup>
-        <optgroup label="Petite couronne">
-          <option value="92">Hauts-de-Seine (92)</option>
-          <option value="93">Seine-Saint-Denis (93)</option>
-          <option value="94">Val-de-Marne (94)</option>
-        </optgroup>
-      </select>
-      <label class="pill-toggle" title="Only show places open right now">
-        <input type="checkbox" id="actOpenNowF" onchange="renderActivities()">
-        <span class="pill-toggle-ui">🟢 Open now</span>
-      </label>
-    </div>
-    <div class="act-grid reveal" id="actGrid"><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div></div>
-  </div>
-</section>
 
 <!-- ═══ RESTAURANTS ═══ -->
-<section class="resto-sec" id="restaurants">
-  <div class="inner">
-    <div class="reveal">
-      <div class="eyebrow">Restaurant Explorer</div>
-      <h2 class="sh2">Find the<br><em>perfect table</em></h2>
-      <p class="slead">Browse, filter, read real guest reviews and add to your schedule.</p>
-    </div>
-    <div class="resto-filters reveal">
-      <div class="form-group"><label>Cuisine</label>
-        <select id="cuisineF" onchange="filterRestos()">
-          <option value="">All cuisines</option>
-          <option>Café</option><option>French</option><option>Bistro</option><option>Italian</option>
-          <option>Japanese</option><option>Chinese</option><option>Vietnamese</option><option>Thai</option><option>Korean</option>
-          <option>Burgers</option><option>Fast Food</option><option>Pizza</option>
-          <option>Indian</option><option>Lebanese</option><option>Turkish</option><option>Moroccan</option>
-          <option>Spanish</option><option>Mexican</option><option>Greek</option><option>Mediterranean</option>
-          <option>Seafood</option><option>Vegetarian</option><option>Bakery</option><option>Dessert</option>
-          <option>Bar</option><option>International</option>
-        </select>
-      </div>
-      <div class="form-group"><label>Arrondissement</label>
-        <select id="postalF" onchange="filterRestos()">
-          <option value="">All areas</option>
-          <optgroup label="Paris intra-muros">
-            <option value="75001">Paris 1er</option><option value="75002">Paris 2e</option>
-            <option value="75003">Paris 3e</option><option value="75004">Paris 4e</option>
-            <option value="75005">Paris 5e</option><option value="75006">Paris 6e</option>
-            <option value="75007">Paris 7e</option><option value="75008">Paris 8e</option>
-            <option value="75009">Paris 9e</option><option value="75010">Paris 10e</option>
-            <option value="75011">Paris 11e</option><option value="75012">Paris 12e</option>
-            <option value="75013">Paris 13e</option><option value="75014">Paris 14e</option>
-            <option value="75015">Paris 15e</option><option value="75016">Paris 16e</option>
-            <option value="75017">Paris 17e</option><option value="75018">Paris 18e</option>
-            <option value="75019">Paris 19e</option><option value="75020">Paris 20e</option>
-          </optgroup>
-          <optgroup label="Petite couronne">
-            <option value="92">Hauts-de-Seine (92)</option>
-            <option value="93">Seine-Saint-Denis (93)</option>
-            <option value="94">Val-de-Marne (94)</option>
-          </optgroup>
-        </select>
-      </div>
-      <div class="form-group"><label>Max Distance</label>
-        <select id="distF" onchange="filterRestos()"><option value="99">Any</option><option value="0.5">Under 500m</option><option value="1">Under 1km</option><option value="3">Under 3km</option><option value="5">Under 5km</option></select>
-      </div>
-      <div class="form-group"><label>Min Rating</label>
-        <select id="ratingF" onchange="filterRestos()"><option value="0">Any</option><option value="3">3★+</option><option value="4">4★+</option><option value="4.5">4.5★+</option></select>
-      </div>
-      <div class="form-group"><label>Budget ($)</label>
-        <div class="budget-pair"><input type="number" id="bMin" value="0" min="0" oninput="filterRestos()"><span class="budget-sep">–</span><input type="number" id="bMax" value="300" min="0" oninput="filterRestos()"></div>
-      </div>
-      <div class="form-group"><label>&nbsp;</label>
-        <label class="pill-toggle" title="Only show places open right now">
-          <input type="checkbox" id="openNowF" onchange="filterRestos()">
-          <span class="pill-toggle-ui">🟢 Open now</span>
-        </label>
-      </div>
-    </div>
-    <div class="sort-bar reveal">
-      <span class="sort-label" id="restoCountLabel">Showing 9 restaurants</span>
-      <div class="sort-btns">
-        <button class="sort-btn active" onclick="sortRestos('rating',this)">⭐ Top</button>
-        <button class="sort-btn" onclick="sortRestos('dist',this)">📍 Near</button>
-        <button class="sort-btn" onclick="sortRestos('price-asc',this)">💰 ↑</button>
-        <button class="sort-btn" onclick="sortRestos('price-desc',this)">💰 ↓</button>
-        <button class="sort-btn" onclick="sortRestos('reviews',this)">💬 Most</button>
-      </div>
-    </div>
-    <div class="resto-grid reveal" id="restoGrid"><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div></div>
-  </div>
-</section>
 
 <!-- ═══ REVIEWS ═══ -->
 <section class="reviews-sec" id="reviews">
@@ -1322,7 +960,7 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
   <div class="cta-inner reveal">
     <h2>Join 50,000+ people<br><em>planning better days</em></h2>
     <p>Free to start. No credit card required.</p>
-    <button class="btn-primary" onclick="document.getElementById('planner').scrollIntoView({behavior:'smooth'})">Start Planning Free</button>
+    <a href="planifier.html" class="btn-primary" style="text-decoration:none">Start Planning Free</a>
   </div>
 </div>
 
@@ -1334,7 +972,7 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
         <img src="LogositeAFYAdark.png" alt="AFYA" style="height:100px;width:auto">
         <p>AI-powered day planning with real community reviews.</p>
       </div>
-      <div class="fc"><h4>Product</h4><ul><li><a href="#planner">Day Planner</a></li><li><a href="#activities">Activities</a></li><li><a href="#restaurants">Restaurants</a></li><li><a href="#features">Features</a></li></ul></div>
+      <div class="fc"><h4>Product</h4><ul><li><a href="planifier.html">Day Planner</a></li><li><a href="activites.html">Activities</a></li><li><a href="restaurants.html">Restaurants</a></li><li><a href="#features">Features</a></li></ul></div>
       <div class="fc"><h4>Community</h4><ul><li><a href="#" onclick="openModal();return false">Write a Review</a></li><li><a href="#reviews">All Reviews</a></li><li><a href="#">Blog</a></li></ul></div>
       <div class="fc"><h4>Company</h4><ul><li><a href="#">About</a></li><li><a href="#">Careers</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul></div>
     </div>
@@ -3521,5 +3159,31 @@ async function _copyShareUrl() {
 }
 
 </script>
+
+<!-- MODAL CHOIX ACTIVITES/RESTAURANTS -->
+<div class="modal-overlay" id="browseChoiceModal" onclick="if(event.target===this)closeBrowseChoice()">
+  <div class="modal" style="max-width:480px;text-align:center">
+    <button class="modal-close" onclick="closeBrowseChoice()">✕</button>
+    <div class="modal-title">Que veux-tu <em>explorer</em> ?</div>
+    <div class="modal-sub" style="margin-bottom:24px">Choisis ce que tu veux voir&nbsp;:</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <a href="activites.html" class="choice-card" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r-md);text-decoration:none;color:inherit;transition:all .2s" onmouseover="this.style.borderColor='var(--sage)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='var(--border)';this.style.transform='translateY(0)'">
+        <div style="font-size:40px">🎨</div>
+        <div style="font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)">Activit&eacute;s</div>
+        <div style="font-size:11px;color:var(--ink2)">Mus&eacute;es, parcs, spectacles&hellip;</div>
+      </a>
+      <a href="restaurants.html" class="choice-card" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r-md);text-decoration:none;color:inherit;transition:all .2s" onmouseover="this.style.borderColor='var(--sage)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='var(--border)';this.style.transform='translateY(0)'">
+        <div style="font-size:40px">🍽️</div>
+        <div style="font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)">Restaurants</div>
+        <div style="font-size:11px;color:var(--ink2)">Bistrots, gastro, brunch&hellip;</div>
+      </a>
+    </div>
+  </div>
+</div>
+<script>
+function openBrowseChoice(){ document.getElementById('browseChoiceModal').classList.add('open'); }
+function closeBrowseChoice(){ document.getElementById('browseChoiceModal').classList.remove('open'); }
+</script>
+
 </body>
 </html>

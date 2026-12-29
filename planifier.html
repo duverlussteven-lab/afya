@@ -1,0 +1,3333 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFYA — All for Your Activities</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="plan-map.js" defer></script>
+<style>
+/* ═══ TOKENS ═══ */
+:root{
+  --bg:#FDFCF9; --bg2:#F6F3EE; --bg3:#EEEAE2; --sur:#FFFFFF;
+  --ink:#1D2B3A; --ink2:#3B5068; --ink3:#7A93A8;
+  --sage:#6D8F82; --sage-l:#8BAD9E; --sage-p:#C8D8D2;
+  --gold:#D4A843; --green:#4A9E6F; --red:#C94F3A;
+  --border:rgba(109,143,130,.18); --border2:rgba(109,143,130,.3);
+  --shadow:rgba(29,43,58,.07); --shadow2:rgba(29,43,58,.14);
+  --disp:'Cormorant Garamond',serif; --ui:'Syne',sans-serif; --body:'DM Sans',sans-serif;
+  --r:16px; --r-sm:8px; --r-lg:20px;
+}
+[data-theme="dark"]{
+  --bg:#111A22; --bg2:#162028; --bg3:#1D2B3A; --sur:#1E2C3A;
+  --ink:#F0EDE8; --ink2:#A8BDC8; --ink3:#6B8A9A;
+  --border:rgba(139,173,158,.14); --border2:rgba(139,173,158,.24);
+  --shadow:rgba(0,0,0,.22); --shadow2:rgba(0,0,0,.38);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.65;overflow-x:hidden;transition:background .3s,color .3s}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+section{padding:96px 48px}
+.inner{max-width:1140px;margin:0 auto}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--sage);margin-bottom:16px}
+.eyebrow::before{content:'';display:block;width:20px;height:1px;background:var(--sage)}
+.sh2{font-family:var(--disp);font-size:clamp(34px,4vw,52px);font-weight:300;line-height:1.12;color:var(--ink);margin-bottom:14px}
+.sh2 em{font-style:italic;color:var(--sage)}
+.slead{font-size:14.5px;color:var(--ink2);line-height:1.8;max-width:520px;margin-bottom:32px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:translateY(0)}
+.spin{animation:spin 3s linear infinite}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:300;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 52px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);transition:box-shadow .3s}
+[data-theme="dark"] nav{background:rgba(17,26,34,.97);border-bottom:1px solid rgba(139,173,158,.14)}
+[data-theme="dark"] .logo-light{display:none!important}
+[data-theme="dark"] .logo-dark{display:inline-block!important}
+[data-theme="dark"] nav .nav-links a{color:#A8BDC8}
+[data-theme="dark"] nav .nav-links a:hover{color:#8BAD9E}
+[data-theme="dark"] .lang-current{color:#F0EDE8;border-color:rgba(139,173,158,.24)}
+.nav-links{display:flex;align-items:center;gap:28px;list-style:none}
+.nav-links a{font-family:var(--ui);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);transition:color .2s}
+.nav-links a:hover{color:var(--sage)}
+.nav-right{display:flex;align-items:center;gap:12px}
+.dm-btn{width:40px;height:23px;border-radius:100px;border:none;background:var(--border2);cursor:pointer;position:relative;flex-shrink:0;transition:background .3s}
+.dm-btn::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--sage);transition:transform .3s}
+[data-theme="dark"] .dm-btn::after{transform:translateX(17px)}
+.nav-cta{background:var(--ink);color:white;padding:9px 20px;border-radius:6px;border:none;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transition:background .2s,transform .15s}
+.nav-cta:hover{background:var(--sage);transform:translateY(-1px)}
+
+/* ═══ EXTERNAL LINKS (Google Maps / Tripadvisor) ═══ */
+.external-links{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);justify-content:center}
+.ext-link{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);text-decoration:none;font-size:16px;transition:all .2s;cursor:pointer}
+.ext-link:hover{transform:translateY(-2px);box-shadow:0 4px 12px var(--shadow)}
+.ext-link.google:hover{background:#4285F4;border-color:#4285F4}
+.ext-link.tripadvisor:hover{background:#34E0A1;border-color:#34E0A1}
+
+/* ═══ NOTIFICATION BELL ═══ */
+.notif-bell-wrap{position:relative;display:none;align-items:center;justify-content:center}
+.notif-bell-wrap.show{display:flex}
+.notif-bell-btn{background:transparent;border:none;cursor:pointer;width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--ink2);position:relative;transition:background .15s}
+.notif-bell-btn:hover{background:rgba(109,143,130,.1);color:var(--ink)}
+.notif-bell-badge{position:absolute;top:4px;right:4px;background:var(--red);color:white;font-family:var(--ui);font-size:9px;font-weight:800;padding:2px 5px;border-radius:8px;min-width:16px;text-align:center;display:none}
+.notif-bell-badge.show{display:block}
+.notif-dropdown{position:absolute;top:calc(100% + 10px);right:0;background:white;border:1px solid rgba(109,143,130,.18);border-radius:14px;box-shadow:0 16px 48px rgba(29,43,58,.16);z-index:999;width:380px;max-height:520px;display:none;overflow:hidden;flex-direction:column}
+.notif-dropdown.open{display:flex;animation:fadeUp .2s ease}
+[data-theme="dark"] .notif-dropdown{background:#1E2C3A;border-color:rgba(139,173,158,.14)}
+.notif-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.notif-header-title{font-family:var(--ui);font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.08em;text-transform:uppercase}
+.notif-mark-all{background:none;border:none;font-family:var(--ui);font-size:10px;color:var(--sage);cursor:pointer;font-weight:700;letter-spacing:.06em}
+.notif-mark-all:hover{text-decoration:underline}
+.notif-list{flex:1;overflow-y:auto;max-height:420px}
+.notif-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;display:flex;gap:10px;align-items:flex-start}
+.notif-item:hover{background:rgba(109,143,130,.05)}
+.notif-item.unread{background:rgba(109,143,130,.05)}
+.notif-item.unread::before{content:'';position:absolute;left:0;width:3px;height:100%;background:var(--sage)}
+.notif-item-icon{width:32px;height:32px;border-radius:50%;background:rgba(109,143,130,.12);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.notif-item-content{flex:1;min-width:0}
+.notif-item-title{font-family:var(--ui);font-size:12px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.notif-item-msg{font-size:11px;color:var(--ink2);line-height:1.5}
+.notif-item-time{font-family:var(--ui);font-size:10px;color:var(--ink3);margin-top:4px}
+.notif-empty{padding:50px 20px;text-align:center;color:var(--ink3);font-family:var(--ui);font-size:12px}
+.notif-empty-icon{font-size:36px;margin-bottom:10px;opacity:.4}
+.notif-loading{padding:30px;text-align:center;color:var(--ink3);font-family:var(--ui);font-size:12px}
+
+/* ═══ REVIEW BADGES ═══ */
+.rc-badge{display:inline-block;font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.1em;padding:2px 7px;border-radius:4px;text-transform:uppercase;margin-left:6px}
+.rc-badge-pending{background:rgba(212,168,67,.2);color:#8a6a1f}
+.rc-badge-verified{background:rgba(74,158,111,.15);color:var(--green)}
+.rc-badge-yours{background:rgba(109,143,130,.15);color:var(--sage)}
+
+/* ═══ REVIEW REPLIES ═══ */
+.rc-replies-section{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)}
+.rc-replies-toggle{background:none;border:none;font-family:var(--ui);font-size:11px;color:var(--sage);cursor:pointer;font-weight:600;display:flex;align-items:center;gap:6px;padding:6px 0}
+.rc-replies-toggle:hover{text-decoration:underline}
+.rc-replies-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.rc-reply{background:rgba(109,143,130,.05);border-radius:10px;padding:10px 12px;border-left:3px solid var(--ink3);font-size:12px}
+.rc-reply.role-super{border-left-color:#9D4FCC;background:rgba(157,79,204,.06)}
+.rc-reply.role-admin{border-left-color:#3B5068;background:rgba(59,80,104,.06)}
+.rc-reply.role-mod{border-left-color:var(--green);background:rgba(74,158,111,.06)}
+.rc-reply-head{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+.rc-reply-author{font-family:var(--ui);font-weight:700;font-size:11px;color:var(--ink)}
+.rc-reply-role{font-family:var(--ui);font-size:8px;font-weight:700;padding:1px 5px;border-radius:4px;color:white;letter-spacing:.06em}
+.rc-reply-role.super{background:#9D4FCC}
+.rc-reply-role.admin{background:#3B5068}
+.rc-reply-role.mod{background:var(--green)}
+.rc-reply-time{font-family:var(--ui);font-size:9px;color:var(--ink3);margin-left:auto}
+.rc-reply-body{color:var(--ink2);line-height:1.5;font-size:11px}
+.rc-reply-form{margin-top:10px;display:flex;gap:8px;align-items:flex-start}
+.rc-reply-textarea{flex:1;border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--body);font-size:12px;resize:vertical;min-height:50px;outline:none;background:white}
+.rc-reply-textarea:focus{border-color:var(--sage)}
+[data-theme="dark"] .rc-reply-textarea{background:#1E2C3A;color:var(--ink)}
+.rc-reply-submit{padding:8px 14px;background:var(--ink);color:white;border:none;border-radius:8px;cursor:pointer;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;align-self:stretch;white-space:nowrap}
+.rc-reply-submit:hover{background:var(--sage)}
+.rc-reply-closed{color:var(--ink3);font-style:italic;font-family:var(--ui);font-size:11px;text-align:center;padding:10px;background:rgba(109,143,130,.05);border-radius:8px}
+
+/* ═══ USER DROPDOWN MENU ═══ */
+.user-menu{
+  position:absolute;
+  top:calc(100% + 10px);
+  right:0;
+  background:white;
+  border:1px solid rgba(109,143,130,.18);
+  border-radius:14px;
+  padding:8px;
+  box-shadow:0 16px 48px rgba(29,43,58,.16);
+  z-index:999;
+  min-width:220px;
+  display:none;
+}
+.user-menu.open{display:block;animation:fadeUp .2s ease}
+.user-menu-header{
+  padding:14px 16px 12px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:8px;
+}
+.user-menu-name{
+  font-family:var(--ui);
+  font-size:13px;
+  font-weight:700;
+  color:var(--ink);
+}
+.user-menu-email{
+  font-size:11px;
+  color:var(--ink3);
+  margin-top:2px;
+}
+.user-menu-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-family:var(--ui);
+  font-size:12px;
+  font-weight:600;
+  color:var(--ink2);
+  text-decoration:none;
+  transition:background .15s;
+}
+.user-menu-item:hover{
+  background:rgba(109,143,130,.08);
+  color:var(--sage);
+}
+.user-menu-icon{
+  font-size:14px;
+  width:18px;
+  text-align:center;
+}
+.user-menu-divider{
+  height:1px;
+  background:var(--border);
+  margin:6px 0;
+}
+.user-menu-signout{
+  color:var(--red);
+}
+.user-menu-signout:hover{
+  background:rgba(201,79,58,.08);
+  color:var(--red);
+}
+
+/* Le bouton parent doit être en position relative */
+.nav-right{position:relative}
+.lang-picker{position:relative}
+.lang-current{display:flex;align-items:center;gap:6px;background:transparent;border:1.5px solid rgba(109,143,130,.3);border-radius:8px;padding:7px 12px;cursor:pointer;font-family:var(--ui);font-size:12px;font-weight:600;color:#1D2B3A;transition:all .2s;white-space:nowrap}
+.lang-current:hover{border-color:var(--sage);background:rgba(109,143,130,.06)}
+.lang-flag{font-size:16px;line-height:1}
+.lang-code{font-size:11px;font-weight:700;letter-spacing:.06em}
+.lang-chev{color:rgba(29,43,58,.4);transition:transform .2s}
+.lang-menu{position:absolute;top:calc(100% + 10px);right:0;background:white;border:1px solid rgba(109,143,130,.18);border-radius:16px;padding:12px;box-shadow:0 16px 48px rgba(29,43,58,.16);z-index:999;width:300px;display:none}
+.lang-menu.open{display:block;animation:fadeUp .2s ease}
+.lang-menu-title{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:rgba(109,143,130,.7);padding:4px 8px 10px}
+.lang-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.lang-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:10px;cursor:pointer;font-family:var(--ui);color:#1D2B3A;transition:background .15s;text-align:center;border:1.5px solid transparent}
+.lang-opt:hover{background:rgba(109,143,130,.1)}
+.lang-opt.active{background:rgba(109,143,130,.12);border-color:rgba(109,143,130,.35)}
+.lang-opt-flag{font-size:22px;line-height:1}
+.lang-opt-name{font-size:9px;font-weight:600;letter-spacing:.04em;color:#3B5068}
+
+/* ═══ HERO ═══ */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:110px 24px 80px;position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:56px 56px;opacity:.45}
+.hero-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 70% at 50% 50%,transparent 20%,var(--bg) 100%)}
+.hero-content{position:relative;z-index:2;max-width:860px}
+.hero-logo{margin-bottom:28px;opacity:0;animation:fadeUp .9s ease .1s forwards}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--sur);border:1px solid var(--border);border-radius:100px;padding:6px 16px 6px 10px;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);margin-bottom:22px;box-shadow:0 2px 12px var(--shadow);opacity:0;animation:fadeUp .9s ease .2s forwards}
+.hero-badge-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s ease-in-out infinite}
+.hero-h1{font-family:var(--disp);font-size:clamp(48px,7vw,86px);font-weight:300;line-height:1.05;color:var(--ink);margin-bottom:22px;opacity:0;animation:fadeUp .9s ease .35s forwards}
+.hero-h1 em{font-style:italic;color:var(--sage)}
+.hero-p{font-size:16px;color:var(--ink2);line-height:1.8;max-width:580px;margin:0 auto 40px;opacity:0;animation:fadeUp .9s ease .5s forwards}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;opacity:0;animation:fadeUp .9s ease .65s forwards}
+.btn-primary{background:var(--ink);color:white;padding:15px 36px;border:none;border-radius:6px;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;display:inline-block;transition:background .25s,transform .15s}
+.btn-primary:hover{background:var(--sage);transform:translateY(-2px)}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--border2);padding:15px 36px;border-radius:6px;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;display:inline-block;transition:all .25s}
+.btn-ghost:hover{border-color:var(--sage);color:var(--sage);transform:translateY(-2px)}
+.hero-trust{display:flex;align-items:center;justify-content:center;gap:28px;margin-top:48px;padding-top:36px;border-top:1px solid var(--border);opacity:0;animation:fadeUp .9s ease .8s forwards;position:relative;z-index:2;flex-wrap:wrap}
+.trust-num{font-family:var(--ui);font-size:20px;font-weight:800;color:var(--ink);text-align:center}
+.trust-stars{display:flex;gap:2px;margin:3px 0;justify-content:center}
+.star-y{color:var(--gold);font-size:14px}
+.trust-label{font-size:11px;color:var(--ink3);font-family:var(--ui)}
+.trust-div{width:1px;height:32px;background:var(--border)}
+
+/* ═══ PLANNER ═══ */
+.planner-sec{background:var(--bg2)}
+.plan-tabs{display:flex;gap:4px;background:var(--bg3);border-radius:10px;padding:4px;margin-bottom:32px;width:fit-content}
+.plan-tab{padding:11px 24px;border:none;background:transparent;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);cursor:pointer;border-radius:7px;transition:all .2s}
+.plan-tab.active{background:var(--sur);color:var(--ink);box-shadow:0 1px 8px var(--shadow)}
+.planner-card{background:var(--sur);border-radius:var(--r-lg);box-shadow:0 8px 48px var(--shadow);overflow:hidden}
+.planner-head{background:var(--ink);padding:22px 32px;display:flex;align-items:center;justify-content:space-between}
+[data-theme="dark"] .planner-head{background:#0D1820}
+.planner-title{font-family:var(--ui);font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:white}
+.planner-sub{font-size:11px;color:rgba(255,255,255,.35);margin-top:2px;font-family:var(--ui)}
+.planner-body{padding:32px}
+.section-divider{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.section-divider span{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--sage);white-space:nowrap}
+.section-divider::before,.section-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.who-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.who-pill{display:flex;align-items:center;gap:7px;border:1.5px solid var(--border);border-radius:100px;padding:9px 18px;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:600;color:var(--ink2);background:var(--bg2);transition:all .2s;user-select:none}
+.who-pill:hover{border-color:var(--sage);color:var(--sage)}
+.who-pill.on{background:var(--ink);border-color:var(--ink);color:white}
+[data-theme="dark"] .who-pill.on{background:var(--sage);border-color:var(--sage)}
+.ppl-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:var(--ui);line-height:1}
+.ppl-btn:hover{background:var(--sage);color:white;border-color:var(--sage)}
+.ppl-btn:active{transform:scale(.92)}
+.form-group{display:flex;flex-direction:column;gap:7px}
+.form-group label{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(--sage)}
+input[type="time"],input[type="date"],input[type="number"],input[type="text"],select,textarea{width:100%;appearance:none;-webkit-appearance:none;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:11px 14px;font-family:var(--ui);font-size:13px;font-weight:500;color:var(--ink);outline:none;cursor:pointer;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--sage)}
+.form-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.form-grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:24px}
+.date-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.budget-row{display:flex;align-items:center;gap:10px}
+.budget-input{flex:1;text-align:center}
+.budget-unit{background:var(--sage);color:white;padding:11px 12px;border-radius:var(--r-sm);font-family:var(--ui);font-size:12px;font-weight:700;flex-shrink:0}
+.budget-sep{font-size:13px;color:var(--ink3);font-family:var(--ui);flex-shrink:0}
+.nights-badge{background:var(--sage);color:white;border-radius:var(--r-sm);padding:11px 14px;text-align:center;font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.1em}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.chip{display:flex;align-items:center;gap:6px;border:1.5px solid var(--border);border-radius:var(--r-sm);padding:9px 15px;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:500;color:var(--ink2);background:var(--bg2);transition:all .2s;user-select:none}
+.chip:hover{border-color:var(--sage)}
+.chip.on{background:var(--sage);border-color:var(--sage);color:white}
+.gen-btn{width:100%;padding:16px;background:var(--ink);color:white;border:none;border-radius:10px;cursor:pointer;font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .25s}
+.gen-btn:hover{background:var(--sage);transform:translateY(-2px)}
+
+/* RESULTS */
+.results{display:none;margin-top:32px;border-top:1px solid var(--border);padding-top:32px}
+.results.show{display:block;animation:fadeUp .5s ease forwards}
+.ai-summary{background:linear-gradient(135deg,var(--ink) 0%,#2A4055 100%);border-radius:14px;padding:28px 32px;margin-bottom:28px;position:relative;overflow:hidden}
+[data-theme="dark"] .ai-summary{background:linear-gradient(135deg,#0D1820 0%,#162028 100%)}
+.ai-summary::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(109,143,130,.2),transparent 70%)}
+.ai-sum-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;position:relative}
+.ai-sum-icon{width:32px;height:32px;background:var(--sage);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ai-sum-label{font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.ai-sum-text{font-family:var(--disp);font-size:18px;font-weight:300;font-style:italic;line-height:1.6;color:rgba(255,255,255,.92);position:relative}
+.results-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.results-title{font-family:var(--disp);font-size:26px;font-weight:400;color:var(--ink)}
+.results-title em{font-style:italic;color:var(--sage)}
+.cal-all-btn{display:flex;align-items:center;gap:8px;background:var(--sage);color:white;border:none;border-radius:var(--r-sm);padding:11px 20px;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transition:all .2s}
+.cal-all-btn:hover{background:var(--ink);transform:translateY(-1px)}
+.day-tabs{display:flex;gap:6px;margin-bottom:24px;flex-wrap:wrap}
+.day-tab{padding:8px 18px;border:1.5px solid var(--border);border-radius:100px;background:transparent;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;color:var(--ink2);transition:all .2s}
+.day-tab.active{background:var(--sage);border-color:var(--sage);color:white}
+.timeline{display:flex;flex-direction:column}
+
+.price-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:var(--sur);border:1px solid var(--border);border-radius:16px;padding:20px 22px;margin:18px 0 22px}
+@media (max-width:640px){ .price-breakdown{grid-template-columns:1fr} }
+.pb-col{display:flex;flex-direction:column;gap:6px}
+.pb-label{font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.pb-range{font-family:var(--ui);font-size:20px;font-weight:700;color:var(--ink);line-height:1.1}
+.pb-range .pb-sep{color:var(--ink3);font-weight:400;margin:0 6px}
+.pb-avg{font-size:12px;color:var(--ink3);font-family:var(--ui);font-weight:600}
+.pb-sub{font-size:11px;color:var(--ink3);font-family:var(--ui);margin-top:2px}
+.pb-col.group{border-left:1px solid var(--border);padding-left:16px}
+@media (max-width:640px){ .pb-col.group{border-left:none;border-top:1px solid var(--border);padding-left:0;padding-top:12px} }
+.pb-est-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:100px;background:rgba(212,168,67,.12);color:#8A6B1E;margin-left:8px;vertical-align:middle}
+.pb-student-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:100px;background:rgba(74,158,111,.14);color:#1E7E1E;margin-left:8px;vertical-align:middle}
+.tl-item{display:flex;opacity:0;transform:translateY(10px);transition:all .4s}
+.tl-item.show{opacity:1;transform:translateY(0)}
+.tl-time-col{width:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;padding-right:18px;padding-top:18px}
+.tl-time{font-family:var(--ui);font-size:12px;font-weight:700;color:var(--sage);letter-spacing:.06em}
+.tl-dur{font-size:10px;color:var(--ink3);margin-top:1px;font-family:var(--ui)}
+.tl-dot-col{display:flex;flex-direction:column;align-items:center;padding-top:22px;width:22px;flex-shrink:0}
+.tl-dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--sage);background:var(--bg);flex-shrink:0;z-index:1}
+.tl-dot.fill{background:var(--sage)}
+.tl-conn{width:1.5px;flex:1;background:var(--border);min-height:16px}
+.depart-notice{margin:0 0 6px 16px;display:flex;align-items:center;gap:6px;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--sage)}
+.tl-card{flex:1;margin:8px 0 8px 14px;background:var(--bg2);border-radius:12px;padding:16px 18px;display:flex;align-items:flex-start;gap:14px;border:1px solid transparent;transition:all .2s;cursor:pointer}
+.tl-card:hover{border-color:var(--sage-p);transform:translateX(4px)}
+.tl-emoji{width:40px;height:40px;border-radius:10px;background:var(--sur);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;box-shadow:0 1px 6px var(--shadow)}
+.tl-info{flex:1;min-width:0}
+.tl-name{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.tl-desc{font-size:12px;color:var(--ink2);line-height:1.5}
+.tl-tag{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sage);background:rgba(109,143,130,.12);padding:3px 8px;border-radius:100px;white-space:nowrap;flex-shrink:0}
+.tl-chain-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7D6F4A;background:rgba(214,186,122,.18);padding:2px 7px;border-radius:100px;margin-left:6px;vertical-align:middle;cursor:help}
+.browse-chain-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.06em;color:#7D6F4A;background:rgba(214,186,122,.18);padding:2px 7px;border-radius:100px;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.tl-price{font-family:var(--ui);font-size:12px;font-weight:700;color:var(--sage);white-space:nowrap;flex-shrink:0;background:rgba(109,143,130,.1);border-radius:6px;padding:4px 9px}
+.tl-price.free{color:var(--green);background:rgba(74,158,111,.1)}
+.tl-price-pp{font-weight:500;font-size:10px;opacity:.7;margin-left:4px}
+.add1-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);cursor:pointer;flex-shrink:0;transition:all .2s}
+.add1-btn:hover{background:var(--ink);color:white;border-color:var(--ink)}
+.added-badge{display:none;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:white;background:var(--sage);padding:3px 9px;border-radius:100px;flex-shrink:0}
+.added-badge.show{display:block}
+.hotel-card{background:var(--sur);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:10px 0 10px 14px;display:flex;align-items:center;gap:16px;transition:border-color .2s;cursor:pointer}
+.hotel-card:hover{border-color:var(--sage)}
+.hotel-emoji{font-size:24px;flex-shrink:0}
+.hotel-info{flex:1}
+.hotel-name{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.hotel-detail{font-size:12px;color:var(--ink2)}
+.hotel-price{font-family:var(--ui);font-size:14px;font-weight:800;color:var(--sage);text-align:right;flex-shrink:0}
+.hotel-price span{display:block;font-size:9px;font-weight:500;color:var(--ink3);letter-spacing:.08em}
+.cost-total-bar{margin:16px 0 4px 90px;background:var(--sur);border:1.5px solid var(--border);border-radius:12px;overflow:hidden}
+.cost-total-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:12px;flex-wrap:wrap}
+.cost-total-left{display:flex;align-items:center;gap:8px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.cost-total-amount{font-family:var(--ui);font-size:18px;font-weight:800;color:var(--sage)}
+
+/* ═══ ACTIVITIES SECTION ═══ */
+.act-sec{background:var(--bg)}
+.filters-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.filter-btn{padding:8px 18px;border:1.5px solid var(--border);border-radius:100px;background:transparent;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);cursor:pointer;transition:all .2s}
+.filter-btn:hover,.filter-btn.active{background:var(--sage);border-color:var(--sage);color:white}
+.act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.act-card{background:var(--sur);border-radius:var(--r);overflow:hidden;border:1px solid var(--border);transition:all .25s;cursor:pointer}
+.act-card:hover{transform:translateY(-4px);box-shadow:0 16px 48px var(--shadow2)}
+.act-img{height:120px;display:flex;align-items:center;justify-content:center;font-size:44px}
+.act-body{padding:16px}
+.act-name{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.act-desc{font-size:12px;color:var(--ink2);line-height:1.5;margin-bottom:10px}
+.act-foot{display:flex;align-items:center;justify-content:space-between}
+.act-price{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--sage)}
+.act-rating-row{display:flex;align-items:center;gap:3px}
+.act-star{color:var(--gold);font-size:11px}
+.act-rcount{font-size:10px;color:var(--ink3);font-family:var(--ui)}
+.act-add-btn{width:100%;margin-top:12px;padding:9px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.act-add-btn:hover{background:var(--ink);color:white;border-color:var(--ink)}
+.act-add-btn.added{background:var(--sage);color:white;border-color:var(--sage)}
+
+/* ═══ RESTAURANTS ═══ */
+.resto-sec{background:var(--bg2)}
+.resto-filters{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;background:var(--sur);border-radius:var(--r);padding:20px;border:1px solid var(--border);margin-bottom:24px}
+.multiday-tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 18px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.multiday-tab{padding:9px 16px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--bg);color:var(--ink2);border:1px solid var(--border);border-radius:100px;cursor:pointer;transition:all .18s;white-space:nowrap}
+.multiday-tab:hover{border-color:var(--sage);color:var(--sage)}
+.multiday-tab.active{background:var(--sage);color:white;border-color:var(--sage)}
+.pill-toggle{display:inline-flex;align-items:center;gap:0;cursor:pointer;height:38px}
+.pill-toggle input{display:none}
+.pill-toggle-ui{display:inline-flex;align-items:center;padding:0 14px;height:38px;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--ink2);transition:all .18s;white-space:nowrap}
+.pill-toggle:hover .pill-toggle-ui{border-color:var(--sage);color:var(--sage)}
+.pill-toggle input:checked + .pill-toggle-ui{background:#4A9E6F;color:white;border-color:#4A9E6F}
+.budget-pair{display:flex;align-items:center;gap:6px}
+.budget-pair input{text-align:center}
+.sort-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.sort-label{font-family:var(--ui);font-size:11px;color:var(--ink2)}
+.sort-btns{display:flex;gap:6px;flex-wrap:wrap}
+.sort-btn{padding:6px 14px;border:1px solid var(--border);border-radius:100px;background:transparent;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--ink2);cursor:pointer;transition:all .2s}
+.sort-btn.active,.sort-btn:hover{background:var(--sage);border-color:var(--sage);color:white}
+.load-more-btn{display:block;margin:28px auto;padding:14px 32px;font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sage);background:var(--bg);border:2px solid var(--sage);border-radius:100px;cursor:pointer;transition:all .18s}
+.load-more-btn:hover{background:var(--sage);color:white}
+.load-more-btn:disabled{opacity:.6;cursor:not-allowed;background:var(--bg2)}
+.resto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.resto-card{background:var(--sur);border-radius:var(--r);overflow:hidden;border:1px solid var(--border);transition:all .25s;cursor:pointer}
+.resto-card:hover{transform:translateY(-3px);box-shadow:0 12px 36px var(--shadow2)}
+.resto-img{height:130px;display:flex;align-items:center;justify-content:center;font-size:52px}
+.resto-body{padding:16px}
+.resto-name{font-family:var(--ui);font-size:14px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.resto-cuisine{font-size:11px;color:var(--ink3);margin-bottom:8px;font-family:var(--ui)}
+.r-stars-row{display:flex;align-items:center;gap:2px;margin-bottom:6px}
+.r-star-f{color:var(--gold);font-size:13px}
+.r-star-e{color:var(--border2);font-size:13px}
+.r-score{font-family:var(--ui);font-size:11px;font-weight:700;color:var(--ink2);margin-left:4px}
+.r-count{font-family:var(--ui);font-size:10px;color:var(--ink3)}
+.resto-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.resto-dist{font-size:11px;color:var(--ink3);font-family:var(--ui)}
+.resto-price{background:rgba(109,143,130,.1);font-family:var(--ui);font-size:11px;font-weight:700;color:var(--sage);padding:3px 10px;border-radius:100px}
+.resto-review-snip{margin-top:10px;padding:10px 12px;background:var(--bg2);border-radius:var(--r-sm);border-left:3px solid var(--sage)}
+.resto-review-snip-text{font-size:11px;color:var(--ink2);font-style:italic;line-height:1.5}
+.resto-review-snip-by{font-family:var(--ui);font-size:9px;font-weight:700;color:var(--ink3);margin-top:4px}
+.resto-add-btn{width:100%;margin-top:12px;padding:10px;background:var(--ink);color:white;border:none;border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.resto-add-btn:hover{background:var(--sage)}
+.resto-add-btn.added{background:var(--sage)}
+
+/* ═══ REVIEWS ═══ */
+.reviews-sec{background:var(--bg)}
+.reviews-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:36px;flex-wrap:wrap;gap:20px}
+.write-btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:white;padding:12px 22px;border:none;border-radius:var(--r-sm);cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;transition:all .2s;white-space:nowrap}
+.write-btn:hover{background:var(--sage);transform:translateY(-1px)}
+.rating-summary{display:grid;grid-template-columns:auto 1fr auto;gap:40px;align-items:center;background:var(--sur);border-radius:var(--r-lg);padding:36px 40px;border:1px solid var(--border);box-shadow:0 4px 24px var(--shadow);margin-bottom:36px}
+.rating-big{text-align:center}
+.rating-num-big{font-family:var(--disp);font-size:72px;font-weight:600;line-height:1;color:var(--ink)}
+.rating-stars-big{display:flex;gap:4px;justify-content:center;margin:8px 0 4px}
+.star-big{font-size:16px;color:var(--gold)}
+.star-big.e{filter:grayscale(1);opacity:.35}
+.rating-count-big{font-size:12px;color:var(--ink3);font-family:var(--ui)}
+.rating-bars{display:flex;flex-direction:column;gap:8px}
+.rbar-row{display:flex;align-items:center;gap:10px}
+.rbar-label{font-family:var(--ui);font-size:11px;font-weight:700;color:var(--ink2);width:10px;text-align:right}
+.rbar-track{flex:1;height:7px;background:var(--bg3);border-radius:100px;overflow:hidden}
+.rbar-fill{height:100%;border-radius:100px;background:var(--gold);transition:width .8s ease}
+.rbar-pct{font-family:var(--ui);font-size:10px;font-weight:700;color:var(--ink3);width:30px;text-align:right}
+.rating-actions{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.ext-link{display:flex;align-items:center;gap:6px;font-family:var(--ui);font-size:10px;color:var(--ink3);transition:color .2s}
+.ext-link:hover{color:var(--ink)}
+.reviews-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.review-card{background:var(--sur);border-radius:var(--r);padding:24px;border:1px solid var(--border);transition:all .25s;position:relative}
+.review-card:hover{transform:translateY(-3px);box-shadow:0 12px 36px var(--shadow2)}
+.review-card.featured{border:2px solid var(--sage);background:rgba(109,143,130,.04)}
+.rc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.rc-user{display:flex;align-items:center;gap:10px}
+.rc-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--ui);font-size:13px;font-weight:800;flex-shrink:0;color:white}
+.rc-name{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);margin-bottom:1px}
+.rc-meta{font-size:11px;color:var(--ink3)}
+.rc-stars{display:flex;gap:2px}
+.rc-star-f{color:var(--gold);font-size:12px}
+.rc-star-e{color:var(--border2);font-size:12px}
+.source-afya{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;background:var(--sage);color:white;padding:2px 7px;border-radius:4px;text-transform:uppercase}
+.source-g{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;background:#4285F4;color:white;padding:2px 7px;border-radius:4px;text-transform:uppercase}
+.rc-title{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);margin:10px 0 8px}
+.rc-body{font-size:13px;color:var(--ink2);line-height:1.7}
+.rc-footer{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.rc-date{font-size:11px;color:var(--ink3);font-family:var(--ui)}
+.rc-helpful{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink3);cursor:pointer;background:none;border:none;font-family:var(--ui);transition:color .2s}
+.rc-helpful:hover{color:var(--sage)}
+.rc-trip{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sage);background:rgba(109,143,130,.1);padding:3px 9px;border-radius:100px}
+
+/* ═══ FEATURES ═══ */
+.feat-sec{background:var(--ink)}
+[data-theme="dark"] .feat-sec{background:#0D1820}
+.feat-sec .eyebrow{color:var(--sage-l)}
+.feat-sec .eyebrow::before{background:var(--sage-l)}
+.feat-sec .sh2{color:white}
+.feat-sec .sh2 em{color:var(--sage-l)}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:52px}
+.feat-card{background:rgba(255,255,255,.04);padding:36px 28px;transition:background .3s}
+.feat-card:hover{background:rgba(255,255,255,.07)}
+.feat-ic{width:44px;height:44px;border:1px solid rgba(109,143,130,.35);border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.feat-card h3{font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:white;margin-bottom:10px}
+.feat-card p{font-size:13.5px;color:rgba(255,255,255,.42);line-height:1.8}
+
+/* ═══ CTA + FOOTER ═══ */
+.cta-band{background:var(--sage);padding:88px 48px;text-align:center;position:relative;overflow:hidden}
+.cta-band::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:48px 48px}
+.cta-inner{position:relative;z-index:1}
+.cta-band h2{font-family:var(--disp);font-size:clamp(38px,5vw,62px);font-weight:300;color:white;margin-bottom:14px}
+.cta-band h2 em{font-style:italic}
+.cta-band p{font-size:14px;color:rgba(255,255,255,.7);margin-bottom:32px}
+.cta-band .btn-primary{background:white;color:var(--sage)}
+.cta-band .btn-primary:hover{background:var(--bg)}
+footer{background:var(--ink);padding:60px 52px 32px}
+[data-theme="dark"] footer{background:#0D1820}
+.foot-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:52px;padding-bottom:44px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:28px}
+.foot-brand p{font-size:13px;color:rgba(255,255,255,.38);line-height:1.8;margin-top:14px;max-width:260px}
+.fc h4{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.28);margin-bottom:14px}
+.fc ul{list-style:none}
+.fc li{margin-bottom:9px}
+.fc a{font-size:13px;color:rgba(255,255,255,.5);transition:color .2s}
+.fc a:hover{color:white}
+.foot-bot{display:flex;justify-content:space-between;align-items:center}
+.foot-copy{font-size:11px;color:rgba(255,255,255,.18);letter-spacing:.05em}
+.socials{display:flex;gap:10px}
+.soc{width:34px;height:34px;border:1px solid rgba(255,255,255,.1);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s}
+.soc:hover{border-color:var(--sage-l)}
+
+/* ═══ TOAST + MODAL ═══ */
+.toast{position:fixed;bottom:28px;right:28px;z-index:999;background:var(--ink);color:white;border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:10px;font-family:var(--ui);font-size:12px;font-weight:600;box-shadow:0 8px 32px var(--shadow2);transform:translateY(80px);opacity:0;transition:all .4s}
+[data-theme="dark"] .toast{background:#0D1820;border:1px solid var(--border)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-icon{width:22px;height:22px;background:var(--sage);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--sur);border-radius:var(--r-lg);padding:40px;max-width:560px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.2);transform:translateY(20px);transition:transform .3s;position:relative;max-height:90vh;overflow-y:auto}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-close{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:16px}
+.modal-close:hover{background:var(--bg2)}
+.modal-title{font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:6px}
+.modal-title em{font-style:italic;color:var(--sage)}
+.modal-sub{font-size:13px;color:var(--ink2);margin-bottom:28px}
+.modal-section-label{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--sage);margin-bottom:10px}
+.star-picker{display:flex;gap:8px;margin-bottom:4px}
+.sp-star{font-size:32px;cursor:pointer;transition:transform .15s;filter:grayscale(1);opacity:.4;color:var(--gold);user-select:none}
+.sp-star.lit{filter:none;opacity:1;transform:scale(1.1)}
+.sp-star:hover{transform:scale(1.2)}
+.star-label{font-family:var(--ui);font-size:11px;font-weight:700;color:var(--ink2);margin-bottom:24px;height:16px}
+.modal label{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--sage);display:block;margin-bottom:7px}
+.modal input,.modal textarea{width:100%;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:11px 14px;font-family:var(--body);font-size:14px;color:var(--ink);outline:none;margin-bottom:18px}
+.modal input:focus,.modal textarea:focus{border-color:var(--sage)}
+.modal textarea{resize:vertical;min-height:100px}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trip-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.trip-tag{padding:7px 14px;border:1.5px solid var(--border);border-radius:100px;background:transparent;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);cursor:pointer;transition:all .2s}
+.trip-tag.sel{background:var(--ink);border-color:var(--ink);color:white}
+.submit-review{width:100%;padding:14px;background:var(--ink);color:white;border:none;border-radius:10px;font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:all .25s}
+.submit-review:hover{background:var(--sage);transform:translateY(-1px)}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:900px){
+  nav{padding:0 20px}.nav-links{display:flex !important;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;padding:0 8px;gap:18px;mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 24px),transparent 100%);-webkit-mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 24px),transparent 100%);scrollbar-width:none}.nav-links::-webkit-scrollbar{display:none}.nav-links li{flex-shrink:0}
+  section{padding:64px 20px}
+  .form-grid-3,.form-grid-2,.date-grid,.resto-filters{grid-template-columns:1fr 1fr}
+  .act-grid,.resto-grid,.reviews-grid,.feat-grid{grid-template-columns:1fr}
+  .rating-summary{grid-template-columns:1fr;text-align:center}
+  .rating-actions{align-items:center}
+  .foot-top{grid-template-columns:1fr 1fr;gap:28px}
+}
+@media(max-width:560px){
+  .form-grid-3,.form-grid-2,.date-grid,.resto-filters{grid-template-columns:1fr}
+  .modal-grid{grid-template-columns:1fr}
+  .foot-top{grid-template-columns:1fr}
+  .cost-total-bar{margin-left:0}
+  .tl-time-col{width:58px;padding-right:12px}
+}
+.card-open-badge{display:inline-block;font-family:var(--ui,'Syne',sans-serif);font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:100px;margin-left:6px;vertical-align:middle;line-height:1}
+.card-open-badge.open{background:rgba(74,158,111,.15);color:#1E7E1E}
+.card-open-badge.closed{background:rgba(201,79,58,.15);color:#B03030}
+.card-open-badge.closingsoon{background:#FFF6DD;color:#8A6B1E;border:1px solid rgba(214,186,122,.5)}
+.card-open-badge-wrap{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;vertical-align:middle}
+.card-closed-hours{font-family:var(--ui);font-size:9.5px;color:var(--ink3);font-weight:600;letter-spacing:.02em;white-space:nowrap}
+
+/* Dark mode for new components */
+[data-theme="dark"] .browse-chain-badge{background:rgba(214,186,122,.14);color:#D6BA7A;border:1px solid rgba(214,186,122,.25)}
+[data-theme="dark"] .card-open-badge.closingsoon{background:rgba(214,186,122,.14);color:#D6BA7A;border-color:rgba(214,186,122,.35)}
+[data-theme="dark"] .card-closed-hours{color:var(--ink3)}
+[data-theme="dark"] .pill-toggle-ui{background:var(--sur);border-color:var(--border);color:var(--ink2)}
+[data-theme="dark"] .pill-toggle input:checked + .pill-toggle-ui{background:#4A9E6F;color:white;border-color:#4A9E6F}
+[data-theme="dark"] .multiday-tab{background:var(--sur);color:var(--ink2);border-color:var(--border)}
+[data-theme="dark"] .multiday-tab:hover{color:var(--sage);border-color:var(--sage)}
+[data-theme="dark"] .multiday-tab.active{background:var(--sage);color:white;border-color:var(--sage)}
+[data-theme="dark"] .load-more-btn{background:var(--sur);color:var(--sage);border-color:var(--sage)}
+[data-theme="dark"] .load-more-btn:hover{background:var(--sage);color:white}
+
+/* ═══════════════════════════════════════════════════════════
+   DYNAMIC UI — animations, micro-interactions, skeletons
+   ═══════════════════════════════════════════════════════════ */
+
+/* Enhance existing resto/act card hover (déjà :hover mais on amplifie) */
+.resto-card,.act-card{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s cubic-bezier(.2,.8,.2,1),border-color .2s}
+.resto-card:hover,.act-card:hover{transform:translateY(-6px) scale(1.012);box-shadow:0 20px 48px var(--shadow2);border-color:var(--sage)}
+.resto-img,.act-img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.resto-card:hover .resto-img,.act-card:hover .act-img{transform:scale(1.04)}
+
+/* Buttons : ripple-like scale on tap + lift */
+.gen-btn,.action-btn,.btn,.resto-add-btn,.act-add-btn,.filter-btn,.sort-btn,.load-more-btn,.multiday-tab,.plan-tab,.who-pill,.chip,.pill-toggle-ui,.btn-ghost-sm{transition:transform .15s cubic-bezier(.2,.8,.2,1),background .2s,color .2s,border-color .2s,box-shadow .2s}
+.gen-btn:active,.action-btn:active,.btn:active,.resto-add-btn:active,.act-add-btn:active,.filter-btn:active,.sort-btn:active,.load-more-btn:active,.multiday-tab:active,.plan-tab:active,.who-pill:active,.chip:active,.btn-ghost-sm:active{transform:scale(.96)}
+.gen-btn:hover,.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(109,143,130,.3)}
+
+/* Open badge : pulse doux */
+@keyframes _pulseOpen{0%,100%{box-shadow:0 0 0 0 rgba(74,158,111,.45)}50%{box-shadow:0 0 0 6px rgba(74,158,111,0)}}
+.card-open-badge.open{animation:_pulseOpen 2.6s infinite}
+
+/* Closing-soon badge : pulse jaune */
+@keyframes _pulseClose{0%,100%{box-shadow:0 0 0 0 rgba(214,186,122,.5)}50%{box-shadow:0 0 0 6px rgba(214,186,122,0)}}
+.card-open-badge.closingsoon{animation:_pulseClose 1.8s infinite}
+
+/* Skeleton loader — remplace les "Loading..." textuels */
+@keyframes _shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.sk-row{background:linear-gradient(90deg,var(--bg2) 0%,var(--border) 50%,var(--bg2) 100%);background-size:200% 100%;animation:_shimmer 1.4s infinite ease-in-out;border-radius:8px;height:14px;margin-bottom:8px}
+.sk-card{background:var(--sur);border:1px solid var(--border);border-radius:var(--r);padding:0;overflow:hidden}
+.sk-card-img{height:130px;background:linear-gradient(90deg,var(--bg2) 0%,var(--border) 50%,var(--bg2) 100%);background-size:200% 100%;animation:_shimmer 1.4s infinite ease-in-out}
+.sk-card-body{padding:16px}
+
+/* Grids reveal : stagger each card nicely */
+.resto-grid > *,.act-grid > *{opacity:0;transform:translateY(12px);animation:_cardIn .5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes _cardIn{to{opacity:1;transform:translateY(0)}}
+.resto-grid > *:nth-child(1){animation-delay:.04s}.resto-grid > *:nth-child(2){animation-delay:.08s}.resto-grid > *:nth-child(3){animation-delay:.12s}.resto-grid > *:nth-child(4){animation-delay:.16s}.resto-grid > *:nth-child(5){animation-delay:.20s}.resto-grid > *:nth-child(6){animation-delay:.24s}.resto-grid > *:nth-child(7){animation-delay:.28s}.resto-grid > *:nth-child(8){animation-delay:.32s}.resto-grid > *:nth-child(9){animation-delay:.36s}
+.act-grid > *:nth-child(1){animation-delay:.04s}.act-grid > *:nth-child(2){animation-delay:.08s}.act-grid > *:nth-child(3){animation-delay:.12s}.act-grid > *:nth-child(4){animation-delay:.16s}.act-grid > *:nth-child(5){animation-delay:.20s}.act-grid > *:nth-child(6){animation-delay:.24s}
+
+/* Dark mode toggle transition : smooth */
+html, body, nav, .planner-head, .resto-card, .act-card, .ai-summary, .feat-sec, footer, .pref-section, .resto-filters, .form-input, .form-group input, select{transition:background-color .35s ease, color .35s ease, border-color .35s ease}
+
+/* Multiday tab : subtle underline on hover */
+.multiday-tab{position:relative;overflow:hidden}
+.multiday-tab::after{content:'';position:absolute;left:50%;right:50%;bottom:0;height:2px;background:var(--sage);transition:left .25s, right .25s}
+.multiday-tab:hover::after{left:8%;right:8%}
+.multiday-tab.active::after{display:none}
+
+/* Toast : slide-in avec léger bounce */
+.toast{transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s}
+.toast.show{animation:_toastIn .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes _toastIn{0%{transform:translateY(60px) scale(.9);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+
+/* Spin loader for inline use */
+@keyframes _spin{to{transform:rotate(360deg)}}
+.sk-spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--sage);border-radius:50%;animation:_spin .8s linear infinite;vertical-align:middle}
+
+/* Count-up fade when stats appear */
+.count-up{display:inline-block;transition:color .3s}
+.count-up.flash{animation:_flashIn .6s}
+@keyframes _flashIn{0%{color:var(--sage);transform:scale(1.08)}100%{color:inherit;transform:scale(1)}}
+
+/* Dropdowns : focus glow sage */
+input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0 0 3px rgba(109,143,130,.2) !important;border-color:var(--sage) !important}
+
+/* reduced motion support */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+
+[data-theme="dark"] #planMap{filter:invert(.92) hue-rotate(180deg) brightness(.95) contrast(.95)}
+[data-theme="dark"] .leaflet-marker-icon{filter:invert(.92) hue-rotate(180deg)}
+[data-theme="dark"] .leaflet-popup-content-wrapper,[data-theme="dark"] .leaflet-popup-tip{filter:invert(.92) hue-rotate(180deg)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="city-autocomplete.js"></script>
+<script src="i18n.js" defer></script>
+<script src="hours-picker.js" defer></script>
+<script src="ai-planner.js" defer></script>
+<script src="add-to-modal.js" defer></script>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-icon"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+  <span id="toastMsg">Done!</span>
+</div>
+
+<!-- MODAL AUTHENTIFICATION -->
+<div class="modal-overlay" id="authModal" onclick="if(event.target===this)closeAuthModal()">
+  <div class="modal" style="max-width:440px">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+
+    <!-- Tabs Sign In / Sign Up -->
+    <div style="display:flex;gap:4px;background:var(--bg3);border-radius:10px;padding:4px;margin-bottom:24px">
+      <button id="tabSignIn" class="plan-tab active" onclick="switchAuthTab('signin')" style="flex:1">Sign In</button>
+      <button id="tabSignUp" class="plan-tab" onclick="switchAuthTab('signup')" style="flex:1">Sign Up</button>
+    </div>
+
+    <h2 class="modal-title" id="authTitle">Welcome back</h2>
+    <p class="modal-sub" id="authSub">Sign in to write reviews and save your trips.</p>
+
+    <!-- Champ prénom (Sign Up uniquement) -->
+    <div id="firstNameWrap" style="display:none">
+      <label>First Name</label>
+      <input type="text" id="authFirstName" placeholder="Steven">
+    </div>
+
+    <label>Email</label>
+    <input type="email" id="authEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')handleAuth()">
+
+    <label>Password</label>
+    <input type="password" id="authPassword" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter')handleAuth()">
+
+    <div id="authError" style="display:none;color:var(--red);font-size:12px;margin-bottom:12px;padding:10px;background:rgba(201,79,58,.1);border-radius:8px"></div>
+
+    <button class="submit-review" id="authSubmitBtn" onclick="handleAuth()">Sign In</button>
+<!-- Lien Forgot Password (visible uniquement en mode Sign In) -->
+    <p id="forgotPasswordWrap" style="text-align:center;margin-top:14px;font-size:12px;font-family:var(--ui)">
+      <a href="#" onclick="openForgotPassword();return false" style="color:var(--sage);text-decoration:underline;cursor:pointer">Forgot password?</a>
+    </p>
+    <!-- VUE FORGOT PASSWORD (cachée par défaut) -->
+    <div id="forgotPasswordView" style="display:none">
+      <h2 class="modal-title">Forgot your <em>password</em>?</h2>
+      <p class="modal-sub">Enter your email and we'll send you a reset link.</p>
+
+      <label>Email</label>
+      <input type="email" id="forgotEmail" placeholder="you@example.com">
+
+      <div id="forgotError" style="display:none;color:var(--red);font-size:12px;margin-bottom:12px;padding:10px;background:rgba(201,79,58,.1);border-radius:8px"></div>
+      <div id="forgotSuccess" style="display:none;color:var(--green);font-size:12px;margin-bottom:12px;padding:10px;background:rgba(74,158,111,.1);border-radius:8px"></div>
+
+      <button class="submit-review" onclick="sendForgotPassword()" id="forgotSubmitBtn">Send reset email</button>
+
+      <p style="text-align:center;margin-top:14px;font-size:12px;font-family:var(--ui)">
+        <a href="#" onclick="closeForgotPassword();return false" style="color:var(--sage);text-decoration:underline;cursor:pointer">← Back to sign in</a>
+      </p>
+    </div>
+    <p style="text-align:center;margin-top:16px;font-size:12px;color:var(--ink3);font-family:var(--ui)">
+      <span id="authSwitchText">Don't have an account?</span>
+      <a href="#" onclick="switchAuthTab(authMode==='signin'?'signup':'signin');return false" style="color:var(--sage);text-decoration:underline;cursor:pointer" id="authSwitchLink">Sign up</a>
+    </p>
+  </div>
+</div>
+<!-- MODAL AVIS -->
+<div class="modal-overlay" id="reviewModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 class="modal-title">Share your <em>experience</em></h2>
+    <p class="modal-sub">Your honest review helps others discover the best activities.</p>
+    <p class="modal-section-label">Your Rating</p>
+    <div class="star-picker" id="starPicker">
+      <span class="sp-star" data-v="1" onclick="setStar(1)">★</span>
+      <span class="sp-star" data-v="2" onclick="setStar(2)">★</span>
+      <span class="sp-star" data-v="3" onclick="setStar(3)">★</span>
+      <span class="sp-star" data-v="4" onclick="setStar(4)">★</span>
+      <span class="sp-star" data-v="5" onclick="setStar(5)">★</span>
+    </div>
+    <p class="star-label" id="starLabel">Select a rating</p>
+    <label>Review Title</label><input type="text" id="revTitle" placeholder="One unforgettable day in Lisbon…">
+    <label>Your Review</label><textarea id="revBody" placeholder="Tell us about your experience…"></textarea>
+    <label>Trip Type</label>
+    <div class="trip-tags">
+      <button type="button" class="trip-tag" onclick="toggleTrip(this)">👫 Friends</button>
+      <button type="button" class="trip-tag" onclick="toggleTrip(this)">❤️ Couple</button>
+      <button type="button" class="trip-tag" onclick="toggleTrip(this)">🏠 Family</button>
+      <button type="button" class="trip-tag" onclick="toggleTrip(this)">💼 Business</button>
+      <button type="button" class="trip-tag" onclick="toggleTrip(this)">🎒 Solo</button>
+    </div>
+
+    <p class="modal-section-label" style="margin-top:20px">Optional <span style="color:var(--ink3);font-weight:400;text-transform:none;letter-spacing:0">(adds a Verified badge)</span></p>
+    <div class="modal-grid">
+      <div>
+        <label>Restaurant or Activity</label>
+        <select id="revRelated" style="width:100%;border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;font-family:var(--body);font-size:14px;background:white;outline:none">
+          <option value="">— Select (optional) —</option>
+        </select>
+      </div>
+      <div>
+        <label>Date of visit</label>
+        <input type="date" id="revVisitDate" style="width:100%">
+      </div>
+    </div>
+
+    <button class="submit-review" onclick="submitReview()">Publish My Review</button>
+  </div>
+</div>
+
+<!-- LOGO REUSABLE — chargé via JS -->
+<template id="logoTemplate">
+  <svg viewBox="0 0 480 195" fill="none">
+    <line x1="10" y1="86" x2="370" y2="86" stroke="#6D8F82" stroke-width="1.6"/>
+    <line x1="310" y1="86" x2="370" y2="86" stroke="#6D8F82" stroke-width="1.6" stroke-dasharray="5.5 4.5"/>
+    <path d="M42 86 C41 74 41 62 43 48" stroke="#6D8F82" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M43 49 C34 45 22 43 10 46" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M43 49 C36 40 28 30 22 20" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M43 49 C40 37 38 25 39 14" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M43 49 C46 37 50 25 51 14" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M43 49 C50 40 60 32 68 24" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M43 49 C52 47 64 46 76 50" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M43 49 C54 52 66 56 74 64" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M94 86 L94 68 L108 68 L108 86" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M112 86 L112 50 L118 50 L118 40 L126 40 L126 50 L132 50 L132 86" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M136 86 L136 60 L150 60 L150 86" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M154 86 L154 70 L166 70 L166 86" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M170 86 L170 56 L184 56 L184 86" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M200 86 L238 42 L276 86" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M248 86 L280 34 L312 86" stroke="#6D8F82" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M270 48 L280 34 L290 48" stroke="#6D8F82" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path class="logo-pin-path" d="M378 86 C378 86 364 72 364 60 C364 50 370 44 378 44 C386 44 392 50 392 60 C392 72 378 86 378 86Z" stroke="#1D2B3A" stroke-width="2" fill="none"/>
+    <circle class="logo-pin-circle" cx="378" cy="59" r="5.5" stroke="#1D2B3A" stroke-width="1.8" fill="none"/>
+    <line class="logo-wm" x1="12" y1="160" x2="46" y2="106" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="46" y1="106" x2="80" y2="160" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="24" y1="144" x2="68" y2="144" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="102" y1="106" x2="102" y2="160" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="102" y1="106" x2="140" y2="106" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="102" y1="131" x2="136" y2="131" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="162" y1="106" x2="192" y2="136" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="222" y1="106" x2="192" y2="136" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="192" y1="136" x2="192" y2="160" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="214" y1="160" x2="248" y2="106" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="248" y1="106" x2="282" y2="160" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+    <line class="logo-wm" x1="226" y1="144" x2="270" y2="144" stroke="#1D2B3A" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>
+</template>
+
+<!-- ═══ NAV ═══ -->
+<nav id="nav">
+ <a href="#top" style="line-height:0">
+    <img src="LogositeAFYA.png" alt="AFYA" class="logo-light" style="height:50px;width:auto">
+    <img src="LogositeAFYAdark.png" alt="AFYA" class="logo-dark" style="height:50px;width:auto;display:none">
+  </a>
+  <ul class="nav-links">
+    <li><a href="planifier.html">Plan</a></li>
+    <li><a href="activites.html">Activities</a></li>
+    <li><a href="restaurants.html">Restaurants</a></li>
+    <li><a href="#reviews">Reviews</a></li>
+    <li><a href="#features">Features</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="lang-picker" id="langPicker">
+      <button class="lang-current" onclick="toggleLangMenu()">
+        <span class="lang-flag" id="langFlag">🇬🇧</span>
+        <span class="lang-code" id="langCode">EN</span>
+        <svg class="lang-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="lang-menu" id="langMenu">
+        <div class="lang-menu-title">🌍 Select language</div>
+        <div class="lang-grid" id="langGrid"></div>
+      </div>
+    </div>
+    <button class="dm-btn" onclick="toggleDark()" aria-label="Dark mode"></button>
+    <div class="notif-bell-wrap" id="notifBellWrap">
+      <button class="notif-bell-btn" id="notifBellBtn" onclick="toggleNotifDropdown()" aria-label="Notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span class="notif-bell-badge" id="notifBadge">0</span>
+      </button>
+      <div class="notif-dropdown" id="notifDropdown">
+        <div class="notif-header">
+          <div class="notif-header-title">🔔 Notifications</div>
+          <button class="notif-mark-all" onclick="markAllNotificationsRead()">Mark all read</button>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-loading">Loading...</div>
+        </div>
+      </div>
+    </div>
+    <button class="nav-cta" id="authBtn" onclick="handleAuthBtnClick()">Sign In</button>
+<div class="user-menu" id="userMenu">
+  <div class="user-menu-header">
+    <div class="user-menu-name" id="userMenuName">Steven</div>
+    <div class="user-menu-email" id="userMenuEmail">steven@example.com</div>
+  </div>
+  <a href="mon-espace.html" class="user-menu-item">
+    <span class="user-menu-icon">🏠</span>
+    <span>My Space</span>
+  </a>
+  <a href="parametres.html" class="user-menu-item">
+    <span class="user-menu-icon">⚙️</span>
+    <span>Settings</span>
+  </a>
+  <a href="admin.html" class="user-menu-item" id="adminMenuItem" style="display:none">
+  <span class="user-menu-icon">⚙️</span>
+  <span>Admin Panel</span>
+</a>
+<div class="user-menu-divider" id="adminMenuDivider" style="display:none"></div>
+  <a href="contact.html" class="user-menu-item">
+    <span class="user-menu-icon">📞</span>
+    <span>Contact</span>
+  </a>
+  <div class="user-menu-divider"></div>
+  <a href="#" onclick="signOut();return false" class="user-menu-item user-menu-signout">
+    <span class="user-menu-icon">🚪</span>
+    <span>Sign Out</span>
+  </a>
+</div>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+
+<!-- ═══ PLANNER ═══ -->
+<section class="planner-sec" id="planner">
+  <div class="inner">
+    <div class="reveal">
+      <div class="eyebrow" data-i18n="planner_eye">AI Day Planner</div>
+      <h2 class="sh2"><span data-i18n="planner_h2">Build your perfect</span> <em data-i18n="planner_h2_em">schedule</em></h2>
+      <p class="slead" data-i18n="planner_lead">One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.</p>
+    </div>
+    <div class="plan-tabs reveal">
+      <button class="plan-tab active" onclick="switchTab('day',this)" data-i18n="tab_day">📅 Single Day</button>
+      <button class="plan-tab" onclick="switchTab('multi',this)" data-i18n="tab_multi">🗺️ Multi-Day Trip</button>
+    </div>
+    <div class="planner-card reveal">
+      <div class="planner-head">
+        <div><div class="planner-title" id="plannerTitle">Day Planner</div><div class="planner-sub">Powered by AFYA AI</div></div>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <div class="planner-body">
+
+        <div class="section-divider"><span data-i18n="label_who">Who are you going with?</span></div>
+        <div class="who-pills" id="whoPills">
+          <div class="who-pill on" data-who="friends" onclick="toggleWho(this)">👫 <span data-i18n="who_friends">Friends</span></div>
+          <div class="who-pill" data-who="partner" onclick="toggleWho(this)">❤️ <span data-i18n="who_partner">Partner</span></div>
+          <div class="who-pill" data-who="family" onclick="toggleWho(this)">🏠 <span data-i18n="who_family">Family</span></div>
+          <div class="who-pill" data-who="business" onclick="toggleWho(this)">💼 <span data-i18n="who_business">Business</span></div>
+          <div class="who-pill" data-who="solo" onclick="toggleWho(this)">🎒 <span data-i18n="who_solo">Solo</span></div>
+        </div>
+        <div class="form-group" style="margin-top:14px;display:flex;align-items:center;gap:12px">
+          <label data-i18n="flabel_people" style="margin:0;white-space:nowrap">Number of people</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button type="button" class="ppl-btn" onclick="changePpl(-1)">−</button>
+            <input type="number" id="groupSize" value="2" min="1" max="30" readonly style="width:44px;text-align:center;font-weight:700;font-family:var(--ui);font-size:15px;border:1px solid var(--border);border-radius:8px;padding:6px 0;background:var(--sur);color:var(--ink)">
+            <button type="button" class="ppl-btn" onclick="changePpl(1)">+</button>
+          </div>
+        </div>
+
+        <div class="section-divider"><span data-i18n="label_date">Date & Time</span></div>
+        <div class="date-grid">
+          <div class="form-group"><label data-i18n="flabel_startdate">Start Date</label><input type="date" id="startDate"></div>
+          <div class="form-group" id="endDateWrap" style="display:none"><label data-i18n="flabel_enddate">End Date</label><input type="date" id="endDate"></div>
+          <div class="form-group" id="nightsBadgeWrap" style="display:none"><label data-i18n="flabel_nights">Duration</label><div class="nights-badge" id="nightsBadge">— nights</div></div>
+          <div class="form-group"><label data-i18n="flabel_leave">Leave Home At</label><input type="time" id="leaveTime" value="09:00"></div>
+          <div class="form-group"><label data-i18n="flabel_return">Return By</label><input type="time" id="returnTime" value="22:00"></div>
+        </div>
+
+        <div class="section-divider"><span data-i18n="label_prefs">Preferences</span></div>
+        <div class="form-grid-3">
+          <div class="form-group"><label data-i18n="flabel_city">City</label>
+            <input type="text" id="citySel" placeholder="Search a city…" autocomplete="off" style="width:100%" value="Paris">
+          </div>
+          <div class="form-group"><label data-i18n="flabel_radius">Radius</label>
+            <select id="radiusSel"><option value="1">1 km — Walking only</option><option value="5">5 km — Neighbourhood</option><option value="15" selected>15 km — City wide</option><option value="30">30 km — Greater area</option><option value="50">50 km — Day trip</option></select>
+          </div>
+          <div class="form-group"><label data-i18n="flabel_pace">Pace</label>
+            <select id="paceSel"><option value="relaxed">Relaxed — 3–4 acts</option><option value="balanced" selected>Balanced — 5–6 acts</option><option value="packed">Packed — 7+ acts</option></select>
+          </div>
+        </div>
+
+        <!-- Adresse de départ : le filtre distance en avait besoin pour fonctionner -->
+        <div class="form-group" style="margin-bottom:20px">
+          <label for="startAddress" data-i18n="flabel_start_address">📍 Point de départ (optionnel)</label>
+          <!-- Dropdown des points de départ enregistrés (caché si 0) -->
+          <select id="startLocPicker" style="width:100%;margin-bottom:8px;display:none" onchange="_onStartLocPick()"></select>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input type="text" id="startAddress" style="flex:1" autocomplete="off"
+                   placeholder="e.g. 12 rue de Rivoli, 75001 Paris — leave empty to use city centre">
+            <button type="button" id="useMyLocationBtn" class="action-btn" style="padding:0 14px;white-space:nowrap" title="Use my current GPS location" data-i18n-title="start_address_gps_title">📡</button>
+            <button type="button" id="saveHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save this address" data-i18n-title="start_address_save_title">💾</button>
+          </div>
+          <div id="startAddressFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
+        </div>
+
+        <!-- 🏨 Hôtel : point de départ des jours 2+ (visible uniquement en multi-day) -->
+        <div class="form-group" id="hotelWrap" style="display:none;margin-bottom:20px;padding:16px;background:var(--hazel-5,rgba(214,186,122,.08));border:1px solid var(--border);border-radius:14px">
+          <label for="hotelAddress" style="display:block;margin-bottom:8px">
+            🏨 <span data-i18n="flabel_hotel_address">Where are you staying?</span>
+            <span style="font-size:11px;color:var(--ink3);font-weight:400;margin-left:6px" data-i18n="flabel_hotel_hint">(Day 2+ will start from here)</span>
+          </label>
+          <!-- Picker des hôtels sauvegardés -->
+          <select id="hotelPicker" style="width:100%;margin-bottom:8px;display:none" onchange="_onHotelPick()"></select>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input type="text" id="hotelAddress" style="flex:1" autocomplete="off"
+                   placeholder="e.g. Hôtel Lutetia, 45 bd Raspail, 75006 Paris" data-i18n-placeholder="hotel_address_placeholder">
+            <button type="button" id="sameAsStartBtn" class="action-btn" style="padding:0 12px;white-space:nowrap;font-size:11px" title="Same as start address" data-i18n-title="hotel_same_as_start_title">= Start</button>
+            <button type="button" id="saveHotelBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save this hotel" data-i18n-title="hotel_save_title">💾</button>
+          </div>
+          <div id="hotelFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
+        </div>
+
+        <div class="section-divider"><span data-i18n="label_budget">Budget</span></div>
+        <div class="form-grid-2">
+          <div class="form-group"><label data-i18n="flabel_min">Minimum</label>
+            <div class="budget-row"><span class="budget-unit">$</span><input type="number" id="budgetMin" value="0" min="0" class="budget-input"></div>
+          </div>
+          <div class="form-group"><label data-i18n="flabel_max">Maximum</label>
+            <div class="budget-row"><span class="budget-unit">$</span><input type="number" id="budgetMax" value="200" min="0" class="budget-input"></div>
+          </div>
+        </div>
+
+        <div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(157,79,204,.06);border:1px solid rgba(157,79,204,.18);border-radius:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="flex:1">
+      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px">
+        🌙 Include nightlife activities?
+      </div>
+      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)">
+        AFYA AI will recommend evening/night activities if available (bars, shows, jazz clubs, etc.)
+      </div>
+    </div>
+    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
+      <input type="checkbox" id="wantsNightlife" style="opacity:0;width:0;height:0">
+      <span class="toggle-slider" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
+    </label>
+  </div>
+</div>
+
+<style>
+  #wantsNightlife:checked + .toggle-slider { background:#9D4FCC !important; }
+  #wantsNightlife + .toggle-slider:before {
+    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
+    background:#FFF;border-radius:50%;transition:.2s;
+  }
+  #wantsNightlife:checked + .toggle-slider:before { transform:translateX(22px); }
+</style>
+
+<div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(74,158,111,.06);border:1px solid rgba(74,158,111,.18);border-radius:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="flex:1">
+      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px" data-i18n="label_student">
+        🎓 Student / Under 26 pricing
+      </div>
+      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)" data-i18n="student_hint">
+        Apply student / under-26 discounts where available (national museums are free for under-26 EU residents)
+      </div>
+    </div>
+    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
+      <input type="checkbox" id="isStudent" style="opacity:0;width:0;height:0">
+      <span class="toggle-slider stu" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
+    </label>
+  </div>
+</div>
+
+<style>
+  #isStudent:checked + .toggle-slider.stu { background:#4A9E6F !important; }
+  #isStudent + .toggle-slider.stu:before {
+    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
+    background:#FFF;border-radius:50%;transition:.2s;
+  }
+  #isStudent:checked + .toggle-slider.stu:before { transform:translateX(22px); }
+</style>
+
+<div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(214,186,122,.08);border:1px solid rgba(214,186,122,.25);border-radius:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="flex:1">
+      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px" data-i18n="label_free_only">
+        🆓 Free activities only
+      </div>
+      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)" data-i18n="free_only_hint">
+        Only suggest activities that cost nothing (parks, monuments, viewpoints, free museums…). Restaurants are not affected — your food budget still applies.
+      </div>
+    </div>
+    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
+      <input type="checkbox" id="freeActsOnly" style="opacity:0;width:0;height:0">
+      <span class="toggle-slider freeo" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
+    </label>
+  </div>
+</div>
+
+<style>
+  #freeActsOnly:checked + .toggle-slider.freeo { background:#D6BA7A !important; }
+  #freeActsOnly + .toggle-slider.freeo:before {
+    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
+    background:#FFF;border-radius:50%;transition:.2s;
+  }
+  #freeActsOnly:checked + .toggle-slider.freeo:before { transform:translateX(22px); }
+</style>
+
+
+        <div class="section-divider"><span data-i18n="label_acts">What activities?</span></div>
+        <div class="chips" id="actChips">
+          <div class="chip on" data-tag="Food" onclick="toggleChip(this)">🍽 Food</div>
+          <div class="chip" data-tag="Outdoors" onclick="toggleChip(this)">🌿 Outdoors</div>
+          <div class="chip on" data-tag="Culture" onclick="toggleChip(this)">🏛 Culture</div>
+          <div class="chip" data-tag="Sports" onclick="toggleChip(this)">⚽ Sports</div>
+          <div class="chip on" data-tag="Sightseeing" onclick="toggleChip(this)">📸 Sightseeing</div>
+          <div class="chip" data-tag="Nightlife" onclick="toggleChip(this)">🎶 Nightlife</div>
+          <div class="chip" data-tag="Wellness" onclick="toggleChip(this)">🧘 Wellness</div>
+          <div class="chip" data-tag="Shopping" onclick="toggleChip(this)">🛍 Shopping</div>
+          <div class="chip" data-tag="Shows" onclick="toggleChip(this)">🎭 Shows</div>
+        </div>
+
+        <div id="hotelSection" style="display:none">
+          <div class="section-divider"><span data-i18n="label_hotel">Hotel Preferences</span></div>
+          <div class="form-grid-3">
+            <div class="form-group"><label>Category</label>
+              <select id="hotelCat"><option>Budget</option><option selected>Mid-range</option><option>Luxury</option><option>Boutique</option><option>Apartment</option></select>
+            </div>
+            <div class="form-group"><label>Max per night ($)</label><input type="number" id="hotelMax" value="250"></div>
+            <div class="form-group"><label>Location</label>
+              <select id="hotelLoc"><option>City centre</option><option>Near attractions</option><option>Quiet area</option></select>
+            </div>
+          </div>
+        </div>
+
+        <button class="gen-btn" onclick="generate()">
+          <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+          <span data-i18n="gen_btn">Generate My Schedule</span>
+        </button>
+
+        <div class="results" id="results">
+          <div class="ai-summary">
+            <div class="ai-sum-head">
+              <div class="ai-sum-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+              <span class="ai-sum-label" id="aiSumLabel">AFYA AI — Your Trip Summary</span>
+            </div>
+            <div class="ai-sum-text" id="aiSummary"></div>
+          </div>
+          <div id="priceBreakdown" class="price-breakdown" style="display:none"></div>
+          <div class="results-head">
+            <div class="results-title" id="resTitle">Your Day in <em>New York</em></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="cal-all-btn" onclick="sharePlan()" style="background:var(--sage)" title="Share this plan with a friend" data-i18n-title="share_plan_title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <span data-i18n="share_plan">Share</span>
+              </button>
+              <button class="cal-all-btn" onclick="addAll()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span data-i18n="add_all">Add All to Calendar</span>
+              </button>
+            </div>
+          </div>
+          <div class="day-tabs" id="dayTabs"></div>
+          <div class="timeline" id="timeline"></div>
+          <div id="planMapWrapper" style="display:none;margin-top:28px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:10px">
+              <h3 style="font-family:var(--disp);font-size:20px;font-weight:400;color:var(--ink);margin:0">
+                <em>Your route on the map</em>
+              </h3>
+              <div id="planMapLegend" style="font-family:var(--ui);font-size:11px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap"></div>
+            </div>
+            <div id="planMap" style="height:440px;border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 4px 16px var(--shadow)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ACTIVITIES ═══ -->
+
+<!-- ═══ RESTAURANTS ═══ -->
+
+<!-- ═══ REVIEWS ═══ -->
+
+<!-- ═══ FEATURES ═══ -->
+
+<!-- ═══ CTA ═══ -->
+<div class="cta-band">
+  <div class="cta-inner reveal">
+    <h2>Join 50,000+ people<br><em>planning better days</em></h2>
+    <p>Free to start. No credit card required.</p>
+    <button class="btn-primary" onclick="document.getElementById('planner').scrollIntoView({behavior:'smooth'})">Start Planning Free</button>
+  </div>
+</div>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="inner">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <img src="LogositeAFYAdark.png" alt="AFYA" style="height:100px;width:auto">
+        <p>AI-powered day planning with real community reviews.</p>
+      </div>
+      <div class="fc"><h4>Product</h4><ul><li><a href="planifier.html">Day Planner</a></li><li><a href="activites.html">Activities</a></li><li><a href="restaurants.html">Restaurants</a></li><li><a href="#features">Features</a></li></ul></div>
+      <div class="fc"><h4>Community</h4><ul><li><a href="#" onclick="openModal();return false">Write a Review</a></li><li><a href="#reviews">All Reviews</a></li><li><a href="#">Blog</a></li></ul></div>
+      <div class="fc"><h4>Company</h4><ul><li><a href="#">About</a></li><li><a href="#">Careers</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul></div>
+    </div>
+    <div class="foot-bot">
+      <div class="foot-copy">© 2026 AFYA — All for Your Activities</div>
+      <div class="socials">
+        <a href="#" class="soc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/></svg></a>
+        <a href="#" class="soc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.8"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ═════════════════════ SUPABASE CONFIG ═════════════════════
+const SUPABASE_URL = 'https://zryfceystyipimniarst.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uI4dQX6KFlLcxtxqw52ewA_ujacVkch';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.sb = sb;
+console.log('✅ Supabase connected');
+// ═════════════════════ AUTHENTICATION ═════════════════════
+
+let currentUser = null;
+let authMode = 'signin'; // 'signin' ou 'signup'
+
+// Ouvre le modal d'auth
+function openAuthModal() {
+  document.getElementById('authModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeAuthModal() {
+  document.getElementById('authModal').classList.remove('open');
+  document.body.style.overflow = '';
+  document.getElementById('authError').style.display = 'none';
+}
+
+// Bascule entre Sign In et Sign Up
+function switchAuthTab(mode) {
+  authMode = mode;
+  const isSignIn = mode === 'signin';
+  document.getElementById('tabSignIn').classList.toggle('active', isSignIn);
+  document.getElementById('tabSignUp').classList.toggle('active', !isSignIn);
+  document.getElementById('authTitle').textContent = isSignIn ? 'Welcome back' : 'Create your account';
+  document.getElementById('authSub').textContent = isSignIn ? 'Sign in to write reviews and save your trips.' : 'Join AFYA and start planning amazing days.';
+  document.getElementById('firstNameWrap').style.display = isSignIn ? 'none' : '';
+  document.getElementById('authSubmitBtn').textContent = isSignIn ? 'Sign In' : 'Create Account';
+  document.getElementById('authSwitchText').textContent = isSignIn ? "Don't have an account?" : 'Already have an account?';
+  document.getElementById('authSwitchLink').textContent = isSignIn ? 'Sign up' : 'Sign in';
+  document.getElementById('authError').style.display = 'none';
+}
+// Ouvre la vue Forgot Password
+function openForgotPassword() {
+  // Cache les vues Sign In / Sign Up
+  document.getElementById('tabSignIn').parentElement.style.display = 'none';
+  document.getElementById('authTitle').style.display = 'none';
+  document.getElementById('authSub').style.display = 'none';
+  document.getElementById('firstNameWrap').style.display = 'none';
+  document.querySelectorAll('#authModal label').forEach(l => {
+    if (!l.closest('#forgotPasswordView')) l.style.display = 'none';
+  });
+  document.getElementById('authEmail').style.display = 'none';
+  document.getElementById('authPassword').style.display = 'none';
+  document.getElementById('authError').style.display = 'none';
+  document.getElementById('authSubmitBtn').style.display = 'none';
+  document.getElementById('forgotPasswordWrap').style.display = 'none';
+  document.getElementById('authSwitchText').parentElement.style.display = 'none';
+
+  // Affiche le formulaire forgot
+  document.getElementById('forgotPasswordView').style.display = 'block';
+  document.getElementById('forgotEmail').value = document.getElementById('authEmail').value || '';
+}
+
+// Ferme la vue Forgot Password et revient sur Sign In
+function closeForgotPassword() {
+  // Réaffiche les vues Sign In
+  document.getElementById('tabSignIn').parentElement.style.display = '';
+  document.getElementById('authTitle').style.display = '';
+  document.getElementById('authSub').style.display = '';
+  document.querySelectorAll('#authModal label').forEach(l => { l.style.display = ''; });
+  document.getElementById('authEmail').style.display = '';
+  document.getElementById('authPassword').style.display = '';
+  document.getElementById('authSubmitBtn').style.display = '';
+  document.getElementById('forgotPasswordWrap').style.display = '';
+  document.getElementById('authSwitchText').parentElement.style.display = '';
+
+  // Cache le forgot
+  document.getElementById('forgotPasswordView').style.display = 'none';
+  document.getElementById('forgotError').style.display = 'none';
+  document.getElementById('forgotSuccess').style.display = 'none';
+
+  // Re-affiche éventuellement le firstName si on était en signup
+  if (authMode === 'signup') {
+    document.getElementById('firstNameWrap').style.display = '';
+  }
+}
+
+// Envoie l'email de reset
+async function sendForgotPassword() {
+  const email = document.getElementById('forgotEmail').value.trim();
+  const errorEl = document.getElementById('forgotError');
+  const successEl = document.getElementById('forgotSuccess');
+  const btn = document.getElementById('forgotSubmitBtn');
+
+  errorEl.style.display = 'none';
+  successEl.style.display = 'none';
+
+  if (!email) {
+    errorEl.textContent = 'Please enter your email';
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+
+  // URL de redirection après clic dans l'email
+  const redirectTo = window.location.origin + '/reset-password.html';
+
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+
+  btn.disabled = false;
+  btn.textContent = 'Send reset email';
+
+  if (error) {
+    errorEl.textContent = error.message;
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  successEl.innerHTML = `✅ Email sent to <strong>${email}</strong>. Check your inbox and spam folder.`;
+  successEl.style.display = 'block';
+}
+
+// Soumission du formulaire
+async function handleAuth() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const firstName = document.getElementById('authFirstName').value.trim();
+  const errorEl = document.getElementById('authError');
+  errorEl.style.display = 'none';
+
+  if (!email || !password) {
+    showAuthError('Please fill all fields');
+    return;
+  }
+  if (authMode === 'signup' && password.length < 6) {
+    showAuthError('Password must be at least 6 characters');
+    return;
+  }
+
+  if (authMode === 'signup') {
+    // Inscription
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { first_name: firstName }
+      }
+    });
+    if (error) {
+      showAuthError(error.message);
+      return;
+    }
+    // Met à jour le prénom dans la table profiles
+    if (data.user && firstName) {
+      await sb.from('profiles').update({ first_name: firstName }).eq('id', data.user.id);
+    }
+    toast(`🎉 Welcome ${firstName || 'aboard'}! Check your email to confirm.`);
+    closeAuthModal();
+  } else {
+    // Connexion
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      showAuthError(error.message);
+      return;
+    }
+    toast(`👋 Welcome back!`);
+    closeAuthModal();
+    await refreshUserState();
+  }
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+// Déconnexion
+async function signOut() {
+  await sb.auth.signOut();
+  currentUser = null;
+  refreshUserState();
+  toast('👋 See you soon!');
+}
+
+// Met à jour l'UI selon l'état de connexion
+async function refreshUserState() {
+  const { data: { user } } = await sb.auth.getUser();
+  const authBtn = document.getElementById('authBtn');
+  const userMenu = document.getElementById('userMenu');
+  const notifBellWrap = document.getElementById('notifBellWrap');
+
+  if (user) {
+    // Récupère le profil avec le prénom
+    const { data: profile } = await sb.from('profiles').select('first_name, role, avatar_url').eq('id', user.id).single();
+    currentUser = { ...user, profile };
+    currentUserData = user;
+    currentUserProfile = profile;
+    const displayName = profile?.first_name || user.email.split('@')[0];
+
+    authBtn.textContent = `👋 ${displayName}`;
+    authBtn.title = 'Click for menu';
+
+    // Met à jour le menu dropdown
+    document.getElementById('userMenuName').textContent = displayName;
+    document.getElementById('userMenuEmail').textContent = user.email;
+    // Affiche le bouton Admin Panel si admin
+    if (profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'moderator') {
+      document.getElementById('adminMenuItem').style.display = '';
+      document.getElementById('adminMenuDivider').style.display = '';
+    }
+
+    // Affiche la cloche et charge les notifs
+    if (notifBellWrap) notifBellWrap.classList.add('show');
+    await loadNotifications();
+    
+    // Recharge les avis pour afficher les pending de l'utilisateur
+    await loadReviewsFromSupabase();
+    renderReviews(currentFilter);
+
+    console.log('✅ Logged in as:', user.email, '— Role:', profile?.role);
+  } else {
+    currentUser = null;
+    currentUserData = null;
+    currentUserProfile = null;
+    authBtn.textContent = 'Sign In';
+    authBtn.title = '';
+    userMenu.classList.remove('open');
+    if (notifBellWrap) notifBellWrap.classList.remove('show');
+    
+    // Recharge les avis sans les pending
+    await loadReviewsFromSupabase();
+    renderReviews(currentFilter);
+  }
+}
+
+// Gère le clic sur le bouton (ouvre modal OU menu selon état)
+function handleAuthBtnClick() {
+  if (currentUser) {
+    // Connecté → toggle menu dropdown
+    document.getElementById('userMenu').classList.toggle('open');
+  } else {
+    // Pas connecté → ouvre modal Sign In
+    openAuthModal();
+  }
+}
+
+// Ferme le menu si on clique en dehors
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('userMenu');
+  const btn = document.getElementById('authBtn');
+  if (menu && !menu.contains(e.target) && e.target !== btn) {
+    menu.classList.remove('open');
+  }
+});
+
+// Lance la vérif au démarrage
+refreshUserState();
+
+// Surveille les changements d'auth en temps réel
+sb.auth.onAuthStateChange((event, session) => {
+  refreshUserState();
+});
+// ═════════════════════ LOAD DATA FROM SUPABASE ═════════════════════
+
+// Charger les restaurants depuis Supabase
+// Pagination des restaurants : évite de charger 10k+ cartes d'un coup.
+// On fetch par pages de PAGE_SIZE triées par distance_km asc (plus proche
+// d'abord), et on ajoute un bouton "Load more" quand il en reste.
+const PAGE_SIZE_RESTOS = 400;
+let restosOffset = 0;
+let restosHasMore = true;
+let restosTotalCount = null;
+
+function _mapRestoRow(r){
+  return {
+    id: r.id, emoji: r.emoji, name: r.name, cuisine: r.cuisine,
+    rating: parseFloat(r.rating), reviews: r.reviews_count,
+    dist: parseFloat(r.distance_km),
+    priceMin: parseFloat(r.price_min), priceMax: parseFloat(r.price_max),
+    bg: r.bg_color || '#E8DDD4',
+    photoUrl: r.photo_url || null, websiteUrl: r.website_url || null,
+    googleMapsUrl: r.google_maps_url || null, tripadvisorUrl: r.tripadvisor_url || null,
+    address: r.address || null, postalCode: r.postal_code || null, country: r.country || null,
+    latitude: r.latitude ? parseFloat(r.latitude) : null,
+    longitude: r.longitude ? parseFloat(r.longitude) : null,
+    showExternalLinks: r.show_external_links === true,
+    priceVerified: !!r.price_source_url,
+    openingHours: r.opening_hours || null,
+    minArrivalBeforeClose: r.min_arrival_before_close || 0,
+    topReview: { text: r.top_review_text || 'Great place!', by: r.top_review_author || 'A guest' }
+  };
+}
+
+async function loadRestosFromSupabase(append) {
+  if (!append) { restos.length = 0; restosOffset = 0; restosHasMore = true; }
+  if (!restosHasMore) return;
+
+  const from = restosOffset;
+  const to   = restosOffset + PAGE_SIZE_RESTOS - 1;
+
+  const { data, error, count } = await sb
+    .from('restaurants')
+    .select('*', { count: 'exact' })
+    .order('distance_km', { ascending: true, nullsFirst: false })
+    .range(from, to);
+
+  if (error) { console.error('❌ loadRestos:', error); return; }
+
+  if (typeof count === 'number') restosTotalCount = count;
+  if (data && data.length) data.forEach(r => restos.push(_mapRestoRow(r)));
+  restosOffset += (data?.length || 0);
+  restosHasMore = (data?.length || 0) === PAGE_SIZE_RESTOS && restosOffset < (restosTotalCount || Infinity);
+
+  filterRestos();
+  _refreshRestoLoadMoreBtn();
+}
+
+function _refreshRestoLoadMoreBtn(){
+  let btn = document.getElementById('restoLoadMoreBtn');
+  const grid = document.getElementById('restoGrid');
+  if (!grid) return;
+  if (restosHasMore) {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'restoLoadMoreBtn';
+      btn.className = 'load-more-btn';
+      btn.onclick = function(){ this.disabled = true; this.textContent = '⏳ Loading…'; loadRestosFromSupabase(true); };
+      grid.parentNode.insertBefore(btn, grid.nextSibling);
+    }
+    const remaining = restosTotalCount ? (restosTotalCount - restosOffset) : '?';
+    btn.textContent = '＋ Load ' + Math.min(PAGE_SIZE_RESTOS, remaining || PAGE_SIZE_RESTOS) + ' more restaurants (' + remaining + ' left)';
+    btn.disabled = false;
+  } else if (btn) {
+    btn.remove();
+  }
+}
+
+// Lance le chargement au démarrage du site
+// Charger les activités depuis Supabase
+// Pagination activités (voir commentaire plus haut pour restaurants).
+const PAGE_SIZE_ACTS = 400;
+let actsOffset = 0;
+let actsHasMore = true;
+let actsTotalCount = null;
+
+function _mapActRow(a){
+  return {
+    id: a.id, emoji: a.emoji, name: a.name, desc: a.description, tag: a.tag,
+    price: parseFloat(a.price), rating: parseFloat(a.rating), reviews: a.reviews_count,
+    bg: a.bg_color || '#E8E0D4',
+    photoUrl: a.photo_url || null, websiteUrl: a.website_url || null,
+    googleMapsUrl: a.google_maps_url || null, tripadvisorUrl: a.tripadvisor_url || null,
+    address: a.address || null, postalCode: a.postal_code || null, country: a.country || null,
+    latitude: a.latitude ? parseFloat(a.latitude) : null,
+    longitude: a.longitude ? parseFloat(a.longitude) : null,
+    showExternalLinks: a.show_external_links === true,
+    priceVerified: !!a.price_source_url,
+    openingHours: a.opening_hours || null,
+    minArrivalBeforeClose: a.min_arrival_before_close || 0
+  };
+}
+
+async function loadActivitiesFromSupabase(append) {
+  if (!append) { activities.length = 0; actsOffset = 0; actsHasMore = true; }
+  if (!actsHasMore) return;
+
+  const from = actsOffset;
+  const to   = actsOffset + PAGE_SIZE_ACTS - 1;
+
+  const { data, error, count } = await sb
+    .from('activities')
+    .select('*', { count: 'exact' })
+    .order('rating', { ascending: false, nullsFirst: false })
+    .range(from, to);
+
+  if (error) { console.error('❌ loadActs:', error); return; }
+
+  if (typeof count === 'number') actsTotalCount = count;
+  if (data && data.length) data.forEach(a => activities.push(_mapActRow(a)));
+  actsOffset += (data?.length || 0);
+  actsHasMore = (data?.length || 0) === PAGE_SIZE_ACTS && actsOffset < (actsTotalCount || Infinity);
+
+  renderActivities();
+  _refreshActLoadMoreBtn();
+}
+
+function _refreshActLoadMoreBtn(){
+  let btn = document.getElementById('actLoadMoreBtn');
+  const grid = document.getElementById('actGrid');
+  if (!grid) return;
+  if (actsHasMore) {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'actLoadMoreBtn';
+      btn.className = 'load-more-btn';
+      btn.onclick = function(){ this.disabled = true; this.textContent = '⏳ Loading…'; loadActivitiesFromSupabase(true); };
+      grid.parentNode.insertBefore(btn, grid.nextSibling);
+    }
+    const remaining = actsTotalCount ? (actsTotalCount - actsOffset) : '?';
+    btn.textContent = '＋ Load ' + Math.min(PAGE_SIZE_ACTS, remaining || PAGE_SIZE_ACTS) + ' more activities (' + remaining + ' left)';
+    btn.disabled = false;
+  } else if (btn) {
+    btn.remove();
+  }
+}
+
+loadActivitiesFromSupabase();
+
+// ────────────────────────────────────────────────────────────────────
+// Compteurs par option : charge une fois (cuisine, postal_code) pour
+// restos + (tag, postal_code) pour activités, puis ajoute '(N)' aux
+// options des <select> et aux boutons de filtre d'activités.
+// ────────────────────────────────────────────────────────────────────
+async function loadFilterCounts() {
+  if (!window.sb) return;
+  try {
+    const [r, a] = await Promise.all([
+      sb.from('restaurants').select('cuisine,postal_code').eq('city','Paris').range(0, 99999),
+      sb.from('activities').select('tag,postal_code').eq('city','Paris').range(0, 99999)
+    ]);
+    const restoByCuisine = {}, restoByPostal = {};
+    for (const x of (r.data || [])) {
+      if (x.cuisine)     restoByCuisine[x.cuisine] = (restoByCuisine[x.cuisine] || 0) + 1;
+      if (x.postal_code) restoByPostal[x.postal_code] = (restoByPostal[x.postal_code] || 0) + 1;
+    }
+    const actByTag = {}, actByPostal = {};
+    for (const x of (a.data || [])) {
+      if (x.tag)         actByTag[x.tag] = (actByTag[x.tag] || 0) + 1;
+      if (x.postal_code) actByPostal[x.postal_code] = (actByPostal[x.postal_code] || 0) + 1;
+    }
+    _applyCountsToSelect('cuisineF', restoByCuisine);
+    _applyCountsToPostalSelect('postalF', restoByPostal);
+    _applyCountsToPostalSelect('actPostalF', actByPostal);
+    _applyCountsToActFilters(actByTag);
+  } catch (e) { console.warn('loadFilterCounts failed', e); }
+}
+
+function _applyCountsToSelect(selectId, countsMap) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  for (const opt of sel.options) {
+    const v = opt.value;
+    // Options du cuisine select : value absent (=""), on garde tel quel.
+    // Options nommées : on match sur text ou value.
+    const label = (opt.textContent || '').trim();
+    if (!v) continue; // skip "All cuisines"
+    const base = label.replace(/\s*\(\d[\d,]*\)\s*$/, ''); // strip existing count
+    const key = v || base;
+    const n = countsMap[key] || countsMap[base] || 0;
+    if (n > 0) opt.textContent = base + ' (' + n.toLocaleString() + ')';
+  }
+}
+
+function _applyCountsToPostalSelect(selectId, countsMap) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  for (const opt of sel.options) {
+    const v = opt.value;
+    if (!v) continue;
+    const label = (opt.textContent || '').trim();
+    const base = label.replace(/\s*\(\d[\d,]*\)\s*$/, '');
+    let n = 0;
+    if (v.length === 2) {
+      // Département : somme de tous les postal_code qui commencent par ce préfixe
+      for (const k in countsMap) if (String(k).startsWith(v)) n += countsMap[k];
+    } else {
+      n = countsMap[v] || 0;
+    }
+    if (n > 0) opt.textContent = base + ' (' + n.toLocaleString() + ')';
+  }
+}
+
+function _applyCountsToActFilters(countsMap) {
+  const root = document.getElementById('actFilters');
+  if (!root) return;
+  const total = Object.values(countsMap).reduce(function(s,n){return s+n;}, 0);
+  for (const btn of root.querySelectorAll('.filter-btn')) {
+    const txt = (btn.textContent || '').trim();
+    const base = txt.replace(/\s*\(\d[\d,]*\)\s*$/, '');
+    let n = 0;
+    if (/^All$/i.test(base)) { n = total; }
+    else {
+      // Extract the tag name after the emoji (ex: "🏛 Culture" → "Culture")
+      const m = base.match(/([A-Za-z]+)\s*$/);
+      const tag = m ? m[1] : base;
+      n = countsMap[tag] || 0;
+    }
+    if (n > 0) btn.textContent = base + ' (' + n.toLocaleString() + ')';
+  }
+}
+
+// Lance au chargement (après que le DOM est prêt)
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFilterCounts);
+else setTimeout(loadFilterCounts, 100);
+
+loadRestosFromSupabase();
+
+// ═════════════════════ LOGO MOUNT ═════════════════════
+function mountLogos(){
+  const tpl = document.getElementById('logoTemplate');
+  document.querySelectorAll('.logo-mount').forEach(slot=>{
+    const clone = tpl.content.cloneNode(true);
+    const svg = clone.querySelector('svg');
+    svg.setAttribute('width', slot.dataset.w || 130);
+    svg.setAttribute('height', slot.dataset.h || 42);
+    if(slot.classList.contains('logo-white')){
+      svg.querySelectorAll('[stroke="#1D2B3A"]').forEach(el=>el.setAttribute('stroke','white'));
+    }
+    if(slot.dataset.tag){
+      const ns = 'http://www.w3.org/2000/svg';
+      const txt = document.createElementNS(ns,'text');
+      txt.setAttribute('x','147');txt.setAttribute('y','188');txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('font-family',"'Syne',sans-serif");txt.setAttribute('font-size','10');
+      txt.setAttribute('font-weight','600');txt.setAttribute('letter-spacing','5');
+      txt.setAttribute('fill','#1D2B3A');txt.setAttribute('opacity','0.4');
+      txt.textContent='ALL FOR YOUR ACTIVITIES';
+      svg.appendChild(txt);
+    }
+    slot.appendChild(clone);
+  });
+}
+
+// ═════════════════════ DARK MODE ═════════════════════
+function toggleDark(){
+  const h = document.documentElement;
+  h.setAttribute('data-theme', h.getAttribute('data-theme')==='dark'?'light':'dark');
+}
+window.addEventListener('scroll', ()=>{
+  document.getElementById('nav').style.boxShadow = window.scrollY>20?'0 2px 20px rgba(29,43,58,.08)':'none';
+});
+
+// ═════════════════════ LANGUAGES ═════════════════════
+const langMeta = {
+  en:{flag:'🇬🇧',code:'EN',name:'English'},
+  fr:{flag:'🇫🇷',code:'FR',name:'Français'},
+  es:{flag:'🇪🇸',code:'ES',name:'Español'},
+  de:{flag:'🇩🇪',code:'DE',name:'Deutsch'},
+  it:{flag:'🇮🇹',code:'IT',name:'Italiano'},
+};
+const translations = {
+  en:{hero_badge:'Now with AI-powered planning',hero_h1:'Your entire schedule',hero_h1_em:'all in one place !',hero_p:'Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.',hero_cta1:'Plan My Day',hero_cta2:'Browse Activities',trust_rating:'Average rating',trust_reviews:'Verified reviews',trust_recommend:'Would recommend',trust_cities:'Cities covered',planner_eye:'AI Day Planner',planner_h2:'Build your perfect',planner_h2_em:'schedule',planner_lead:'One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.',tab_day:'📅 Single Day',tab_multi:'🗺️ Multi-Day Trip',label_who:'Who are you going with?',label_date:'Date & Time',label_prefs:'Preferences',label_budget:'Budget',label_acts:'What activities?',label_hotel:'Hotel Preferences',who_friends:'Friends',who_partner:'Partner',who_family:'Family',who_business:'Business',who_solo:'Solo',flabel_startdate:'Start Date',flabel_enddate:'End Date',flabel_nights:'Duration',flabel_leave:'Leave Home At',flabel_return:'Return By',flabel_city:'City',flabel_radius:'Radius',flabel_pace:'Pace',flabel_people:'Number of people',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Generate My Schedule',add_all:'Add All to Calendar',sum_label:'AFYA AI — Your Trip Summary',flabel_hotel_address:'Where are you staying?',flabel_hotel_hint:'(Day 2+ will start from here)',hotel_address_placeholder:'e.g. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Use the same as the start address',hotel_save_title:'Save this hotel to your account',start_address_gps_title:'Use my current GPS location',start_address_save_title:'Save this address to your account',flabel_start_address:'📍 Starting point (optional)',share_plan:'Share',share_plan_title:'Share this plan with a friend'},
+  fr:{hero_badge:'Maintenant avec planification IA',hero_h1:'Ton programme complet',hero_h1_em:'réuni en un seul endroit !',hero_p:'Planifiez votre journée ou votre séjour avec l\'IA, découvrez des activités notées par de vrais voyageurs.',hero_cta1:'Planifier ma journée',hero_cta2:'Voir les activités',trust_rating:'Note moyenne',trust_reviews:'Avis vérifiés',trust_recommend:'Recommanderaient',trust_cities:'Villes',planner_eye:'Planificateur IA',planner_h2:'Construisez votre',planner_h2_em:'planning idéal',planner_lead:'Une journée ou une semaine — AFYA planifie chaque moment.',tab_day:'📅 Jour unique',tab_multi:'🗺️ Multi-jours',label_who:'Avec qui partez-vous ?',label_date:'Date et heure',label_prefs:'Préférences',label_budget:'Budget',label_acts:'Quelles activités ?',label_hotel:'Hôtel',who_friends:'Amis',who_partner:'Partenaire',who_family:'Famille',who_business:'Affaires',who_solo:'Solo',flabel_startdate:'Début',flabel_enddate:'Fin',flabel_nights:'Durée',flabel_leave:'Départ',flabel_return:'Retour',flabel_city:'Ville',flabel_radius:'Rayon',flabel_pace:'Rythme',flabel_people:'Nombre de personnes',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Générer mon planning',add_all:'Tout ajouter à l\'agenda',sum_label:'AFYA IA — Résumé du séjour',flabel_hotel_address:'Où logez-vous ?',flabel_hotel_hint:'(Les jours 2+ partiront d\'ici)',hotel_address_placeholder:'ex. Hôtel Lutetia, 45 bd Raspail, 75006 Paris',hotel_same_as_start_title:'Utiliser la même que l\'adresse de départ',hotel_save_title:'Enregistrer cet hôtel sur mon compte',start_address_gps_title:'Utiliser ma position GPS actuelle',start_address_save_title:'Enregistrer cette adresse sur mon compte',flabel_start_address:'📍 Point de départ (facultatif)',share_plan:'Partager',share_plan_title:'Partager ce plan avec un ami'},
+};
+let currentLang = 'en';
+function t(key){ return (translations[currentLang]&&translations[currentLang][key]) || translations.en[key] || key; }
+function renderLangGrid(){
+  const html = Object.entries(langMeta).map(([k,m])=>
+    `<div class="lang-opt ${k===currentLang?'active':''}" onclick="setLang('${k}')"><div class="lang-opt-flag">${m.flag}</div><div class="lang-opt-name">${m.name}</div></div>`
+  ).join('');
+  document.getElementById('langGrid').innerHTML = html;
+}
+function toggleLangMenu(close){
+  const m = document.getElementById('langMenu');
+  if(close) m.classList.remove('open');
+  else m.classList.toggle('open');
+}
+function setLang(lang){
+  if(!langMeta[lang]) return;
+  currentLang = lang;
+  document.getElementById('langFlag').textContent = langMeta[lang].flag;
+  document.getElementById('langCode').textContent = langMeta[lang].code;
+  document.body.dir = lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    const txt = t(k);
+    if(txt && txt !== k) el.textContent = txt;
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{
+    const k = el.getAttribute('data-i18n-title');
+    const txt = t(k);
+    if(txt && txt !== k) el.title = txt;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{
+    const k = el.getAttribute('data-i18n-placeholder');
+    const txt = t(k);
+    if(txt && txt !== k) el.placeholder = txt;
+  });
+  toggleLangMenu(true);
+  renderLangGrid();
+}
+document.addEventListener('click',e=>{
+  if(!document.getElementById('langPicker').contains(e.target)) toggleLangMenu(true);
+});
+
+// ═════════════════════ SCROLL REVEAL ═════════════════════
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{ if(e.isIntersecting) setTimeout(()=>e.target.classList.add('in'),i*70); });
+},{threshold:.08,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ═════════════════════ TOAST ═════════════════════
+function toast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+window.toast = toast;
+
+// ═════════════════════ MODAL ═════════════════════
+let selectedStar = 0, selectedTrip = '';
+async function openModal(){ 
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) {
+    toast('🔒 Please sign in to write a review');
+    setTimeout(()=>openAuthModal('signin'), 300);
+    return;
+  }
+  document.getElementById('reviewModal').classList.add('open'); 
+  document.body.style.overflow='hidden'; 
+}
+function closeModal(){ document.getElementById('reviewModal').classList.remove('open'); document.body.style.overflow=''; }
+function setStar(n){
+  selectedStar = n;
+  const labels = ['','Terrible','Poor','Average','Good','Excellent'];
+  document.getElementById('starLabel').textContent = labels[n];
+  document.querySelectorAll('.sp-star').forEach(s=>s.classList.toggle('lit', parseInt(s.dataset.v)<=n));
+}
+function toggleTrip(el){
+  document.querySelectorAll('.trip-tag').forEach(t=>t.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedTrip = el.textContent.trim();
+}
+async function submitReview(){
+  // Vérifier que l'utilisateur est connecté
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) {
+    toast('🔒 Please sign in to publish a review');
+    closeModal();
+    setTimeout(()=>openAuthModal('signin'), 300);
+    return;
+  }
+
+  const title = document.getElementById('revTitle').value.trim();
+  const body = document.getElementById('revBody').value.trim();
+  const relatedId = document.getElementById('revRelated').value;
+  const visitDate = document.getElementById('revVisitDate').value || null;
+
+  if(!title||!body||selectedStar===0){ toast('Please fill all required fields ⚠️'); return; }
+
+  // Préparer les données
+  const reviewData = {
+    user_id: user.id,
+    stars: selectedStar,
+    title: title,
+    body: body,
+    trip_type: selectedTrip || '🌍 Traveller',
+    source: 'afya',
+    is_approved: false, // toujours pending
+    visit_date: visitDate
+  };
+
+  // Si lié à un resto/activité
+  if (relatedId) {
+    const [type, id] = relatedId.split(':');
+    if (type === 'resto') reviewData.related_restaurant_id = id;
+    else if (type === 'act') reviewData.related_activity_id = id;
+  }
+
+  // Insertion dans Supabase
+  const { error } = await sb.from('reviews').insert(reviewData);
+  if (error) {
+    console.error('❌ Error submitting review:', error);
+    toast(`❌ Error: ${error.message}`);
+    return;
+  }
+
+  closeModal();
+  toast(`🎉 Thanks! Your review will be published after moderation.`);
+  selectedStar=0; selectedTrip='';
+  ['revTitle','revBody','revRelated','revVisitDate'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value='';
+  });
+  document.querySelectorAll('.sp-star').forEach(s=>s.classList.remove('lit'));
+  document.querySelectorAll('.trip-tag').forEach(t=>t.classList.remove('sel'));
+  document.getElementById('starLabel').textContent='Select a rating';
+
+  // Recharger les avis pour montrer le nouveau (pending) à l'auteur
+  await loadReviewsFromSupabase();
+  renderReviews(currentFilter);
+}
+
+
+// ═════════════════════ PLANNER LOGIC ═════════════════════
+let planMode = 'day';
+function switchTab(mode, el){
+  planMode = mode;
+  document.querySelectorAll('.plan-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const multi = mode==='multi';
+  document.getElementById('plannerTitle').textContent = multi?'Multi-Day Trip Planner':'Day Planner';
+  document.getElementById('endDateWrap').style.display = multi?'':'none';
+  document.getElementById('nightsBadgeWrap').style.display = multi?'':'none';
+  const hw = document.getElementById('hotelWrap');
+  if (hw) hw.style.display = multi ? '' : 'none';
+  if (multi) _loadUserHotels();
+  document.getElementById('hotelSection').style.display = multi?'':'none';
+}
+document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+document.getElementById('endDate').addEventListener('change',updateNights);
+document.getElementById('startDate').addEventListener('change',updateNights);
+function updateNights(){
+  const s = new Date(document.getElementById('startDate').value);
+  const e = new Date(document.getElementById('endDate').value);
+  if(s&&e&&e>s){
+    const n = Math.round((e-s)/86400000);
+    document.getElementById('nightsBadge').textContent = n+(n===1?' night':' nights');
+  }
+}
+function toggleWho(el){
+  document.querySelectorAll('.who-pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  if(el.dataset.who==='solo') { document.getElementById('groupSize').value=1; }
+  else if(el.dataset.who==='partner') { document.getElementById('groupSize').value=2; }
+}
+function changePpl(d){
+  const inp = document.getElementById('groupSize');
+  const cur = parseInt(inp.value) || 1;
+  inp.value = Math.max(1, Math.min(30, cur + d));
+}
+function toggleChip(el){ el.classList.toggle('on'); }
+function timeToMins(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
+function minsToTime(m){ return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
+
+async function generate(){
+  const who = document.querySelector('.who-pill.on')?.dataset.who||'friends';
+  const city = document.getElementById('citySel').value;
+  const cityName = city.split(',')[0];
+  const leave = document.getElementById('leaveTime').value||'09:00';
+  const returnT = document.getElementById('returnTime').value||'22:00';
+  const bMin = parseFloat(document.getElementById('budgetMin').value)||0;
+  const bMax = parseFloat(document.getElementById('budgetMax').value)||9999;
+  const groupSize = parseInt(document.getElementById('groupSize').value)||2;
+  const multi = planMode==='multi';
+
+  if(timeToMins(leave)>=timeToMins(returnT)){ alert('Return time must be after leave time'); return; }
+
+  const activeTags = [];
+  document.querySelectorAll('.chip.on').forEach(c=>activeTags.push(c.dataset.tag));
+  const tags = activeTags.length>0?activeTags:['Food','Culture','Outdoors','Sightseeing','Sports','Nightlife','Wellness','Shopping','Shows'];
+
+  const pace = document.getElementById('paceSel').value;
+  const count = pace==='relaxed'?4:pace==='packed'?8:6;
+
+  // ── État chargement ──
+  const genBtn = document.querySelector('.gen-btn');
+  const genSpan = genBtn?.querySelector('span');
+  if(genBtn){ genBtn.disabled=true; if(genSpan) genSpan.textContent='Generating…'; }
+
+  // ── IA AFYA (données réelles uniquement) ──
+  if(window.AfyaAI){
+    try{
+      const date = document.getElementById('startDate').value || new Date().toISOString().split('T')[0];
+      const radius = parseInt(document.getElementById('radiusSel').value)||15;
+      const nightlife = document.getElementById('wantsNightlife')?.checked||false;
+      const isStudent = document.getElementById('isStudent')?.checked||false;
+      const freeActsOnly = document.getElementById('freeActsOnly')?.checked||false;
+      // Adresse de départ : géocode à la volée si l'utilisateur a saisi quelque
+      // chose. Sinon on garde userLat/userLng à null → le planner retombe sur
+      // la distance_km stockée (centre ville).
+      let userLat = null, userLng = null;
+      const addrInput = (document.getElementById('startAddress')?.value || '').trim();
+      if (addrInput) {
+        // Fast path: si une saved location est selectionnée ET matche l'input,
+        // on utilise ses coords direct (évite Nominatim).
+        const pl = window._pickedLoc;
+        if (pl && pl.address === addrInput && pl.latitude != null) {
+          userLat = Number(pl.latitude); userLng = Number(pl.longitude);
+          _setStartFeedback((pl.emoji || '📍') + ' ' + pl.label, 'ok');
+        } else {
+          const g = await _geocodeAddress(addrInput);
+          if (g) { userLat = g.lat; userLng = g.lon; _setStartFeedback('Starting point: ' + g.displayName, 'ok'); }
+          else { _setStartFeedback('Could not locate that address. Using city centre.', 'warn'); }
+        }
+      }
+
+      // Récupère les ids déjà visités par l'utilisateur pour les exclure
+      // automatiquement du plan (évite les boucles sur les mêmes lieux).
+      // Comme place_id = id des rows restos/activities, un seul Set suffit.
+      let visitedIds = [];
+      try {
+        const { data: { user } } = await sb.auth.getUser();
+        if (user) {
+          const { data } = await sb.from('user_visited_places').select('place_id').eq('user_id', user.id);
+          visitedIds = (data || []).map(x => x.place_id);
+        }
+      } catch (e) { /* silent */ }
+
+      let result;
+      if (multi) {
+        const startDate = document.getElementById('startDate').value || date;
+        const endDate   = document.getElementById('endDate').value || startDate;
+        // Résout l'hôtel : si un hôtel a été sélectionné/saisi, on géocode et on passe au planner
+        let hotelLat = null, hotelLng = null, hotelName = null, hotelAddress = null;
+        const hotelInput = (document.getElementById('hotelAddress')?.value || '').trim();
+        const pickedHotel = window._pickedHotel;
+        if (pickedHotel && pickedHotel.latitude != null) {
+          hotelLat = pickedHotel.latitude; hotelLng = pickedHotel.longitude;
+          hotelName = pickedHotel.name; hotelAddress = pickedHotel.address;
+        } else if (hotelInput) {
+          _setHotelFeedback('Locating hotel…', 'ok');
+          const g = await _geocodeAddress(hotelInput);
+          if (g) {
+            hotelLat = g.lat; hotelLng = g.lon;
+            hotelName = hotelInput.split(',')[0].trim();
+            hotelAddress = g.displayName || hotelInput;
+            _setHotelFeedback('🏨 ' + hotelAddress, 'ok');
+          } else {
+            _setHotelFeedback('Could not locate the hotel. Day 2+ will start from the home address.', 'warn');
+          }
+        }
+        result = await window.AfyaAI.generateMultiDayPlan({
+          city:cityName, startDate, endDate, leaveAt:leave, returnBy:returnT,
+          group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
+          categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly,
+          userLat, userLng,
+          hotelLat, hotelLng, hotelName, hotelAddress,
+          excludeIds: visitedIds
+        });
+      } else {
+        result = await window.AfyaAI.generatePlan({
+          city:cityName, date, leaveAt:leave, returnBy:returnT,
+          group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
+          categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly,
+          userLat, userLng, excludeIds: visitedIds
+        });
+      }
+
+      document.getElementById('resTitle').innerHTML = multi
+        ? `Your Trip to <em>${cityName}</em>`
+        : `Your Day in <em>${cityName}</em>`;
+
+      // En mode multi : on vérifie qu'au moins un jour a du contenu
+      const hasContent = multi
+        ? (result.success && result.days && result.days.some(d => d.schedule && d.schedule.length > 0))
+        : (result.success && result.schedule && result.schedule.length > 0);
+
+      if (hasContent) {
+        document.getElementById('aiSummary').textContent = result.summary;
+        document.getElementById('aiSumLabel').textContent = t('sum_label');
+        if (multi) {
+          // Somme des price breakdowns des jours
+          const combined = _combineDayBreakdowns(result.days, groupSize);
+          renderPriceBreakdown(combined, isStudent);
+          window._lastPlanResult = result;
+          window.AfyaAI.renderMultiDaySchedule(result, 'timeline', 'dayTabs');
+          window.AfyaPlanMap && window.AfyaPlanMap.render(result);
+        } else {
+          renderPriceBreakdown(result.priceBreakdown, isStudent);
+          window._lastPlanResult = result;
+          window.AfyaAI.renderSchedule(result,'timeline','dayTabs');
+          window.AfyaPlanMap && window.AfyaPlanMap.render(result);
+        }
+      } else {
+        document.getElementById('aiSummary').textContent = '';
+        document.getElementById('aiSumLabel').textContent = '';
+        document.getElementById('priceBreakdown').style.display='none';document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">🔍</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink2)">No results found</div><div style="font-size:13px">No activities or restaurants match your criteria for this city. Try adjusting your budget, radius or filters.</div></div>';
+        document.getElementById('dayTabs').innerHTML = '';
+      }
+    } catch(e){
+      console.error('AfyaAI error:', e);
+      document.getElementById('resTitle').innerHTML = `Your Day in <em>${cityName}</em>`;
+      document.getElementById('aiSummary').textContent = '';
+      document.getElementById('aiSumLabel').textContent = '';
+      document.getElementById('priceBreakdown').style.display='none';document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">⚠️</div><div style="font-size:14px">An error occurred. Please try again.</div></div>';
+    }
+  }
+
+  if(genBtn){ genBtn.disabled=false; if(genSpan) genSpan.textContent=t('gen_btn')||'Generate My Schedule'; }
+
+  const r = document.getElementById('results');
+  r.classList.add('show');
+  setTimeout(()=>r.scrollIntoView({behavior:'smooth',block:'start'}),200);
+}
+
+function addOne(btn, name){
+  btn.style.display='none';
+  btn.nextElementSibling.classList.add('show');
+  toast(`"${name}" added to calendar`);
+}
+function addAll(){
+  document.querySelectorAll('.add1-btn').forEach(b=>b.style.display='none');
+  document.querySelectorAll('.added-badge').forEach(b=>b.classList.add('show'));
+  toast('All activities synced! 🗓️');
+}
+
+// ═════════════════════ ACTIVITIES SECTION ═════════════════════
+const activities = [];
+let actFilter = 'all';
+
+// ═══ Price breakdown rendering ═══
+// ────────────────────────────────────────────────────────────────────
+// Adresse de départ : géocodage Nominatim OSM, cache local, feedback.
+// ────────────────────────────────────────────────────────────────────
+const _geocodeCache = new Map();
+async function _geocodeAddress(q){
+  if (!q || q.length < 3) return null;
+  const key = q.toLowerCase().trim();
+  if (_geocodeCache.has(key)) return _geocodeCache.get(key);
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q);
+    const r = await fetch(url, { headers: { 'Accept-Language': (navigator.language || 'en') } });
+    if (!r.ok) return null;
+    const arr = await r.json();
+    if (!arr || !arr.length) { _geocodeCache.set(key, null); return null; }
+    const g = { lat: parseFloat(arr[0].lat), lon: parseFloat(arr[0].lon), displayName: arr[0].display_name };
+    _geocodeCache.set(key, g);
+    return g;
+  } catch (e) { return null; }
+}
+function _setStartFeedback(msg, kind){
+  const el = document.getElementById('startAddressFeedback');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = kind === 'ok' ? 'var(--sage, #6D8F82)' : kind === 'warn' ? '#C68A3C' : 'var(--ink3)';
+}
+
+// Au chargement : charge les points de départ enregistrés du user dans le
+// dropdown. Le point par défaut est pré-rempli dans l'input.
+window._userLocations = [];
+async function _loadUserLocations(){
+  try {
+    if (!window.sb) return;
+    const { data: { user } } = await window.sb.auth.getUser();
+    const picker = document.getElementById('startLocPicker');
+    const input  = document.getElementById('startAddress');
+    const saveBtn= document.getElementById('saveHomeAddrBtn');
+    if (!user || !input) { if (picker) picker.style.display = 'none'; return; }
+    if (saveBtn) saveBtn.style.display = 'inline-block';
+    const { data, error } = await window.sb.from('user_locations')
+      .select('id,label,address,latitude,longitude,is_default,emoji')
+      .eq('user_id', user.id).order('is_default', { ascending: false }).order('label');
+    if (error || !data || data.length === 0) {
+      window._userLocations = [];
+      if (picker) picker.style.display = 'none';
+      return;
+    }
+    window._userLocations = data;
+    if (picker) {
+      picker.innerHTML = '<option value="">— Custom address —</option>' +
+        data.map(l => '<option value="' + l.id + '">' + (l.emoji || '📍') + ' ' + _escapeHtml(l.label) + ' — ' + _escapeHtml(l.address) + (l.is_default ? ' (default)' : '') + '</option>').join('');
+      picker.style.display = 'block';
+      // Pré-remplir avec la locale par défaut
+      const def = data.find(l => l.is_default) || data[0];
+      picker.value = def.id;
+      input.value = def.address;
+      window._pickedLoc = def;
+      _setStartFeedback((def.emoji || '📍') + ' ' + def.label, 'ok');
+    }
+  } catch (e) { /* silent */ }
+}
+function _escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function _onStartLocPick(){
+  const picker = document.getElementById('startLocPicker');
+  const input  = document.getElementById('startAddress');
+  if (!picker || !input) return;
+  const v = picker.value;
+  if (!v) { window._pickedLoc = null; input.value = ''; _setStartFeedback('Enter a custom address', 'ok'); return; }
+  const loc = (window._userLocations || []).find(l => l.id === v);
+  if (loc) {
+    input.value = loc.address;
+    window._pickedLoc = loc;
+    _setStartFeedback((loc.emoji || '📍') + ' ' + loc.label, 'ok');
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _loadUserLocations);
+else _loadUserLocations();
+
+// Save-as-home + GPS buttons wiring
+document.addEventListener('click', async function(ev){
+  const target = ev.target.closest && ev.target.closest('#saveHomeAddrBtn');
+  if (target) {
+    const addr = (document.getElementById('startAddress')?.value || '').trim();
+    if (!addr) { _setStartFeedback('Enter an address first.', 'warn'); return; }
+    // Prompt pour le label
+    const label = (prompt('Label for this address (e.g. Home, Work, Marie):', 'Home') || '').trim();
+    if (!label) return;
+    const g = await _geocodeAddress(addr);
+    if (!g) { _setStartFeedback('Could not locate that address.', 'warn'); return; }
+    try {
+      const { data: { user } } = await window.sb.auth.getUser();
+      if (!user) { _setStartFeedback('Sign in first to save it.', 'warn'); return; }
+      const isFirst = (window._userLocations || []).length === 0;
+      const { error } = await window.sb.from('user_locations').insert({
+        user_id: user.id, label, address: addr,
+        latitude: g.lat, longitude: g.lon,
+        is_default: isFirst,
+        emoji: label.toLowerCase() === 'home' || label.toLowerCase() === 'maison' ? '🏠' :
+               label.toLowerCase() === 'work' || label.toLowerCase() === 'travail' ? '💼' : '📍'
+      });
+      if (error) _setStartFeedback('Save failed: ' + error.message, 'warn');
+      else {
+        _setStartFeedback('Saved as "' + label + '" ✓', 'ok');
+        await _loadUserLocations();  // refresh picker
+      }
+    } catch (e) { _setStartFeedback('Save failed.', 'warn'); }
+  }
+  const gps = ev.target.closest && ev.target.closest('#useMyLocationBtn');
+  if (gps) {
+    if (!navigator.geolocation) { _setStartFeedback('Geolocation not available.', 'warn'); return; }
+    _setStartFeedback('Getting your location…', 'ok');
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude);
+        const j = await r.json();
+        if (j && j.display_name) {
+          document.getElementById('startAddress').value = j.display_name;
+          _setStartFeedback('Starting point: ' + j.display_name, 'ok');
+        } else {
+          _setStartFeedback('Got your coordinates but no address found.', 'warn');
+        }
+      } catch(e){ _setStartFeedback('Reverse geocoding failed.', 'warn'); }
+    }, err => _setStartFeedback('Location denied: ' + err.message, 'warn'), { timeout: 8000 });
+  }
+});
+
+// Combine les breakdowns des jours d'un trip en une seule structure
+// qui additionne les totaux per-person et group pour l'ensemble du séjour.
+function _combineDayBreakdowns(days, groupSize) {
+  const combined = {
+    per_person: { min: 0, max: 0, avg: 0 },
+    group: { min: 0, max: 0, avg: 0 },
+    group_size: groupSize,
+    free: true,
+    has_range: false,
+    days_count: days.length
+  };
+  for (const d of days) {
+    if (!d.priceBreakdown) continue;
+    const bd = d.priceBreakdown;
+    combined.per_person.min += (bd.per_person?.min || 0);
+    combined.per_person.max += (bd.per_person?.max || 0);
+    combined.per_person.avg += (bd.per_person?.avg || 0);
+    combined.group.min      += (bd.group?.min || 0);
+    combined.group.max      += (bd.group?.max || 0);
+    combined.group.avg      += (bd.group?.avg || 0);
+    if (!bd.free) combined.free = false;
+    if (bd.has_range) combined.has_range = true;
+  }
+  return combined;
+}
+
+function renderPriceBreakdown(bd, isStudent){
+  const el = document.getElementById('priceBreakdown');
+  if (!el || !bd) { if(el) el.style.display='none'; return; }
+  const lang = (typeof currentLang !== 'undefined') ? currentLang : 'en';
+  const tr = (s) => (typeof t === 'function') ? t(s) : s;
+  const perPersonLbl = lang === 'fr' ? 'Par personne' : 'Per person';
+  const groupLbl = lang === 'fr' ? ('Total groupe (' + bd.group_size + ' pers.)') : ('Group total (' + bd.group_size + ' people)');
+  const avgLbl = lang === 'fr' ? 'Moyenne' : 'Average';
+  const freeLbl = lang === 'fr' ? 'Gratuit' : 'Free';
+  const estLbl = lang === 'fr' ? 'estimé' : 'estimated';
+  const studentBadge = isStudent ? ('<span class="pb-student-badge">🎓 ' + (lang==='fr'?'Tarif étudiant':'Student pricing') + '</span>') : '';
+  const estBadge = '<span class="pb-est-badge" title="' + (lang==='fr'?'Prix estimés par catégorie':'Prices estimated per category') + '">~ ' + estLbl + '</span>';
+  
+  function fmtRange(min, max, isGroup){
+    if (bd.free) return '<span class="pb-range">' + freeLbl + '</span>';
+    if (min === max) return '<span class="pb-range">' + min + '€</span>';
+    return '<span class="pb-range">' + min + '€<span class="pb-sep">–</span>' + max + '€</span>';
+  }
+  
+  el.innerHTML = `
+    <div class="pb-col">
+      <div class="pb-label">${perPersonLbl} ${studentBadge}</div>
+      ${fmtRange(bd.per_person.min, bd.per_person.max, false)}
+      ${bd.per_person.avg > 0 ? '<div class="pb-avg">' + avgLbl + ': ~' + bd.per_person.avg + '€ ' + estBadge + '</div>' : ''}
+    </div>
+    <div class="pb-col group">
+      <div class="pb-label">${groupLbl}</div>
+      ${fmtRange(bd.group.min, bd.group.max, true)}
+      ${bd.group.avg > 0 && bd.group_size > 1 ? '<div class="pb-avg">' + avgLbl + ': ~' + bd.group.avg + '€</div>' : ''}
+    </div>
+  `;
+  el.style.display = 'grid';
+}
+
+// ═══ Open/Closed badge helper (uses window.AfyaHours) ═══
+// Retourne un badge "Ouvert" (vert), "Ferme bientôt HH:MM" (jaune) si <60min
+// avant fermeture, ou "Fermé" (rouge) avec les horaires du jour en dessous.
+function _openNowBadge(openingHours, minArrival){
+  if (!openingHours || !window.AfyaHours) return '';
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const dateStr = now.toISOString().split('T')[0];
+  const lang = (typeof currentLang !== 'undefined') ? currentLang : 'en';
+
+  const dayKeys = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  const dayKey = dayKeys[now.getDay()];
+  const slots = openingHours[dayKey] || [];
+
+  // Format les slots du jour, ex: "08:00 – 14:30 · 18:00 – 23:00"
+  const fmtSlots = slots.map(s => s.open + '–' + s.close).join(' · ');
+
+  const T2M = (t) => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+  const M2T = (mm) => {
+    mm = ((mm % 1440) + 1440) % 1440;
+    return String(Math.floor(mm/60)).padStart(2,'0') + ':' + String(mm%60).padStart(2,'0');
+  };
+  const nowMin = T2M(timeStr);
+
+  // Cherche si on est dans un créneau + combien de temps avant la fermeture
+  let inSlotClosingAt = null;
+  for (const s of slots) {
+    const o = T2M(s.open);
+    let c = T2M(s.close);
+    if (c <= o) c += 1440; // slot qui traverse minuit
+    let t = nowMin;
+    if (t < o) t += 1440;
+    if (t >= o && t <= (c - (minArrival || 0))) {
+      inSlotClosingAt = c;
+      break;
+    }
+  }
+
+  if (inSlotClosingAt !== null) {
+    const minsBeforeClose = inSlotClosingAt - nowMin;
+    if (minsBeforeClose <= 60 && minsBeforeClose > 0) {
+      const label = (lang === 'fr') ? 'Ferme à ' : 'Closes at ';
+      return '<span class="card-open-badge closingsoon" title="Closes in ' + minsBeforeClose + ' min">● ' + label + M2T(inSlotClosingAt) + '</span>';
+    }
+    return '<span class="card-open-badge open">● ' + (lang === 'fr' ? 'Ouvert' : 'Open') + '</span>';
+  }
+
+  // Fermé : afficher les horaires du jour sous le badge (si existants)
+  const closedLabel = (lang === 'fr') ? 'Fermé' : 'Closed';
+  if (fmtSlots) {
+    return '<span class="card-open-badge-wrap">' +
+           '<span class="card-open-badge closed">● ' + closedLabel + '</span>' +
+           '<span class="card-closed-hours">' + fmtSlots + '</span>' +
+           '</span>';
+  }
+  return '<span class="card-open-badge closed">● ' + closedLabel + '</span>';
+}
+
+function filterActs(tag, btn){
+  actFilter = tag;
+  document.querySelectorAll('#actFilters .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderActivities();
+}
+function renderActivities(){
+  const sel = [...document.querySelectorAll('#actFilters .filter-btn.active')].map(c=>c.dataset.tag);
+  let list = (sel.length===0 || sel.includes('all') || actFilter==='all') ? activities : activities.filter(a=>sel.includes(a.tag) || a.tag.toLowerCase()===actFilter.toLowerCase());
+  const postal = document.getElementById('actPostalF')?.value || '';
+  const openNow = document.getElementById('actOpenNowF')?.checked || false;
+  const _nowTs = new Date();
+  list = list.filter(x => {
+    if (postal) {
+      if (!x.postalCode) return false;
+      if (postal.length === 2) { if (!String(x.postalCode).startsWith(postal)) return false; }
+      else if (String(x.postalCode) !== postal) return false;
+    }
+    if (openNow) {
+      if (!x.openingHours || !window.AfyaHours) return false;
+      const d = _nowTs.toISOString().slice(0,10);
+      const t = _nowTs.toTimeString().slice(0,5);
+      if (!window.AfyaHours.isOpenAt(x.openingHours, d, t, x.minArrivalBeforeClose || 0)) return false;
+    }
+    return true;
+  });
+  list = _collapseBrowseChains(list);
+  document.getElementById('actGrid').innerHTML = list.map(x=>`
+    <a href="activity.html?id=${x.id}" style="text-decoration:none;color:inherit;display:block"><div class="act-card">
+      ${x.photoUrl
+        ? `<div class="act-img" style="background-image:url(${x.photoUrl});background-size:cover;background-position:center"></div>`
+        : `<div class="act-img" style="background:${x.bg}">${x.emoji}</div>`
+      }
+      <div class="act-body">
+        <div class="act-tag">${x.tag}</div>
+        <div class="act-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
+        <div class="act-desc">${x.desc}</div>
+        <div class="act-meta">
+          ${x.reviews > 0
+  ? `<div class="r-stars-row">${[1,2,3,4,5].map(n=>`<span class="r-star-${n<=Math.floor(x.rating)?'f':'e'}">★</span>`).join('')}<span class="r-score">${x.rating}</span><span class="r-count">(${x.reviews.toLocaleString()})</span></div>`
+  : `<div class="r-stars-row" style="opacity:.5;font-family:var(--ui);font-size:11px;color:var(--ink3);font-style:italic">Be the first to review</div>`
+}
+          <div class="act-price">${x.price===0?'Free':'$'+x.price}${x.priceVerified ? ' <span style="color:var(--green);font-size:9px;margin-left:2px">✓</span>' : ''}</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="act-add-btn" onclick="event.stopPropagation();openAddToModal('activity', '${x.id}', '${x.name.replace(/'/g,"\\'")}');return false" style="flex:1">+ Add to schedule</button>
+          ${x.websiteUrl
+            ? `<a href="${x.websiteUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="padding:10px 14px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:4px;transition:all .2s" onmouseover="this.style.background='var(--sage)';this.style.color='white';this.style.borderColor='var(--sage)'" onmouseout="this.style.background='var(--bg2)';this.style.color='var(--ink)';this.style.borderColor='var(--border)'">Visit ↗</a>`
+            : ''
+          }
+        </div>
+        ${x.showExternalLinks && (x.googleMapsUrl || x.tripadvisorUrl) ? `
+          <div class="external-links">
+            ${x.googleMapsUrl ? `<a href="${x.googleMapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
+            ${x.tripadvisorUrl ? `<a href="${x.tripadvisorUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    </div></a>`).join('');
+}
+
+// Initialise l'affichage des activités
+renderActivities();
+function addAct(btn,name){ btn.textContent='✓ Added'; btn.classList.add('added'); btn.disabled=true; toast(`"${name}" added!`); }
+
+// ═════════════════════ RESTAURANTS ═════════════════════
+const restos = [];
+let restoSort = 'rating';
+function sortRestos(key, btn){
+  restoSort = key;
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  filterRestos();
+}
+// Regroupement des chaines/franchises pour l'affichage browsable.
+// Un McDonald's avec 47 adresses devient 1 seule card "McDonald's" + badge
+// "47 adresses" ; le clic mene a la fiche detail qui liste deja les autres
+// (voir restaurant.html - loadChainSiblings). Garde l'adresse la plus
+// proche comme representant pour que le lien soit utile.
+function _collapseBrowseChains(items){
+  const groups = {};
+  for (const it of items) {
+    const k = ((it.name||'')+'').toLowerCase().trim();
+    if (!k) continue;
+    (groups[k] = groups[k] || []).push(it);
+  }
+  const out = [];
+  for (const k in groups) {
+    const g = groups[k];
+    if (g.length === 1) { out.push(g[0]); continue; }
+    // Franchise detectee : garde le plus proche (fallback: meilleur rating)
+    g.sort((a,b) => {
+      const da = a.dist != null ? a.dist : (a.distance_km != null ? a.distance_km : 99);
+      const db = b.dist != null ? b.dist : (b.distance_km != null ? b.distance_km : 99);
+      if (da !== db) return da - db;
+      return (b.rating||0) - (a.rating||0);
+    });
+    const rep = Object.assign({}, g[0], { _chainCount: g.length });
+    out.push(rep);
+  }
+  return out;
+}
+
+function filterRestos(){
+  const cu = document.getElementById('cuisineF').value;
+  const d = parseFloat(document.getElementById('distF').value);
+  const r = parseFloat(document.getElementById('ratingF').value);
+  const bMin = parseFloat(document.getElementById('bMin').value)||0;
+  const bMax = parseFloat(document.getElementById('bMax').value)||9999;
+  const postal = document.getElementById('postalF')?.value || '';
+  const openNow = document.getElementById('openNowF')?.checked || false;
+  const _postalMatch = x => {
+    if (!postal) return true;
+    if (!x.postalCode) return false;
+    // Pour les options "92"/"93"/"94" on compare le prefixe (banlieue)
+    if (postal.length === 2) return String(x.postalCode).startsWith(postal);
+    return String(x.postalCode) === postal;
+  };
+  const _nowTs = new Date();
+  const _openCheck = x => {
+    if (!openNow) return true;
+    if (!x.openingHours || !window.AfyaHours) return false;
+    const d = _nowTs.toISOString().slice(0,10);
+    const t = _nowTs.toTimeString().slice(0,5);
+    return window.AfyaHours.isOpenAt(x.openingHours, d, t, x.minArrivalBeforeClose || 0);
+  };
+  let list = restos.filter(x=>(!cu||x.cuisine===cu)&&x.dist<=d&&x.rating>=r&&x.priceMax>=bMin&&x.priceMin<=bMax&&_postalMatch(x)&&_openCheck(x));
+  list = _collapseBrowseChains(list);
+  list.sort((a,b)=>{
+    if(restoSort==='rating') return b.rating-a.rating;
+    if(restoSort==='dist') return a.dist-b.dist;
+    if(restoSort==='price-asc') return a.priceMin-b.priceMin;
+    if(restoSort==='price-desc') return b.priceMax-a.priceMax;
+    if(restoSort==='reviews') return b.reviews-a.reviews;
+    return 0;
+  });
+  const _totalLoaded = restos.length;
+  const label = list.length === _totalLoaded
+    ? `Showing ${list.length} restaurant${list.length!==1?'s':''}`
+    : `Showing ${list.length} of ${_totalLoaded} restaurant${_totalLoaded!==1?'s':''}`;
+  document.getElementById('restoCountLabel').textContent = label;
+  document.getElementById('restoGrid').innerHTML = list.map(x=>`
+    <a href="restaurant.html?id=${x.id}" style="text-decoration:none;color:inherit;display:block"><div class="resto-card">
+      ${x.photoUrl
+        ? `<div class="resto-img" style="background-image:url(${x.photoUrl});background-size:cover;background-position:center"></div>`
+        : `<div class="resto-img" style="background:${x.bg}">${x.emoji}</div>`
+      }
+      <div class="resto-body">
+        <div class="resto-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
+        <div class="resto-cuisine">${x.cuisine}</div>
+        ${x.reviews > 0
+  ? `<div class="r-stars-row">${[1,2,3,4,5].map(n=>`<span class="r-star-${n<=Math.floor(x.rating)?'f':'e'}">★</span>`).join('')}<span class="r-score">${x.rating}</span><span class="r-count">(${x.reviews.toLocaleString()})</span></div>`
+  : `<div class="r-stars-row" style="opacity:.5;font-family:var(--ui);font-size:11px;color:var(--ink3);font-style:italic">Be the first to review</div>`
+}
+        <div class="resto-meta">
+          <span class="resto-dist" title="${x.address ? escapeHtml(x.address + (x.postalCode ? ', ' + x.postalCode : '') + (x.city ? ', ' + x.city : '') + (x.country ? ', ' + x.country : '')) : 'No address'}">📍 ${x.address ? (x.address.length > 25 ? x.address.substring(0, 25) + '...' : x.address) : x.dist + 'km'}</span>
+          <span class="resto-price">$${x.priceMin}–$${x.priceMax}${x.priceVerified ? ' <span style="color:var(--green);font-size:9px;margin-left:2px">✓</span>' : ''}</span>
+        </div>
+        <div class="resto-review-snip"><div class="resto-review-snip-text">"${x.topReview.text}"</div><div class="resto-review-snip-by">— ${x.topReview.by}</div></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="resto-add-btn" onclick="event.stopPropagation();openAddToModal('restaurant', '${x.id}', '${x.name.replace(/'/g,"\\'")}');return false" style="flex:1">+ Add to schedule</button>
+          ${x.websiteUrl
+            ? `<a href="${x.websiteUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="padding:10px 14px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:4px;transition:all .2s" onmouseover="this.style.background='var(--sage)';this.style.color='white';this.style.borderColor='var(--sage)'" onmouseout="this.style.background='var(--bg2)';this.style.color='var(--ink)';this.style.borderColor='var(--border)'">Visit ↗</a>`
+            : ''
+          }
+        </div>
+        ${x.showExternalLinks && (x.googleMapsUrl || x.tripadvisorUrl) ? `
+          <div class="external-links">
+            ${x.googleMapsUrl ? `<a href="${x.googleMapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
+            ${x.tripadvisorUrl ? `<a href="${x.tripadvisorUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    </div></a>`).join('');
+}
+function addResto(btn,name){ btn.textContent='✓ Added'; btn.classList.add('added'); btn.disabled=true; toast(`"${name}" added!`); }
+
+// ═════════════════════ REVIEWS ═════════════════════
+const avatarColors = ['#6D8F82','#3B5068','#C94F3A','#D4A843','#4A9E6F','#7A5C8A','#4A7AB5'];
+let currentFilter = 'all';
+let reviewPage = 1;
+
+// Uniquement les vrais avis Supabase — chargés via loadReviewsFromSupabase()
+let allReviews = [];
+let currentUserData = null; // user connecté
+let currentUserProfile = null; // son profil (avec rôle)
+let allRestosForReviews = []; // pour le dropdown du formulaire
+let allActivitiesForReviews = []; // pour le dropdown du formulaire
+
+// ═════════ Chargement depuis Supabase ═════════
+async function loadReviewsFromSupabase() {
+  try {
+    // 1) Charger les avis approuvés (visibles par tous)
+    const { data: approvedData, error: approvedErr } = await sb
+      .from('reviews')
+      .select('*')
+      .eq('source', 'afya')
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false });
+    
+    if (approvedErr) {
+      console.error('❌ Error loading approved reviews:', approvedErr);
+    }
+    
+    // 2) Charger les avis pending de l'utilisateur actuel (si connecté)
+    let pendingData = [];
+    if (currentUserData) {
+      const { data: pData } = await sb
+        .from('reviews')
+        .select('*')
+        .eq('user_id', currentUserData.id)
+        .eq('is_approved', false)
+        .order('created_at', { ascending: false });
+      pendingData = pData || [];
+    }
+    
+    const allSupabaseReviews = [...(approvedData || []), ...pendingData];
+    
+    // 3) Charger les profils des auteurs
+    const userIds = [...new Set(allSupabaseReviews.map(r => r.user_id).filter(Boolean))];
+    let profilesMap = {};
+    if (userIds.length > 0) {
+      const { data: profiles } = await sb
+        .from('profiles')
+        .select('id, first_name, email, avatar_url')
+        .in('id', userIds);
+      (profiles || []).forEach(p => { profilesMap[p.id] = p; });
+    }
+    
+    // 4) Charger toutes les replies des avis chargés
+    const reviewIds = allSupabaseReviews.map(r => r.id);
+    let allRepliesData = [];
+    if (reviewIds.length > 0) {
+      const { data: replies } = await sb
+        .from('review_replies')
+        .select('*, profiles:author_id(id, first_name, email, role, avatar_url)')
+        .in('review_id', reviewIds);
+      allRepliesData = replies || [];
+    }
+    
+    // 5) Transformer en format compatible avec le rendu existant
+    const afyaReviews = allSupabaseReviews.map(r => {
+      const profile = profilesMap[r.user_id];
+      const name = profile?.first_name || profile?.email?.split('@')[0] || 'Anonymous';
+      const reviewReplies = allRepliesData.filter(rep => rep.review_id === r.id);
+      return {
+        id: r.id,
+        name: name,
+        city: '', // pas dans la table, optionnel
+        title: r.title,
+        body: r.body,
+        stars: r.stars,
+        date: new Date(r.created_at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }),
+        source: 'afya',
+        trip: r.trip_type || '🌍 Traveller',
+        helpful: r.helpful_count || 0,
+        avatar: name.substring(0,2).toUpperCase(),
+        avatarUrl: profile?.avatar_url,
+        color: avatarColors[Math.floor(Math.random()*avatarColors.length)],
+        featured: r.is_featured,
+        is_approved: r.is_approved,
+        is_verified: r.is_verified,
+        is_mine: currentUserData && r.user_id === currentUserData.id,
+        replies_closed: r.replies_closed_by_author || r.replies_closed_by_staff,
+        user_id: r.user_id,
+        replies: reviewReplies.sort((a,b) => {
+          const order = { super_admin:0, admin:1, moderator:2, user:3 };
+          const aR = order[a.profiles?.role] ?? 4;
+          const bR = order[b.profiles?.role] ?? 4;
+          if (aR !== bR) return aR - bR;
+          return new Date(b.created_at) - new Date(a.created_at);
+        })
+      };
+    });
+    
+    // 6) Utiliser uniquement les vrais avis AFYA
+    allReviews = afyaReviews;
+    console.log(`✅ ${afyaReviews.length} avis AFYA chargés`);
+
+    // 7) Mettre à jour les stats dynamiques
+    updateReviewStats();
+    renderRatingBars();
+    renderMainStars();
+  } catch (e) {
+    console.error('❌ Exception loading reviews:', e);
+  }
+}
+
+function updateReviewStats() {
+  const approved = allReviews.filter(r => r.is_approved !== false);
+  const total = approved.length;
+  const avgRaw = total > 0 ? approved.reduce((s, r) => s + r.stars, 0) / total : 0;
+  const avg = total > 0 ? avgRaw.toFixed(1) : '—';
+  const recommend = total > 0 ? Math.round(approved.filter(r => r.stars >= 4).length / total * 100) + '%' : '—';
+
+  document.getElementById('trustAvgRating') && (document.getElementById('trustAvgRating').textContent = avg);
+  document.getElementById('trustRecommend') && (document.getElementById('trustRecommend').textContent = recommend);
+  document.getElementById('totalReviewCount') && (document.getElementById('totalReviewCount').textContent = total > 0 ? total.toLocaleString() : '—');
+  document.getElementById('ratingNumBig') && (document.getElementById('ratingNumBig').textContent = avg);
+  document.getElementById('mainCount') && (document.getElementById('mainCount').textContent = total > 0 ? `Based on ${total.toLocaleString()} reviews` : 'No reviews yet');
+}
+
+// ═════════ Helpers pour le formulaire d'avis ═════════
+async function loadRestosAndActsForReviewForm() {
+  const [restos, activs] = await Promise.all([
+    sb.from('restaurants').select('id, name, emoji').order('name').range(0, 99999),
+    sb.from('activities').select('id, name, emoji').order('name').range(0, 99999)
+  ]);
+  allRestosForReviews = restos.data || [];
+  allActivitiesForReviews = activs.data || [];
+  
+  const select = document.getElementById('revRelated');
+  if (!select) return;
+  
+  let html = '<option value="">— Select (optional) —</option>';
+  if (allRestosForReviews.length > 0) {
+    html += '<optgroup label="🍽️ Restaurants">';
+    allRestosForReviews.forEach(r => {
+      html += `<option value="resto:${r.id}">${r.emoji||'🍽️'} ${r.name}</option>`;
+    });
+    html += '</optgroup>';
+  }
+  if (allActivitiesForReviews.length > 0) {
+    html += '<optgroup label="🎯 Activities">';
+    allActivitiesForReviews.forEach(a => {
+      html += `<option value="act:${a.id}">${a.emoji||'🎯'} ${a.name}</option>`;
+    });
+    html += '</optgroup>';
+  }
+  select.innerHTML = html;
+}
+
+// ═════════ Système de réponses publiques ═════════
+async function toggleReplies(reviewId) {
+  const el = document.getElementById(`replies-content-${reviewId}`);
+  const btn = document.getElementById(`replies-btn-${reviewId}`);
+  if (!el) return;
+  if (el.style.display === 'block') {
+    el.style.display = 'none';
+    btn.innerHTML = btn.innerHTML.replace('▾', '▸');
+  } else {
+    el.style.display = 'block';
+    btn.innerHTML = btn.innerHTML.replace('▸', '▾');
+  }
+}
+
+async function submitPublicReply(reviewId) {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) {
+    toast('🔒 Please sign in to reply');
+    openAuthModal('signin');
+    return;
+  }
+  
+  const textarea = document.getElementById(`reply-textarea-${reviewId}`);
+  const body = textarea.value.trim();
+  if (!body) { toast('⚠️ Please write a reply'); return; }
+  
+  textarea.disabled = true;
+  const { error } = await sb.from('review_replies').insert({
+    review_id: reviewId,
+    author_id: user.id,
+    body: body
+  });
+  
+  if (error) {
+    toast(`❌ Error: ${error.message}`);
+    textarea.disabled = false;
+    return;
+  }
+  
+  toast('✅ Reply posted');
+  textarea.value = '';
+  textarea.disabled = false;
+  await loadReviewsFromSupabase();
+  renderReviews(currentFilter);
+}
+
+// ═════════ Système de notifications ═════════
+let allNotifications = [];
+
+async function loadNotifications() {
+  if (!currentUserData) return;
+  
+  const { data, error } = await sb
+    .from('notifications')
+    .select('*')
+    .eq('user_id', currentUserData.id)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  
+  if (error) {
+    console.error('❌ Error loading notifications:', error);
+    return;
+  }
+  
+  allNotifications = data || [];
+  renderNotifications();
+}
+
+function renderNotifications() {
+  const unread = allNotifications.filter(n => !n.is_read).length;
+  const badge = document.getElementById('notifBadge');
+  if (badge) {
+    badge.textContent = unread > 9 ? '9+' : unread;
+    badge.classList.toggle('show', unread > 0);
+  }
+  
+  const list = document.getElementById('notifList');
+  if (!list) return;
+  
+  if (allNotifications.length === 0) {
+    list.innerHTML = `<div class="notif-empty"><div class="notif-empty-icon">🔔</div><div>No notifications yet</div></div>`;
+    return;
+  }
+  
+  const iconMap = {
+    reply_to_review: '💬',
+    reply_to_reply: '↩️',
+    review_approved: '✅',
+    review_rejected: '❌',
+    review_featured: '⭐',
+    review_reported: '🚨',
+    replies_closed: '🔒',
+    replies_reopened: '🔓',
+    suggestion_approved: '✅',
+    suggestion_rejected: '❌',
+    report_resolved: '✅',
+    report_dismissed: '❌'
+  };
+  
+  list.innerHTML = allNotifications.map(n => {
+    const icon = iconMap[n.type] || '🔔';
+    const timeAgo = getTimeAgo(new Date(n.created_at));
+    return `
+      <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="markNotificationRead('${n.id}')">
+        <div class="notif-item-icon">${icon}</div>
+        <div class="notif-item-content">
+          <div class="notif-item-title">${escapeHtml(n.title || '')}</div>
+          <div class="notif-item-msg">${escapeHtml(n.message || '')}</div>
+          <div class="notif-item-time">${timeAgo}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getTimeAgo(date) {
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return date.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+}
+
+function toggleNotifDropdown() {
+  const dd = document.getElementById('notifDropdown');
+  if (!dd) return;
+  dd.classList.toggle('open');
+  if (dd.classList.contains('open')) {
+    loadNotifications();
+  }
+}
+
+async function markNotificationRead(notifId) {
+  await sb.from('notifications').update({ is_read: true, read_at: new Date().toISOString() }).eq('id', notifId);
+  await loadNotifications();
+}
+
+async function markAllNotificationsRead() {
+  if (!currentUserData) return;
+  await sb.from('notifications')
+    .update({ is_read: true, read_at: new Date().toISOString() })
+    .eq('user_id', currentUserData.id)
+    .eq('is_read', false);
+  await loadNotifications();
+  toast('✅ All notifications marked as read');
+}
+
+function escapeHtml(text) {
+  if (!text && text !== 0) return '';
+  const div = document.createElement('div');
+  div.textContent = String(text);
+  return div.innerHTML;
+}
+
+// Click outside pour fermer le dropdown de notifications
+document.addEventListener('click', (e) => {
+  const dd = document.getElementById('notifDropdown');
+  const btn = document.getElementById('notifBellBtn');
+  if (!dd || !btn) return;
+  if (dd.classList.contains('open') && !dd.contains(e.target) && !btn.contains(e.target)) {
+    dd.classList.remove('open');
+  }
+});
+function renderRatingBars(){
+  const approved = allReviews.filter(r => r.is_approved !== false);
+  const total = approved.length || 1;
+  const dist = {5:0,4:0,3:0,2:0,1:0};
+  approved.forEach(r => { if(dist[r.stars] !== undefined) dist[r.stars]++; });
+  document.getElementById('ratingBars').innerHTML = [5,4,3,2,1].map(n => {
+    const pct = Math.round(dist[n] / total * 100);
+    return `<div class="rbar-row"><span class="rbar-label">${n}</span><div class="rbar-track"><div class="rbar-fill" style="width:${pct}%"></div></div><span class="rbar-pct">${pct}%</span></div>`;
+  }).join('');
+}
+function renderMainStars(){
+  const approved = allReviews.filter(r => r.is_approved !== false);
+  const avg = approved.length > 0 ? approved.reduce((s,r)=>s+r.stars,0)/approved.length : 0;
+  const filled = Math.round(avg);
+  document.getElementById('mainStars').innerHTML = [1,2,3,4,5].map(n=>`<span class="star-big ${n<=filled?'':'e'}">★</span>`).join('');
+}
+function starsHtml(n){ return [1,2,3,4,5].map(i=>`<span class="rc-star-${i<=n?'f':'e'}">★</span>`).join(''); }
+function filterReviews(type,btn){
+  document.querySelectorAll('#revFilter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReviews(type,1);
+}
+function renderReviews(filter='all', page=1){
+  currentFilter = filter; reviewPage = page;
+  let list = [...allReviews];
+  if(['5','4','3','2','1'].includes(filter)) list = list.filter(r=>r.stars===parseInt(filter));
+  else if(['afya','google'].includes(filter)) list = list.filter(r=>r.source===filter);
+  else if(filter==='friends') list = list.filter(r=>r.trip.includes('Friend'));
+  else if(filter==='couple') list = list.filter(r=>r.trip.includes('Couple'));
+  else if(filter==='family') list = list.filter(r=>r.trip.includes('Family'));
+  const perPage = 9;
+  const shown = list.slice(0, page*perPage);
+  const hasMore = list.length > page*perPage;
+  const labels = {afya:'<span class="source-afya">AFYA</span>',google:'<span class="source-g">Google</span>'};
+  
+  if(shown.length === 0){
+    document.getElementById('reviewsGrid').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:56px 24px;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">✍️</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink2)">No reviews yet</div><div style="font-size:13px">Be the first to share your experience!</div></div>`;
+    document.getElementById('loadMoreBtn').style.display='none';
+    return;
+  }
+  document.getElementById('reviewsGrid').innerHTML = shown.map(r=>{
+    // Badges
+    let badges = '';
+    if (r.is_approved === false) badges += '<span class="rc-badge rc-badge-pending">⏳ Pending</span>';
+    if (r.is_mine) badges += '<span class="rc-badge rc-badge-yours">YOU</span>';
+    if (r.is_verified) badges += '<span class="rc-badge rc-badge-verified">✓ Verified visit</span>';
+    
+    // Avatar
+    const avatarStyle = r.avatarUrl 
+      ? `background-image:url('${r.avatarUrl}');background-size:cover;background-position:center` 
+      : `background:${r.color}`;
+    const avatarContent = r.avatarUrl ? '' : r.avatar;
+    
+    // Replies (uniquement pour les avis AFYA Supabase)
+    let repliesHtml = '';
+    if (r.source === 'afya' && r.id && typeof r.id === 'string') {
+      const replies = r.replies || [];
+      const replyCount = replies.length;
+      const closed = r.replies_closed;
+      
+      let repliesContent = '';
+      if (replies.length > 0) {
+        repliesContent = '<div class="rc-replies-list">' + replies.map(rep => {
+          const role = rep.profiles?.role;
+          const name = rep.profiles?.first_name || rep.profiles?.email?.split('@')[0] || 'User';
+          const repDate = new Date(rep.created_at).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+          let roleClass = '';
+          let roleLabel = '';
+          if (role === 'super_admin') { roleClass = 'role-super'; roleLabel = '<span class="rc-reply-role super">👑 SUPER ADMIN</span>'; }
+          else if (role === 'admin') { roleClass = 'role-admin'; roleLabel = '<span class="rc-reply-role admin">ADMIN</span>'; }
+          else if (role === 'moderator') { roleClass = 'role-mod'; roleLabel = '<span class="rc-reply-role mod">MOD</span>'; }
+          return `
+            <div class="rc-reply ${roleClass}">
+              <div class="rc-reply-head">
+                <span class="rc-reply-author">${escapeHtml(name)}</span>
+                ${roleLabel}
+                <span class="rc-reply-time">${repDate}</span>
+              </div>
+              <div class="rc-reply-body">${escapeHtml(rep.body)}</div>
+            </div>
+          `;
+        }).join('') + '</div>';
+      }
+      
+      // Formulaire de réponse
+      let replyFormHtml = '';
+      if (closed) {
+        replyFormHtml = '<div class="rc-reply-closed">🔒 Replies are closed on this review.</div>';
+      } else {
+        replyFormHtml = `
+          <div class="rc-reply-form">
+            <textarea class="rc-reply-textarea" id="reply-textarea-${r.id}" placeholder="Write a reply..."></textarea>
+            <button class="rc-reply-submit" onclick="submitPublicReply('${r.id}')">Reply</button>
+          </div>
+        `;
+      }
+      
+      repliesHtml = `
+        <div class="rc-replies-section">
+          <button class="rc-replies-toggle" id="replies-btn-${r.id}" onclick="toggleReplies('${r.id}')">
+            ▸ ${replyCount > 0 ? `Show ${replyCount} repl${replyCount > 1 ? 'ies' : 'y'}` : '+ Add a reply'}
+          </button>
+          <div id="replies-content-${r.id}" style="display:none">
+            ${repliesContent}
+            ${replyFormHtml}
+          </div>
+        </div>
+      `;
+    }
+    
+    return `
+    <div class="review-card ${r.featured?'featured':''}" style="${r.is_approved===false ? 'opacity:.75;border-style:dashed' : ''}">
+      <div class="rc-top">
+        <div class="rc-user">
+          <div class="rc-avatar" style="${avatarStyle}">${avatarContent}</div>
+          <div>
+            <div class="rc-name">${r.name}${badges}</div>
+            <div class="rc-meta">${r.city || ''} ${r.city ? '·' : ''} ${r.trip}</div>
+          </div>
+        </div>
+        <div>${labels[r.source]||''}</div>
+      </div>
+      <div class="rc-stars">${starsHtml(r.stars)}</div>
+      <div class="rc-title">${r.title}</div>
+      <div class="rc-body">${r.body}</div>
+      <div class="rc-footer">
+        <div class="rc-date">${r.date}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="rc-trip">${r.trip}</span>
+          <button class="rc-helpful" onclick="markHelpful('${r.id}',this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14z"/></svg>Helpful (${r.helpful})</button>
+        </div>
+      </div>
+      ${repliesHtml}
+    </div>`;
+  }).join('');
+  document.getElementById('loadMoreBtn').style.display = hasMore?'':'none';
+}
+function markHelpful(id, btn){
+  const r = allReviews.find(x=>x.id===id);
+  if(r){ r.helpful++; btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14z"/></svg>Helpful (${r.helpful})`; }
+}
+function loadMoreReviews(){ renderReviews(currentFilter, reviewPage+1); }
+
+// ═════════════════════ INIT ═════════════════════
+mountLogos();
+renderLangGrid();
+renderMainStars();
+renderRatingBars();
+renderReviews('all',1);
+renderActivities();
+filterRestos();
+
+// Charge les avis depuis Supabase au démarrage (de manière async)
+loadReviewsFromSupabase().then(() => {
+  renderReviews(currentFilter, 1);
+});
+
+// Charge les restos/activités pour le dropdown du formulaire d'avis
+loadRestosAndActsForReviewForm();
+// ═════════ Gestion des URL params ?write_review=1&restaurant_id=XXX ═════════
+(async () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('write_review') !== '1') return;
+  
+  const restaurantId = urlParams.get('restaurant_id');
+  const activityId = urlParams.get('activity_id');
+  
+  // Attendre que tout soit chargé
+  setTimeout(async () => {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) {
+      toast('🔒 Please sign in to write a review');
+      setTimeout(() => openAuthModal('signin'), 300);
+      return;
+    }
+    
+    // S'assurer que le dropdown est rempli
+    await loadRestosAndActsForReviewForm();
+    
+    // Pré-sélectionner le resto/activité dans le dropdown
+    const select = document.getElementById('revRelated');
+    if (select) {
+      if (restaurantId) select.value = `resto:${restaurantId}`;
+      else if (activityId) select.value = `act:${activityId}`;
+    }
+    
+    // Scroller vers la section Reviews
+    const reviewsSection = document.getElementById('reviews');
+    if (reviewsSection) reviewsSection.scrollIntoView({ behavior: 'smooth' });
+    
+    // Ouvrir la modal
+    setTimeout(() => {
+      document.getElementById('reviewModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }, 600);
+  }, 1000);
+})();
+// ═══ Persistance du toggle nightlife (planner) ═══
+(function setupNightlifeToggle() {
+  function init() {
+    const toggle = document.getElementById('wantsNightlife');
+    if (!toggle) return;
+    const saved = localStorage.getItem('afya_wants_nightlife') === 'true';
+    toggle.checked = saved;
+    toggle.addEventListener('change', () => {
+      localStorage.setItem('afya_wants_nightlife', toggle.checked);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // City autocomplete — shows only cities already in the DB
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.CityAC) CityAC.init('citySel');
+    });
+  } else {
+    if (window.CityAC) CityAC.init('citySel');
+  }
+})();
+
+// ────────────────────────────────────────────────────────────────────
+// Dynamic UI — count-up stats + skeleton helpers + MutationObserver
+// qui attache l'animation reveal aux nouveaux noeuds ajoutés par
+// les filtres (pagination, re-render).
+// ────────────────────────────────────────────────────────────────────
+(function(){
+  // Count-up pour toutes les stats numériques existantes (data-count-target)
+  function animateCount(el){
+    const target = parseFloat(el.dataset.countTarget);
+    if (isNaN(target)) return;
+    const duration = 1200;
+    const start = performance.now();
+    const startVal = 0;
+    function step(now){
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const v = Math.round(startVal + (target - startVal) * eased);
+      el.textContent = v.toLocaleString();
+      if (t < 1) requestAnimationFrame(step);
+      else el.classList.add('flash');
+    }
+    requestAnimationFrame(step);
+  }
+  function runCountUps(){
+    document.querySelectorAll('[data-count-target]').forEach(el => {
+      if (el._counted) return;
+      el._counted = true;
+      // Only animate if visible
+      const io = new IntersectionObserver(ents => {
+        for (const e of ents) if (e.isIntersecting) { animateCount(e.target); io.disconnect(); }
+      }, { threshold: .3 });
+      io.observe(el);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runCountUps);
+  else setTimeout(runCountUps, 100);
+
+  // Re-attach reveal to future nodes (filters re-render, pagination)
+  if (window.IntersectionObserver) {
+    const io2 = new IntersectionObserver(ents => {
+      for (const e of ents) if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); }
+    }, { threshold: .08, rootMargin: '0px 0px -40px 0px' });
+    const mo = new MutationObserver(muts => {
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (n.nodeType === 1 && n.classList && n.classList.contains('reveal') && !n.classList.contains('in')) io2.observe(n);
+      }
+    });
+    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+// Skeleton helper: renvoie N "sk-card" pour remplir une grille
+function _renderSkeletons(n){
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    html += '<div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body">' +
+            '<div class="sk-row" style="width:70%"></div>' +
+            '<div class="sk-row" style="width:40%;height:10px"></div>' +
+            '<div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div>' +
+            '</div></div>';
+  }
+  return html;
+}
+
+
+
+// ═══════════════════════════════════════════════════════════
+// HÔTEL — helpers (point de départ des jours 2+)
+// ═══════════════════════════════════════════════════════════
+function _setHotelFeedback(msg, kind){
+  const el = document.getElementById('hotelFeedback');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = kind === 'warn' ? '#B45309' : 'var(--ink3)';
+}
+async function _loadUserHotels(){
+  try {
+    const { data: { user } } = await window.sb.auth.getUser();
+    const picker  = document.getElementById('hotelPicker');
+    const saveBtn = document.getElementById('saveHotelBtn');
+    if (!picker) return;
+    if (!user) { picker.style.display='none'; if (saveBtn) saveBtn.style.display='none'; return; }
+    if (saveBtn) saveBtn.style.display = '';
+    const { data } = await window.sb.from('hotels')
+      .select('id,name,address,latitude,longitude,is_default')
+      .eq('user_id', user.id)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: false });
+    window._userHotels = data || [];
+    if (!data || data.length === 0) { picker.style.display='none'; return; }
+    picker.style.display = '';
+    picker.innerHTML = '<option value="">Choose a saved hotel, or type a new one below…</option>' +
+      data.map(h => '<option value="'+h.id+'">🏨 '+h.name+(h.is_default ? ' (default)' : '')+'</option>').join('');
+    const def = data.find(h => h.is_default);
+    if (def) {
+      picker.value = def.id;
+      document.getElementById('hotelAddress').value = def.address || def.name;
+      window._pickedHotel = def;
+      _setHotelFeedback('🏨 ' + def.name, 'ok');
+    }
+  } catch (e) { /* silent */ }
+}
+function _onHotelPick(){
+  const picker = document.getElementById('hotelPicker');
+  const input  = document.getElementById('hotelAddress');
+  const v = picker.value;
+  if (!v) { window._pickedHotel = null; input.value = ''; _setHotelFeedback('Enter a hotel address', 'ok'); return; }
+  const h = (window._userHotels || []).find(x => x.id === v);
+  if (h) {
+    input.value = h.address || h.name;
+    window._pickedHotel = h;
+    _setHotelFeedback('🏨 ' + h.name, 'ok');
+  }
+}
+// Hook save hotel + "Same as start" button
+document.addEventListener('click', async function(ev){
+  const saveT = ev.target.closest && ev.target.closest('#saveHotelBtn');
+  if (saveT) {
+    const addr = (document.getElementById('hotelAddress')?.value || '').trim();
+    if (!addr) { _setHotelFeedback('Enter a hotel address first.', 'warn'); return; }
+    const name = (prompt('Name for this hotel (e.g. Lutetia, Airbnb Marais):', addr.split(',')[0].trim()) || '').trim();
+    if (!name) return;
+    const g = await _geocodeAddress(addr);
+    if (!g) { _setHotelFeedback('Could not locate that address.', 'warn'); return; }
+    try {
+      const { data: { user } } = await window.sb.auth.getUser();
+      if (!user) { _setHotelFeedback('Sign in first to save it.', 'warn'); return; }
+      const isFirst = (window._userHotels || []).length === 0;
+      const city = (document.getElementById('citySel')?.value || 'Paris').trim();
+      const { error } = await window.sb.from('hotels').insert({
+        user_id: user.id, name, address: addr, city,
+        latitude: g.lat, longitude: g.lon,
+        is_default: isFirst
+      });
+      if (error) _setHotelFeedback('Save failed: ' + error.message, 'warn');
+      else {
+        _setHotelFeedback('Saved as "' + name + '" ✓', 'ok');
+        await _loadUserHotels();
+      }
+    } catch (e) { _setHotelFeedback('Save failed.', 'warn'); }
+  }
+  const sameT = ev.target.closest && ev.target.closest('#sameAsStartBtn');
+  if (sameT) {
+    const startAddr = (document.getElementById('startAddress')?.value || '').trim();
+    if (!startAddr) { _setHotelFeedback('Set a start address first.', 'warn'); return; }
+    document.getElementById('hotelAddress').value = startAddr;
+    const pickedStart = window._pickedLoc;
+    if (pickedStart) {
+      window._pickedHotel = { name: pickedStart.label || 'Start', address: pickedStart.address,
+                               latitude: pickedStart.latitude, longitude: pickedStart.longitude };
+      _setHotelFeedback('🏨 Same as your start address', 'ok');
+    } else {
+      _setHotelFeedback('Will use the start address as hotel location.', 'ok');
+    }
+  }
+});
+
+
+// ═══════════════════════════════════════════════════════════
+// 📤 PARTAGE DE PLAN — génère un slug court, insère en DB, montre l'URL
+// ═══════════════════════════════════════════════════════════
+function _generateSlug(len) {
+  // nanoid-light : 8 caractères lisibles, pas de confusion 0/O 1/l
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+  let out = '';
+  const n = len || 8;
+  const arr = new Uint32Array(n);
+  (window.crypto || window.msCrypto).getRandomValues(arr);
+  for (let i = 0; i < n; i++) out += alphabet[arr[i] % alphabet.length];
+  return out;
+}
+
+async function sharePlan() {
+  const result = window._lastPlanResult;
+  if (!result) {
+    toast('Generate a plan first');
+    return;
+  }
+  // Ouvre le modal pré-partage (titre + expiration), insert à la validation
+  const city = result.preferences?.city || 'Paris';
+  const defaultTitle = (result.multiDay ? 'A ' + (result.days?.length || 1) + '-day trip to ' : 'A day in ') + city;
+  _showPreShareModal(defaultTitle, city, result);
+}
+
+function _showPreShareModal(defaultTitle, city, result) {
+  const old = document.getElementById('preShareModal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'preShareModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px';
+  modal.innerHTML = '' +
+    '<div style="background:var(--sur);border-radius:20px;padding:36px;max-width:480px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative">' +
+    '  <button onclick="document.getElementById(\'preShareModal\').remove()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:24px;color:var(--ink3);cursor:pointer;line-height:1">×</button>' +
+    '  <div style="font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:10px">Share this plan</div>' +
+    '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:20px"><em>Ready to share</em></h2>' +
+    '  <label style="display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px">Title</label>' +
+    '  <input id="preShareTitle" type="text" value="' + defaultTitle.replace(/"/g,'&quot;') + '" maxlength="120" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-family:var(--ui);font-size:13px;background:var(--bg2);color:var(--ink);margin-bottom:20px"/>' +
+    '  <label style="display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px">Link expires in</label>' +
+    '  <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap">' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="0" checked style="margin-right:6px">Never</label>' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="7" style="margin-right:6px">7 days</label>' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="30" style="margin-right:6px">30 days</label>' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="90" style="margin-right:6px">90 days</label>' +
+    '  </div>' +
+    '  <div style="display:flex;gap:8px;justify-content:flex-end">' +
+    '    <button onclick="document.getElementById(\'preShareModal\').remove()" style="padding:11px 22px;background:transparent;color:var(--ink2);border:1px solid var(--border);border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer">Cancel</button>' +
+    '    <button onclick="_submitShare()" style="padding:11px 22px;background:var(--sage);color:white;border:none;border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer">Generate link</button>' +
+    '  </div>' +
+    '</div>';
+  // Inject style for radio labels if not yet present
+  if (!document.getElementById('preShareStyle')) {
+    const st = document.createElement('style');
+    st.id = 'preShareStyle';
+    st.textContent = '.exp-opt{display:inline-flex;align-items:center;padding:9px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:100px;font-family:var(--ui);font-size:12px;cursor:pointer;color:var(--ink2)}.exp-opt:has(input:checked){background:var(--sage);color:white;border-color:var(--sage)}';
+    document.head.appendChild(st);
+  }
+  document.body.appendChild(modal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+  // Store context on window for _submitShare()
+  window._preShareCtx = { defaultTitle, city, result };
+}
+
+async function _submitShare() {
+  const ctx = window._preShareCtx;
+  if (!ctx) return;
+  const titleEl = document.getElementById('preShareTitle');
+  const expEl = document.querySelector('input[name="preShareExp"]:checked');
+  const title = (titleEl?.value || ctx.defaultTitle).trim().slice(0, 120) || ctx.defaultTitle;
+  const expDays = parseInt(expEl?.value || '0', 10);
+  const expires_at = expDays > 0 ? new Date(Date.now() + expDays * 24 * 3600 * 1000).toISOString() : null;
+
+  // Retire le modal pré-partage
+  document.getElementById('preShareModal')?.remove();
+
+  // Récupère l'utilisateur
+  let user = null, authorName = null;
+  try {
+    const { data: { user: u } } = await sb.auth.getUser();
+    user = u;
+    if (user) {
+      const { data: prof } = await sb.from('profiles').select('first_name').eq('id', user.id).maybeSingle();
+      authorName = prof?.first_name || user.email?.split('@')[0] || null;
+    }
+  } catch(e) {}
+
+  // Génère un slug unique (retry 3x)
+  let slug = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const candidate = _generateSlug(8);
+    const { data: existing } = await sb.from('shared_plans').select('slug').eq('slug', candidate).maybeSingle();
+    if (!existing) { slug = candidate; break; }
+  }
+  if (!slug) { toast('Could not generate a unique link, retry'); return; }
+
+  const { error } = await sb.from('shared_plans').insert({
+    slug,
+    author_id: user?.id || null,
+    author_name: authorName,
+    title,
+    city: ctx.city,
+    is_multiday: !!ctx.result.multiDay,
+    payload: ctx.result,
+    expires_at
+  });
+  if (error) { toast('Share failed: ' + error.message); return; }
+
+  const url = window.location.origin + '/plan.html?id=' + slug;
+  _showShareModal(url, title, expires_at);
+}
+
+function _showShareModal(url, title, expiresAt) {
+  // Supprime un ancien modal s'il existe
+  const old = document.getElementById('shareModal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'shareModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px';
+  modal.innerHTML = '' +
+    '<div style="background:var(--sur);border-radius:20px;padding:36px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative">' +
+    '  <button onclick="document.getElementById(\'shareModal\').remove()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:24px;color:var(--ink3);cursor:pointer;line-height:1">×</button>' +
+    '  <div style="font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:10px">Your plan is ready to share</div>' +
+    '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:8px"><em>' + title + '</em></h2>' +
+    '  <p style="color:var(--ink3);font-size:13px;margin-bottom:12px">Anyone with this link can see the plan. No account needed.</p>' +
+    (expiresAt ? ('  <p style="color:var(--gold);font-size:12px;margin-bottom:16px;font-family:var(--ui);font-weight:600">⏱ Expires on ' + new Date(expiresAt).toLocaleDateString() + '</p>') : '  <p style="color:var(--ink3);font-size:12px;margin-bottom:16px;font-family:var(--ui)">⏱ Never expires</p>') +
+    '  <div style="display:flex;gap:8px;margin-bottom:16px">' +
+    '    <input id="shareUrlInput" type="text" readonly value="' + url + '" style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-family:var(--ui);font-size:12px;background:var(--bg2);color:var(--ink)"/>' +
+    '    <button onclick="_copyShareUrl()" style="padding:12px 20px;background:var(--sage);color:white;border:none;border-radius:10px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">Copy</button>' +
+    '  </div>' +
+    '  <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '    <a href="https://wa.me/?text=' + encodeURIComponent(title + ' — ' + url) + '" target="_blank" rel="noopener" style="padding:10px 16px;background:#25D366;color:white;border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px">💬 WhatsApp</a>' +
+    '    <a href="mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent('I built this plan for us: ' + url) + '" style="padding:10px 16px;background:var(--ink);color:white;border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px">✉️ Email</a>' +
+    '    <a href="/plan.html?id=' + url.split('id=')[1] + '" target="_blank" rel="noopener" style="padding:10px 16px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px">👀 Preview</a>' +
+    '  </div>' +
+    '</div>';
+  document.body.appendChild(modal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+}
+
+async function _copyShareUrl() {
+  const input = document.getElementById('shareUrlInput');
+  if (!input) return;
+  try {
+    await navigator.clipboard.writeText(input.value);
+    toast('Link copied ✓');
+  } catch(e) {
+    input.select();
+    document.execCommand('copy');
+    toast('Link copied ✓');
+  }
+}
+
+</script>
+</body>
+</html>
