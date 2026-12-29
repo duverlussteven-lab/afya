@@ -965,6 +965,10 @@ console.log('✅ Supabase connected');
 // ═════════════════════ AUTHENTICATION ═════════════════════
 
 let currentUser = null;
+let currentUserData = null;
+let currentUserProfile = null;
+let restos = [];
+let activities = [];
 let authMode = 'signin'; // 'signin' ou 'signup'
 
 // Ouvre le modal d'auth
@@ -1868,7 +1872,6 @@ function addAll(){
 }
 
 // ═════════════════════ ACTIVITIES SECTION ═════════════════════
-const activities = [];
 let actFilter = 'all';
 
 // ═══ Price breakdown rendering ═══
@@ -2181,7 +2184,6 @@ renderActivities();
 function addAct(btn,name){ btn.textContent='✓ Added'; btn.classList.add('added'); btn.disabled=true; toast(`"${name}" added!`); }
 
 // ═════════════════════ RESTAURANTS ═════════════════════
-const restos = [];
 let restoSort = 'rating';
 function sortRestos(key, btn){
   restoSort = key;
@@ -2299,8 +2301,6 @@ let reviewPage = 1;
 
 // Uniquement les vrais avis Supabase — chargés via loadReviewsFromSupabase()
 let allReviews = [];
-let currentUserData = null; // user connecté
-let currentUserProfile = null; // son profil (avec rôle)
 let allRestosForReviews = []; // pour le dropdown du formulaire
 let allActivitiesForReviews = []; // pour le dropdown du formulaire
 
