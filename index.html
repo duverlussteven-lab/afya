@@ -854,6 +854,18 @@ footer{background:var(--ink);padding:60px 52px 32px}
           </div>
         </div>
 
+        <!-- Adresse de départ : le filtre distance en avait besoin pour fonctionner -->
+        <div class="form-group" style="margin-bottom:20px">
+          <label for="startAddress" data-i18n="flabel_start_address">📍 Starting address (optional)</label>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input type="text" id="startAddress" style="flex:1" autocomplete="off"
+                   placeholder="e.g. 12 rue de Rivoli, 75001 Paris — leave empty to use city centre">
+            <button type="button" id="useMyLocationBtn" class="action-btn" style="padding:0 14px;white-space:nowrap" title="Use my current GPS location" data-i18n-title="start_address_gps_title">📡</button>
+            <button type="button" id="saveHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save as my home address" data-i18n-title="start_address_save_title">💾</button>
+          </div>
+          <div id="startAddressFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
+        </div>
+
         <div class="section-divider"><span data-i18n="label_budget">Budget</span></div>
         <div class="form-grid-2">
           <div class="form-group"><label data-i18n="flabel_min">Minimum</label>
@@ -1797,11 +1809,22 @@ async function generate(){
       const nightlife = document.getElementById('wantsNightlife')?.checked||false;
       const isStudent = document.getElementById('isStudent')?.checked||false;
       const freeActsOnly = document.getElementById('freeActsOnly')?.checked||false;
+      // Adresse de départ : géocode à la volée si l'utilisateur a saisi quelque
+      // chose. Sinon on garde userLat/userLng à null → le planner retombe sur
+      // la distance_km stockée (centre ville).
+      let userLat = null, userLng = null;
+      const addrInput = (document.getElementById('startAddress')?.value || '').trim();
+      if (addrInput) {
+        const g = await _geocodeAddress(addrInput);
+        if (g) { userLat = g.lat; userLng = g.lon; _setStartFeedback('Starting point: ' + g.displayName, 'ok'); }
+        else { _setStartFeedback('Could not locate that address. Using city centre.', 'warn'); }
+      }
 
       const result = await window.AfyaAI.generatePlan({
         city:cityName, date, leaveAt:leave, returnBy:returnT,
         group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
-        categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly
+        categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly,
+        userLat, userLng
       });
 
       document.getElementById('resTitle').innerHTML = multi
@@ -1851,6 +1874,93 @@ const activities = [];
 let actFilter = 'all';
 
 // ═══ Price breakdown rendering ═══
+// ────────────────────────────────────────────────────────────────────
+// Adresse de départ : géocodage Nominatim OSM, cache local, feedback.
+// ────────────────────────────────────────────────────────────────────
+const _geocodeCache = new Map();
+async function _geocodeAddress(q){
+  if (!q || q.length < 3) return null;
+  const key = q.toLowerCase().trim();
+  if (_geocodeCache.has(key)) return _geocodeCache.get(key);
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q);
+    const r = await fetch(url, { headers: { 'Accept-Language': (navigator.language || 'en') } });
+    if (!r.ok) return null;
+    const arr = await r.json();
+    if (!arr || !arr.length) { _geocodeCache.set(key, null); return null; }
+    const g = { lat: parseFloat(arr[0].lat), lon: parseFloat(arr[0].lon), displayName: arr[0].display_name };
+    _geocodeCache.set(key, g);
+    return g;
+  } catch (e) { return null; }
+}
+function _setStartFeedback(msg, kind){
+  const el = document.getElementById('startAddressFeedback');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = kind === 'ok' ? 'var(--sage, #6D8F82)' : kind === 'warn' ? '#C68A3C' : 'var(--ink3)';
+}
+
+// Au chargement : si l'utilisateur est connecté et a enregistré une adresse
+// home_address sur son profil, pré-remplir l'input et le flag "save".
+(function initStartAddressFromProfile(){
+  async function load(){
+    try {
+      if (!window.sb) return;
+      const { data: { user } } = await window.sb.auth.getUser();
+      const input = document.getElementById('startAddress');
+      const saveBtn = document.getElementById('saveHomeAddrBtn');
+      if (!input) return;
+      if (user) {
+        const { data } = await window.sb.from('profiles').select('home_address').eq('id', user.id).single();
+        if (data && data.home_address) {
+          input.value = data.home_address;
+          _setStartFeedback('Loaded from your profile', 'ok');
+        }
+        if (saveBtn) saveBtn.style.display = 'inline-block';
+      }
+    } catch (e) { /* silent */ }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
+})();
+
+// Save-as-home + GPS buttons wiring
+document.addEventListener('click', async function(ev){
+  const target = ev.target.closest && ev.target.closest('#saveHomeAddrBtn');
+  if (target) {
+    const addr = (document.getElementById('startAddress')?.value || '').trim();
+    if (!addr) { _setStartFeedback('Enter an address first.', 'warn'); return; }
+    const g = await _geocodeAddress(addr);
+    if (!g) { _setStartFeedback('Could not locate that address.', 'warn'); return; }
+    try {
+      const { data: { user } } = await window.sb.auth.getUser();
+      if (!user) { _setStartFeedback('Sign in first to save it.', 'warn'); return; }
+      const { error } = await window.sb.from('profiles').update({
+        home_address: addr, home_latitude: g.lat, home_longitude: g.lon
+      }).eq('id', user.id);
+      if (error) _setStartFeedback('Save failed: ' + error.message, 'warn');
+      else _setStartFeedback('Saved as your home address ✓', 'ok');
+    } catch (e) { _setStartFeedback('Save failed.', 'warn'); }
+  }
+  const gps = ev.target.closest && ev.target.closest('#useMyLocationBtn');
+  if (gps) {
+    if (!navigator.geolocation) { _setStartFeedback('Geolocation not available.', 'warn'); return; }
+    _setStartFeedback('Getting your location…', 'ok');
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude);
+        const j = await r.json();
+        if (j && j.display_name) {
+          document.getElementById('startAddress').value = j.display_name;
+          _setStartFeedback('Starting point: ' + j.display_name, 'ok');
+        } else {
+          _setStartFeedback('Got your coordinates but no address found.', 'warn');
+        }
+      } catch(e){ _setStartFeedback('Reverse geocoding failed.', 'warn'); }
+    }, err => _setStartFeedback('Location denied: ' + err.message, 'warn'), { timeout: 8000 });
+  }
+});
+
 function renderPriceBreakdown(bd, isStudent){
   const el = document.getElementById('priceBreakdown');
   if (!el || !bd) { if(el) el.style.display='none'; return; }

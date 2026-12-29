@@ -365,11 +365,18 @@
       const restoFitsBudget = priceMin <= prefs.budgetMax && priceMax >= prefs.budgetMin;
       if (!restoFitsBudget) return false;
       
-      // Filtre rayon (si distance_km pré-calculée)
-      if (r.distance_km !== null && r.distance_km !== undefined) {
-        const dist = parseFloat(r.distance_km);
-        if (!isNaN(dist) && dist > prefs.radius) return false;
+      // Filtre rayon : prioriser l'adresse de départ user si fournie, sinon
+      // fallback sur distance_km stockée (centre ville).
+      let distForRadius = null;
+      if (prefs.userLat != null && prefs.userLng != null && r.latitude && r.longitude) {
+        distForRadius = haversineDistance(prefs.userLat, prefs.userLng, r.latitude, r.longitude);
+      } else if (r.distance_km != null) {
+        const d = parseFloat(r.distance_km);
+        if (!isNaN(d)) distForRadius = d;
       }
+      if (distForRadius != null && distForRadius > prefs.radius) return false;
+      // On stocke pour le scoring (évite un double calcul)
+      if (distForRadius != null) r._distToUser = distForRadius;
       
       return true;
     });
@@ -395,11 +402,16 @@
       // ici on veut la gratuité pour TOUT LE MONDE, donc price == 0 strict.)
       if (prefs.freeActsOnly === true && price > 0) return false;
       
-      // Filtre rayon (haversine si lat/lng dispo, sinon on garde)
-      if (a.latitude && a.longitude && prefs.userLat && prefs.userLng) {
-        const dist = haversineDistance(prefs.userLat, prefs.userLng, a.latitude, a.longitude);
-        if (dist !== null && dist > prefs.radius) return false;
+      // Filtre rayon : prioriser userLat/userLng, sinon distance_km stockée.
+      let distForRadius = null;
+      if (prefs.userLat != null && prefs.userLng != null && a.latitude && a.longitude) {
+        distForRadius = haversineDistance(prefs.userLat, prefs.userLng, a.latitude, a.longitude);
+      } else if (a.distance_km != null) {
+        const d = parseFloat(a.distance_km);
+        if (!isNaN(d)) distForRadius = d;
       }
+      if (distForRadius != null && distForRadius > prefs.radius) return false;
+      if (distForRadius != null) a._distToUser = distForRadius;
       
       // Filtre Nightlife
       if (a.is_nightlife === true) {
@@ -426,7 +438,7 @@
     const priceMid   = (priceMin + priceMax) / 2;
     const budgetRange = Math.max(prefs.budgetMax - prefs.budgetMin, 10);
     const budgetFit  = Math.max(0, 1 - Math.abs(priceMid - prefs.budgetMax * 0.5) / budgetRange);
-    const dist       = parseFloat(r.distance_km);
+    const dist       = r._distToUser != null ? r._distToUser : parseFloat(r.distance_km);
     const distScore  = (!isNaN(dist) && prefs.radius > 0) ? Math.max(0, 1 - dist / prefs.radius) : 0.5;
     const suitScore  = (r.suitable_for && Array.isArray(r.suitable_for) && r.suitable_for.length)
                        ? (r.suitable_for.includes(prefs.group) ? 1 : 0.4) : 0.5;
@@ -449,7 +461,7 @@
     const price      = parseFloat(a.price) || 0;
     const budgetRange = Math.max(prefs.budgetMax - prefs.budgetMin, 10);
     const budgetFit  = price === 0 ? 1 : Math.max(0, 1 - Math.abs(price - prefs.budgetMax * 0.25) / budgetRange);
-    const dist       = parseFloat(a.distance_km);
+    const dist       = a._distToUser != null ? a._distToUser : parseFloat(a.distance_km);
     const distScore  = (!isNaN(dist) && prefs.radius > 0) ? Math.max(0, 1 - dist / prefs.radius) : 0.5;
     const suitScore  = (a.suitable_for && Array.isArray(a.suitable_for) && a.suitable_for.length)
                        ? (a.suitable_for.includes(prefs.group) ? 1 : 0.4) : 0.5;
@@ -976,6 +988,8 @@
         pace: 'balanced',
         budgetMin: 0,
         budgetMax: 500,
+        userLat: null,
+        userLng: null,
         categories: ['Food','Outdoors','Culture','Sports','Sightseeing','Nightlife','Wellness','Shopping','Shows'],
         radius: 15,
         wantsNightlife: false,
