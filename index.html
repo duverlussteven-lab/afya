@@ -1765,8 +1765,8 @@ async function loadFilterCounts() {
   if (!window.sb) return;
   try {
     const [r, a] = await Promise.all([
-      sb.from('restaurants').select('cuisine,postal_code').eq('city','Paris'),
-      sb.from('activities').select('tag,postal_code').eq('city','Paris')
+      sb.from('restaurants').select('cuisine,postal_code').eq('city','Paris').range(0, 99999),
+      sb.from('activities').select('tag,postal_code').eq('city','Paris').range(0, 99999)
     ]);
     const restoByCuisine = {}, restoByPostal = {};
     for (const x of (r.data || [])) {
@@ -2788,8 +2788,8 @@ function updateReviewStats() {
 // ═════════ Helpers pour le formulaire d'avis ═════════
 async function loadRestosAndActsForReviewForm() {
   const [restos, activs] = await Promise.all([
-    sb.from('restaurants').select('id, name, emoji').order('name'),
-    sb.from('activities').select('id, name, emoji').order('name')
+    sb.from('restaurants').select('id, name, emoji').order('name').range(0, 99999),
+    sb.from('activities').select('id, name, emoji').order('name').range(0, 99999)
   ]);
   allRestosForReviews = restos.data || [];
   allActivitiesForReviews = activs.data || [];

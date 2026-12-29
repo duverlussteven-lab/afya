@@ -323,7 +323,8 @@
       const { data: restaurants, error: restErr } = await window.sb
         .from('restaurants')
         .select('*')
-        .in('city', uniqueVariants);
+        .in('city', uniqueVariants)
+        .range(0, 99999);
       
       if (restErr) console.warn('AfyaAI: restaurants fetch error', restErr);
       
@@ -331,7 +332,8 @@
       const { data: activities, error: actErr } = await window.sb
         .from('activities')
         .select('*')
-        .in('city', uniqueVariants);
+        .in('city', uniqueVariants)
+        .range(0, 99999);
       
       if (actErr) console.warn('AfyaAI: activities fetch error', actErr);
       

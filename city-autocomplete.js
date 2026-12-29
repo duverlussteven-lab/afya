@@ -89,8 +89,8 @@
 
     try {
       const [r1, r2] = await Promise.all([
-        sb.from('restaurants').select('city, country, postal_code').not('city', 'is', null),
-        sb.from('activities').select('city, country, postal_code').not('city', 'is', null)
+        sb.from('restaurants').select('city, country, postal_code').not('city', 'is', null).range(0, 99999),
+        sb.from('activities').select('city, country, postal_code').not('city', 'is', null).range(0, 99999)
       ]);
 
       const cSet = new Set();
