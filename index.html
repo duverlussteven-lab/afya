@@ -381,6 +381,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--sage)}
 .sort-btns{display:flex;gap:6px;flex-wrap:wrap}
 .sort-btn{padding:6px 14px;border:1px solid var(--border);border-radius:100px;background:transparent;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--ink2);cursor:pointer;transition:all .2s}
 .sort-btn.active,.sort-btn:hover{background:var(--sage);border-color:var(--sage);color:white}
+.load-more-btn{display:block;margin:28px auto;padding:14px 32px;font-family:var(--ui);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sage);background:var(--bg);border:2px solid var(--sage);border-radius:100px;cursor:pointer;transition:all .18s}
+.load-more-btn:hover{background:var(--sage);color:white}
+.load-more-btn:disabled{opacity:.6;cursor:not-allowed;background:var(--bg2)}
 .resto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .resto-card{background:var(--sur);border-radius:var(--r);overflow:hidden;border:1px solid var(--border);transition:all .25s;cursor:pointer}
 .resto-card:hover{transform:translateY(-3px);box-shadow:0 12px 36px var(--shadow2)}
@@ -1376,94 +1379,144 @@ sb.auth.onAuthStateChange((event, session) => {
 // ═════════════════════ LOAD DATA FROM SUPABASE ═════════════════════
 
 // Charger les restaurants depuis Supabase
-async function loadRestosFromSupabase() {
-  const { data, error } = await sb.from('restaurants').select('*');
+// Pagination des restaurants : évite de charger 10k+ cartes d'un coup.
+// On fetch par pages de PAGE_SIZE triées par distance_km asc (plus proche
+// d'abord), et on ajoute un bouton "Load more" quand il en reste.
+const PAGE_SIZE_RESTOS = 400;
+let restosOffset = 0;
+let restosHasMore = true;
+let restosTotalCount = null;
 
-  if (error) {
-    console.error('❌ Error loading restaurants:', error);
-    return;
-  }
+function _mapRestoRow(r){
+  return {
+    id: r.id, emoji: r.emoji, name: r.name, cuisine: r.cuisine,
+    rating: parseFloat(r.rating), reviews: r.reviews_count,
+    dist: parseFloat(r.distance_km),
+    priceMin: parseFloat(r.price_min), priceMax: parseFloat(r.price_max),
+    bg: r.bg_color || '#E8DDD4',
+    photoUrl: r.photo_url || null, websiteUrl: r.website_url || null,
+    googleMapsUrl: r.google_maps_url || null, tripadvisorUrl: r.tripadvisor_url || null,
+    address: r.address || null, postalCode: r.postal_code || null, country: r.country || null,
+    latitude: r.latitude ? parseFloat(r.latitude) : null,
+    longitude: r.longitude ? parseFloat(r.longitude) : null,
+    showExternalLinks: r.show_external_links === true,
+    priceVerified: !!r.price_source_url,
+    openingHours: r.opening_hours || null,
+    minArrivalBeforeClose: r.min_arrival_before_close || 0,
+    topReview: { text: r.top_review_text || 'Great place!', by: r.top_review_author || 'A guest' }
+  };
+}
 
-  console.log('✅ Restaurants loaded from Supabase:', data);
+async function loadRestosFromSupabase(append) {
+  if (!append) { restos.length = 0; restosOffset = 0; restosHasMore = true; }
+  if (!restosHasMore) return;
 
-  if (data && data.length > 0) {
-    restos.length = 0;
-    data.forEach(r => {
-      restos.push({
-        id: r.id,
-        emoji: r.emoji,
-        name: r.name,
-        cuisine: r.cuisine,
-        rating: parseFloat(r.rating),
-        reviews: r.reviews_count,
-        dist: parseFloat(r.distance_km),
-        priceMin: parseFloat(r.price_min),
-        priceMax: parseFloat(r.price_max),
-        bg: r.bg_color || '#E8DDD4',
-        photoUrl: r.photo_url || null,
-        websiteUrl: r.website_url || null,
-        googleMapsUrl: r.google_maps_url || null,
-        tripadvisorUrl: r.tripadvisor_url || null,
-        address: r.address || null,
-        postalCode: r.postal_code || null,
-        country: r.country || null,
-        latitude: r.latitude ? parseFloat(r.latitude) : null,
-        longitude: r.longitude ? parseFloat(r.longitude) : null,
-        showExternalLinks: r.show_external_links === true,
-        priceVerified: !!r.price_source_url,
-        openingHours: r.opening_hours || null,
-        minArrivalBeforeClose: r.min_arrival_before_close || 0,
-        topReview: {
-          text: r.top_review_text || 'Great place!',
-          by: r.top_review_author || 'A guest'
-        }
-      });
-    });
-    filterRestos();
+  const from = restosOffset;
+  const to   = restosOffset + PAGE_SIZE_RESTOS - 1;
+
+  const { data, error, count } = await sb
+    .from('restaurants')
+    .select('*', { count: 'exact' })
+    .order('distance_km', { ascending: true, nullsFirst: false })
+    .range(from, to);
+
+  if (error) { console.error('❌ loadRestos:', error); return; }
+
+  if (typeof count === 'number') restosTotalCount = count;
+  if (data && data.length) data.forEach(r => restos.push(_mapRestoRow(r)));
+  restosOffset += (data?.length || 0);
+  restosHasMore = (data?.length || 0) === PAGE_SIZE_RESTOS && restosOffset < (restosTotalCount || Infinity);
+
+  filterRestos();
+  _refreshRestoLoadMoreBtn();
+}
+
+function _refreshRestoLoadMoreBtn(){
+  let btn = document.getElementById('restoLoadMoreBtn');
+  const grid = document.getElementById('restoGrid');
+  if (!grid) return;
+  if (restosHasMore) {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'restoLoadMoreBtn';
+      btn.className = 'load-more-btn';
+      btn.onclick = function(){ this.disabled = true; this.textContent = '⏳ Loading…'; loadRestosFromSupabase(true); };
+      grid.parentNode.insertBefore(btn, grid.nextSibling);
+    }
+    const remaining = restosTotalCount ? (restosTotalCount - restosOffset) : '?';
+    btn.textContent = '＋ Load ' + Math.min(PAGE_SIZE_RESTOS, remaining || PAGE_SIZE_RESTOS) + ' more restaurants (' + remaining + ' left)';
+    btn.disabled = false;
+  } else if (btn) {
+    btn.remove();
   }
 }
 
 // Lance le chargement au démarrage du site
 // Charger les activités depuis Supabase
-async function loadActivitiesFromSupabase() {
-  const { data, error } = await sb.from('activities').select('*');
+// Pagination activités (voir commentaire plus haut pour restaurants).
+const PAGE_SIZE_ACTS = 400;
+let actsOffset = 0;
+let actsHasMore = true;
+let actsTotalCount = null;
 
-  if (error) {
-    console.error('❌ Error loading activities:', error);
-    return;
-  }
+function _mapActRow(a){
+  return {
+    id: a.id, emoji: a.emoji, name: a.name, desc: a.description, tag: a.tag,
+    price: parseFloat(a.price), rating: parseFloat(a.rating), reviews: a.reviews_count,
+    bg: a.bg_color || '#E8E0D4',
+    photoUrl: a.photo_url || null, websiteUrl: a.website_url || null,
+    googleMapsUrl: a.google_maps_url || null, tripadvisorUrl: a.tripadvisor_url || null,
+    address: a.address || null, postalCode: a.postal_code || null, country: a.country || null,
+    latitude: a.latitude ? parseFloat(a.latitude) : null,
+    longitude: a.longitude ? parseFloat(a.longitude) : null,
+    showExternalLinks: a.show_external_links === true,
+    priceVerified: !!a.price_source_url,
+    openingHours: a.opening_hours || null,
+    minArrivalBeforeClose: a.min_arrival_before_close || 0
+  };
+}
 
-  console.log('✅ Activities loaded from Supabase:', data);
+async function loadActivitiesFromSupabase(append) {
+  if (!append) { activities.length = 0; actsOffset = 0; actsHasMore = true; }
+  if (!actsHasMore) return;
 
-  if (data && data.length > 0) {
-    activities.length = 0;
-    data.forEach(a => {
-      activities.push({
-        id: a.id,
-        emoji: a.emoji,
-        name: a.name,
-        desc: a.description,
-        tag: a.tag,
-        price: parseFloat(a.price),
-        rating: parseFloat(a.rating),
-        reviews: a.reviews_count,
-        bg: a.bg_color || '#E8E0D4',
-        photoUrl: a.photo_url || null,
-        websiteUrl: a.website_url || null,
-        googleMapsUrl: a.google_maps_url || null,
-        tripadvisorUrl: a.tripadvisor_url || null,
-        address: a.address || null,
-        postalCode: a.postal_code || null,
-        country: a.country || null,
-        latitude: a.latitude ? parseFloat(a.latitude) : null,
-        longitude: a.longitude ? parseFloat(a.longitude) : null,
-        showExternalLinks: a.show_external_links === true,
-        priceVerified: !!a.price_source_url,
-        openingHours: a.opening_hours || null,
-        minArrivalBeforeClose: a.min_arrival_before_close || 0
-      });
-    });
-    renderActivities();
+  const from = actsOffset;
+  const to   = actsOffset + PAGE_SIZE_ACTS - 1;
+
+  const { data, error, count } = await sb
+    .from('activities')
+    .select('*', { count: 'exact' })
+    .order('rating', { ascending: false, nullsFirst: false })
+    .range(from, to);
+
+  if (error) { console.error('❌ loadActs:', error); return; }
+
+  if (typeof count === 'number') actsTotalCount = count;
+  if (data && data.length) data.forEach(a => activities.push(_mapActRow(a)));
+  actsOffset += (data?.length || 0);
+  actsHasMore = (data?.length || 0) === PAGE_SIZE_ACTS && actsOffset < (actsTotalCount || Infinity);
+
+  renderActivities();
+  _refreshActLoadMoreBtn();
+}
+
+function _refreshActLoadMoreBtn(){
+  let btn = document.getElementById('actLoadMoreBtn');
+  const grid = document.getElementById('actGrid');
+  if (!grid) return;
+  if (actsHasMore) {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'actLoadMoreBtn';
+      btn.className = 'load-more-btn';
+      btn.onclick = function(){ this.disabled = true; this.textContent = '⏳ Loading…'; loadActivitiesFromSupabase(true); };
+      grid.parentNode.insertBefore(btn, grid.nextSibling);
+    }
+    const remaining = actsTotalCount ? (actsTotalCount - actsOffset) : '?';
+    btn.textContent = '＋ Load ' + Math.min(PAGE_SIZE_ACTS, remaining || PAGE_SIZE_ACTS) + ' more activities (' + remaining + ' left)';
+    btn.disabled = false;
+  } else if (btn) {
+    btn.remove();
   }
 }
 
