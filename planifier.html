@@ -674,10 +674,10 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
     </div>
 
     <label>Email</label>
-    <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="off" data-lpignore="true" onkeydown="if(event.key==='Enter')handleAuth()">
+    <input type="text" id="authEmail" placeholder="you@example.com" autocomplete="off" data-lpignore="true" inputmode="email" onkeydown="if(event.key==='Enter')handleAuth()">
 
     <label>Password</label>
-    <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="off" data-lpignore="true" onkeydown="if(event.key==='Enter')handleAuth()">
+    <input type="text" id="authPassword" placeholder="At least 6 characters" autocomplete="off" data-lpignore="true" onkeydown="if(event.key==='Enter')handleAuth()">
 
     <div id="authError" style="display:none;color:var(--red);font-size:12px;margin-bottom:12px;padding:10px;background:rgba(201,79,58,.1);border-radius:8px"></div>
 
@@ -1172,6 +1172,10 @@ let authMode = 'signin'; // 'signin' ou 'signup'
 function openAuthModal() {
   const m = document.getElementById('authModal');
   m.removeAttribute('hidden');
+  const pw = document.getElementById('authPassword');
+  const em = document.getElementById('authEmail');
+  if (pw) pw.type = 'password';
+  if (em) em.type = 'email';
   requestAnimationFrame(()=>m.classList.add('open'));
   document.body.style.overflow = 'hidden';
 }
@@ -1182,7 +1186,15 @@ function closeAuthModal() {
   document.body.style.overflow = '';
   const err = document.getElementById('authError');
   if (err) err.style.display = 'none';
-  setTimeout(()=>{ if (!m.classList.contains('open')) m.setAttribute('hidden',''); }, 350);
+  setTimeout(()=>{
+    if (!m.classList.contains('open')) {
+      m.setAttribute('hidden','');
+      const pw = document.getElementById('authPassword');
+      const em = document.getElementById('authEmail');
+      if (pw) { pw.type = 'text'; pw.value = ''; }
+      if (em) { em.type = 'text'; em.value = ''; }
+    }
+  }, 350);
 }
 
 // Bascule entre Sign In et Sign Up
