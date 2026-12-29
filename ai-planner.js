@@ -405,37 +405,83 @@
     const targetRestos = dayHours >= 8 ? 2 : 1;
     const totalTarget  = PACE_ITEMS[prefs.pace] || 5;
     const targetActs   = Math.max(1, totalTarget - targetRestos);
+    const budgetCap    = prefs.budgetMax || 9999;
+    const budgetFloor  = prefs.budgetMin || 0;
 
-    return {
-      selectedRestaurants: _selectRestosDiverse(scored.scoredRestaurants, targetRestos),
-      selectedActivities:  _selectActsDiverse(scored.scoredActivities, targetActs)
-    };
+    let spent = 0;
+    const selectedRestaurants = _selectRestosDiverse(scored.scoredRestaurants, targetRestos, budgetCap, spent);
+    spent = selectedRestaurants.reduce(function(s, r) { return s + _getCost(r); }, 0);
+    const selectedActivities = _selectActsDiverse(scored.scoredActivities, targetActs, budgetCap, spent);
+    spent = selectedRestaurants.concat(selectedActivities).reduce(function(s, i) { return s + _getCost(i); }, 0);
+
+    _upgradeToMeetFloor(selectedRestaurants, scored.scoredRestaurants, selectedActivities, scored.scoredActivities, spent, budgetFloor, budgetCap);
+
+    return { selectedRestaurants, selectedActivities };
   }
 
-  function _selectRestosDiverse(scored, target) {
+  function _upgradeToMeetFloor(selR, allR, selA, allA, spent, floor, cap) {
+    if (spent >= floor) return;
+    var pairs = [];
+    var i;
+    for (i = 0; i < selA.length; i++) pairs.push({ idx: i, list: selA, pool: allA });
+    for (i = 0; i < selR.length; i++) pairs.push({ idx: i, list: selR, pool: allR });
+    pairs.sort(function(a, b) { return _getCost(a.list[a.idx]) - _getCost(b.list[b.idx]); });
+
+    for (var p = 0; p < pairs.length; p++) {
+      if (spent >= floor) break;
+      var entry = pairs[p];
+      var cur = entry.list[entry.idx];
+      var curCost = _getCost(cur);
+      for (var c = 0; c < entry.pool.length; c++) {
+        var cand = entry.pool[c];
+        if (entry.list.indexOf(cand) !== -1) continue;
+        var candCost = _getCost(cand);
+        if (candCost <= curCost) continue;
+        var newTotal = spent - curCost + candCost;
+        if (newTotal > cap) continue;
+        entry.list[entry.idx] = cand;
+        spent = newTotal;
+        break;
+      }
+    }
+  }
+
+  function _selectRestosDiverse(scored, target, budgetCap, spent) {
     const selected = [], usedCuisines = new Set();
+    var cost = spent;
     for (const r of scored) {
       if (selected.length >= target) break;
+      var ic = _getCost(r);
+      if (cost + ic > budgetCap) continue;
       const cuisine = (r.cuisine || '').toLowerCase();
-      if (!usedCuisines.has(cuisine)) { selected.push(r); usedCuisines.add(cuisine); }
+      if (!usedCuisines.has(cuisine)) { selected.push(r); usedCuisines.add(cuisine); cost += ic; }
     }
     for (const r of scored) {
       if (selected.length >= target) break;
-      if (!selected.includes(r)) selected.push(r);
+      if (selected.includes(r)) continue;
+      var ic = _getCost(r);
+      if (cost + ic > budgetCap) continue;
+      selected.push(r); cost += ic;
     }
     return selected;
   }
 
-  function _selectActsDiverse(scored, target) {
+  function _selectActsDiverse(scored, target, budgetCap, spent) {
     const selected = [], tagCounts = {};
+    var cost = spent;
     for (const a of scored) {
       if (selected.length >= target) break;
+      var ic = _getCost(a);
+      if (cost + ic > budgetCap) continue;
       const tag = a.tag || 'Other';
-      if ((tagCounts[tag] || 0) < 2) { selected.push(a); tagCounts[tag] = (tagCounts[tag] || 0) + 1; }
+      if ((tagCounts[tag] || 0) < 2) { selected.push(a); tagCounts[tag] = (tagCounts[tag] || 0) + 1; cost += ic; }
     }
     for (const a of scored) {
       if (selected.length >= target) break;
-      if (!selected.includes(a)) selected.push(a);
+      if (selected.includes(a)) continue;
+      var ic = _getCost(a);
+      if (cost + ic > budgetCap) continue;
+      selected.push(a); tagCounts[a.tag||'Other'] = (tagCounts[a.tag||'Other']||0) + 1; cost += ic;
     }
     return selected;
   }
@@ -479,16 +525,20 @@
 
     let cur    = timeToMinutes(prefs.leaveAt);
     const endMin = timeToMinutes(prefs.returnBy);
+    const budgetCap = prefs.budgetMax || 9999;
+    let spent = 0;
     const result = [];
 
     for (let i = 0; i < timeline.length; i++) {
       const { item, phase } = timeline[i];
       const isResto = item._type === 'restaurant';
       const dur     = item._duration || DEFAULT_DURATION[item._type] || 90;
+      const itemCost = _getCost(item);
 
       if (phase === 'lunch')  cur = Math.max(cur, LUNCH_START);
       if (phase === 'dinner') cur = Math.max(cur, DINNER_START);
       if (cur + dur > endMin) break;
+      if (spent + itemCost > budgetCap) continue;
 
       const startStr = minutesToTime(cur);
       const { isDefault: hoursUnverified } = getEffectiveHours(item, isResto);
@@ -496,6 +546,7 @@
       const nextDur = (timeline[i + 1]?.item._duration) || 90;
       const hasNext = i < timeline.length - 1 && (cur + dur + TRANSIT_MIN + nextDur <= endMin);
 
+      spent += itemCost;
       result.push({
         ...item,
         startTime: startStr,
@@ -560,11 +611,11 @@
   };
 
   const _SUMMARY_TMPL = {
-    en: function(pace,city,nA,tags,nR,budget){ let s=`AFYA AI built your ${pace} day in ${city}`;if(nA)s+=` with ${nA} activit${nA>1?'ies':'y'}`;if(tags)s+=` (${tags})`;if(nR)s+=` and ${nR} restaurant${nR>1?'s':''}`;if(budget)s+=`. Estimated budget ~$${budget} per person`;return s+'.'; },
-    fr: function(pace,city,nA,tags,nR,budget){ let s=`AFYA IA a planifié votre journée ${pace} à ${city}`;if(nA)s+=` avec ${nA} activité${nA>1?'s':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` et ${nR} restaurant${nR>1?'s':''}`;if(budget)s+=`. Budget estimé ~${budget}$ par personne`;return s+'.'; },
-    es: function(pace,city,nA,tags,nR,budget){ let s=`AFYA IA planificó tu día ${pace} en ${city}`;if(nA)s+=` con ${nA} actividad${nA>1?'es':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` y ${nR} restaurante${nR>1?'s':''}`;if(budget)s+=`. Presupuesto estimado ~$${budget} por persona`;return s+'.'; },
-    it: function(pace,city,nA,tags,nR,budget){ let s=`AFYA AI ha pianificato la tua giornata ${pace} a ${city}`;if(nA)s+=` con ${nA} attività`;if(tags)s+=` (${tags})`;if(nR)s+=` e ${nR} ristorante${nR>1?'i':''}`;if(budget)s+=`. Budget stimato ~$${budget} a persona`;return s+'.'; },
-    de: function(pace,city,nA,tags,nR,budget){ let s=`AFYA AI hat deinen ${pace} Tag in ${city} geplant`;if(nA)s+=` mit ${nA} Aktivität${nA>1?'en':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` und ${nR} Restaurant${nR>1?'s':''}`;if(budget)s+=`. Geschätztes Budget ~$${budget} pro Person`;return s+'.'; }
+    en: function(pace,city,nA,tags,nR,budget,gs){ let s=`AFYA AI built your ${pace} day in ${city}`;if(nA)s+=` with ${nA} activit${nA>1?'ies':'y'}`;if(tags)s+=` (${tags})`;if(nR)s+=` and ${nR} restaurant${nR>1?'s':''}`;if(budget){s+=`. Estimated budget ~$${budget}`;if(gs>1)s+=` (~$${budget*gs} for ${gs} people)`;}return s+'.'; },
+    fr: function(pace,city,nA,tags,nR,budget,gs){ let s=`AFYA IA a planifié votre journée ${pace} à ${city}`;if(nA)s+=` avec ${nA} activité${nA>1?'s':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` et ${nR} restaurant${nR>1?'s':''}`;if(budget){s+=`. Budget estimé ~${budget}$`;if(gs>1)s+=` (~${budget*gs}$ pour ${gs} pers.)`;}return s+'.'; },
+    es: function(pace,city,nA,tags,nR,budget,gs){ let s=`AFYA IA planificó tu día ${pace} en ${city}`;if(nA)s+=` con ${nA} actividad${nA>1?'es':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` y ${nR} restaurante${nR>1?'s':''}`;if(budget){s+=`. Presupuesto ~$${budget}`;if(gs>1)s+=` (~$${budget*gs} para ${gs} pers.)`;}return s+'.'; },
+    it: function(pace,city,nA,tags,nR,budget,gs){ let s=`AFYA AI ha pianificato la tua giornata ${pace} a ${city}`;if(nA)s+=` con ${nA} attività`;if(tags)s+=` (${tags})`;if(nR)s+=` e ${nR} ristorante${nR>1?'i':''}`;if(budget){s+=`. Budget ~$${budget}`;if(gs>1)s+=` (~$${budget*gs} per ${gs} pers.)`;}return s+'.'; },
+    de: function(pace,city,nA,tags,nR,budget,gs){ let s=`AFYA AI hat deinen ${pace} Tag in ${city} geplant`;if(nA)s+=` mit ${nA} Aktivität${nA>1?'en':''}`;if(tags)s+=` (${tags})`;if(nR)s+=` und ${nR} Restaurant${nR>1?'s':''}`;if(budget){s+=`. Budget ~$${budget}`;if(gs>1)s+=` (~$${budget*gs} für ${gs} Pers.)`;}return s+'.'; }
   };
 
   function _buildSummary(items, prefs) {
@@ -577,8 +628,9 @@
     const total  = items.reduce((s, i) => s + _getCost(i), 0);
     const paceMap = _PACE_LABELS[prefs.pace] || {};
     const pace   = paceMap[lang] || paceMap.en || prefs.pace;
+    const gs     = prefs.groupSize || 1;
     const tmpl   = _SUMMARY_TMPL[lang] || _SUMMARY_TMPL.en;
-    return tmpl(pace, city, acts.length, tags.join(', '), restos.length, total > 0 ? Math.round(total) : 0);
+    return tmpl(pace, city, acts.length, tags.join(', '), restos.length, total > 0 ? Math.round(total) : 0, gs);
   }
 
   function renderScheduleToDOM(items, prefs, tlEl, dtEl) {
@@ -591,14 +643,26 @@
       return;
     }
 
+    const gs = prefs.groupSize || 1;
     let totalCost = 0;
     items.forEach((item, i) => {
-      totalCost += _getCost(item);
+      const itemCost = _getCost(item);
+      totalCost += itemCost;
       const price    = _getPrice(item);
       const rating   = item.rating ? `⭐ ${parseFloat(item.rating).toFixed(1)}` : '';
       const desc     = (item.description || item.desc || '').replace(/'/g, '&#39;');
       const hoursNote = item.hoursUnverified ? '<span style="font-size:10px;color:#F5A623;margin-left:6px">⚠ Hours not verified</span>' : '';
       const safeName  = (item.name || '').replace(/'/g, "\\'");
+
+      var priceHtml;
+      if (itemCost === 0) {
+        priceHtml = '<div class="tl-price free">🆓 Free</div>';
+      } else if (gs > 1) {
+        var groupTotal = Math.round(itemCost * gs);
+        priceHtml = '<div class="tl-price">' + price.text + '<span class="tl-price-pp"> × ' + gs + ' = $' + groupTotal + '</span></div>';
+      } else {
+        priceHtml = '<div class="tl-price">' + price.text + '</div>';
+      }
 
       const el = document.createElement('div');
       el.className = 'tl-item';
@@ -619,7 +683,7 @@
               <div class="tl-desc">${desc ? desc + ' · ' : ''}${rating ? rating + ' · ' : ''}<span>Until ${item.endTime}</span></div>
             </div>
             <div class="tl-tag">${_getTag(item)}</div>
-            <div class="tl-price ${price.free ? 'free' : ''}">${price.text}</div>
+            ${priceHtml}
             <button class="add1-btn" onclick="addOne(this,'${safeName}')">+ Cal</button>
             <div class="added-badge">✓ Added</div>
           </div>
@@ -629,14 +693,15 @@
       setTimeout(() => el.classList.add('show'), i * 120 + 80);
     });
 
+    var totalGroupCost = Math.round(totalCost * gs);
     const bar = document.createElement('div');
     bar.className = 'cost-total-bar';
     bar.innerHTML = `<div class="cost-total-inner">
       <div class="cost-total-left">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-        Estimated total per person
+        Estimated total
       </div>
-      <div class="cost-total-amount">${totalCost === 0 ? '🆓 Free day!' : '$' + Math.round(totalCost)}</div>
+      <div class="cost-total-amount">${totalCost === 0 ? '🆓 Free day!' : (gs > 1 ? '$' + Math.round(totalCost) + ' × ' + gs + ' = $' + totalGroupCost : '$' + Math.round(totalCost))}</div>
     </div>`;
     tlEl.appendChild(bar);
   }

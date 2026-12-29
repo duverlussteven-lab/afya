@@ -72,8 +72,8 @@
     'City': { fr: 'Ville', es: 'Ciudad', it: 'Città', de: 'Stadt' },
     'Radius': { fr: 'Rayon', es: 'Radio', it: 'Raggio', de: 'Radius' },
     'Pace': { fr: 'Rythme', es: 'Ritmo', it: 'Ritmo', de: 'Tempo' },
+    'Number of people': { fr: 'Nombre de personnes', es: 'Número de personas', it: 'Numero di persone', de: 'Anzahl Personen' },
     'Budget': { fr: 'Budget', es: 'Presupuesto', it: 'Budget', de: 'Budget' },
-    'Budget (per person, per day)': { fr: 'Budget (par personne, par jour)', es: 'Presupuesto (por persona, por día)', it: 'Budget (a persona, al giorno)', de: 'Budget (pro Person, pro Tag)' },
     'Minimum': { fr: 'Minimum', es: 'Mínimo', it: 'Minimo', de: 'Minimum' },
     'Maximum': { fr: 'Maximum', es: 'Máximo', it: 'Massimo', de: 'Maximum' },
     'What activities?': { fr: 'Quelles activités ?', es: '¿Qué actividades?', it: 'Quali attività?', de: 'Welche Aktivitäten?' },
@@ -470,7 +470,7 @@
     'AFYA AI will recommend evening/night activities if available (bars, shows, jazz clubs, etc.)': { fr: 'AFYA IA recommandera des activités en soirée si disponibles (bars, spectacles, clubs de jazz, etc.)', es: 'AFYA IA recomendará actividades nocturnas si están disponibles (bares, espectáculos, clubs de jazz, etc.)', it: 'AFYA AI consiglierà attività serali se disponibili (bar, spettacoli, jazz club, ecc.)', de: 'AFYA AI empfiehlt Abend-/Nachtaktivitäten, wenn verfügbar (Bars, Shows, Jazzclubs usw.)' },
 
     // PLANNER — Timeline : coûts & badges
-    'Estimated total per person': { fr: 'Total estimé par personne', es: 'Total estimado por persona', it: 'Totale stimato a persona', de: 'Geschätztes Gesamtbudget pro Person' },
+    'Estimated total': { fr: 'Total estimé', es: 'Total estimado', it: 'Totale stimato', de: 'Geschätztes Gesamtbudget' },
     'Free day!': { fr: 'Journée gratuite !', es: '¡Día gratis!', it: 'Giornata gratuita!', de: 'Kostenloser Tag!' },
     '🆓 Free day!': { fr: '🆓 Journée gratuite !', es: '🆓 ¡Día gratis!', it: '🆓 Giornata gratuita!', de: '🆓 Kostenloser Tag!' },
     '🆓 Free': { fr: '🆓 Gratuit', es: '🆓 Gratis', it: '🆓 Gratuito', de: '🆓 Kostenlos' },

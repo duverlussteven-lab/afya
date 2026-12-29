@@ -65,12 +65,11 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;height:68px;display:flex;ali
 .nav-cta{background:var(--ink);color:white;padding:9px 20px;border-radius:6px;border:none;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transition:background .2s,transform .15s}
 .nav-cta:hover{background:var(--sage);transform:translateY(-1px)}
 
-/* ═══ EXTERNAL LINKS (Google Maps / Trustpilot / Tripadvisor) ═══ */
+/* ═══ EXTERNAL LINKS (Google Maps / Tripadvisor) ═══ */
 .external-links{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);justify-content:center}
 .ext-link{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);text-decoration:none;font-size:16px;transition:all .2s;cursor:pointer}
 .ext-link:hover{transform:translateY(-2px);box-shadow:0 4px 12px var(--shadow)}
 .ext-link.google:hover{background:#4285F4;border-color:#4285F4}
-.ext-link.trustpilot:hover{background:#00B67A;border-color:#00B67A}
 .ext-link.tripadvisor:hover{background:#34E0A1;border-color:#34E0A1}
 
 /* ═══ NOTIFICATION BELL ═══ */
@@ -240,16 +239,6 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;height:68px;display:flex;ali
 .trust-label{font-size:11px;color:var(--ink3);font-family:var(--ui)}
 .trust-div{width:1px;height:32px;background:var(--border)}
 
-/* TP BAND */
-.tp-band{background:var(--ink);padding:18px 48px;display:flex;align-items:center;justify-content:center;gap:32px;flex-wrap:wrap}
-[data-theme="dark"] .tp-band{background:#0D1820}
-.tp-logo{display:flex;align-items:center;gap:8px;font-family:var(--ui);font-size:13px;font-weight:700;color:white}
-.tp-stars{display:flex;gap:3px}
-.tp-star{width:22px;height:22px;background:#00B67A;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:13px;color:white}
-.tp-score{font-family:var(--ui);font-size:22px;font-weight:800;color:white}
-.tp-count{font-size:12px;color:rgba(255,255,255,.5);font-family:var(--ui)}
-.tp-badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px 14px;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.6)}
-
 /* ═══ PLANNER ═══ */
 .planner-sec{background:var(--bg2)}
 .plan-tabs{display:flex;gap:4px;background:var(--bg3);border-radius:10px;padding:4px;margin-bottom:32px;width:fit-content}
@@ -269,6 +258,9 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;height:68px;display:flex;ali
 .who-pill:hover{border-color:var(--sage);color:var(--sage)}
 .who-pill.on{background:var(--ink);border-color:var(--ink);color:white}
 [data-theme="dark"] .who-pill.on{background:var(--sage);border-color:var(--sage)}
+.ppl-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:var(--ui);line-height:1}
+.ppl-btn:hover{background:var(--sage);color:white;border-color:var(--sage)}
+.ppl-btn:active{transform:scale(.92)}
 .form-group{display:flex;flex-direction:column;gap:7px}
 .form-group label{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(--sage)}
 input[type="time"],input[type="date"],input[type="number"],input[type="text"],select,textarea{width:100%;appearance:none;-webkit-appearance:none;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:11px 14px;font-family:var(--ui);font-size:13px;font-weight:500;color:var(--ink);outline:none;cursor:pointer;transition:border-color .2s}
@@ -326,6 +318,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--sage)}
 .tl-tag{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sage);background:rgba(109,143,130,.12);padding:3px 8px;border-radius:100px;white-space:nowrap;flex-shrink:0}
 .tl-price{font-family:var(--ui);font-size:12px;font-weight:700;color:var(--sage);white-space:nowrap;flex-shrink:0;background:rgba(109,143,130,.1);border-radius:6px;padding:4px 9px}
 .tl-price.free{color:var(--green);background:rgba(74,158,111,.1)}
+.tl-price-pp{font-weight:500;font-size:10px;opacity:.7;margin-left:4px}
 .add1-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);cursor:pointer;flex-shrink:0;transition:all .2s}
 .add1-btn:hover{background:var(--ink);color:white;border-color:var(--ink)}
 .added-badge{display:none;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:white;background:var(--sage);padding:3px 9px;border-radius:100px;flex-shrink:0}
@@ -417,12 +410,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--sage)}
 .rating-actions{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .ext-link{display:flex;align-items:center;gap:6px;font-family:var(--ui);font-size:10px;color:var(--ink3);transition:color .2s}
 .ext-link:hover{color:var(--ink)}
-.tp-mini-stars{display:flex;gap:2px}
-.tp-mini-star{width:14px;height:14px;background:#00B67A;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:9px;color:white}
 .reviews-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .review-card{background:var(--sur);border-radius:var(--r);padding:24px;border:1px solid var(--border);transition:all .25s;position:relative}
 .review-card:hover{transform:translateY(-3px);box-shadow:0 12px 36px var(--shadow2)}
-.review-card.tp-card{border-top:3px solid #00B67A}
 .review-card.featured{border:2px solid var(--sage);background:rgba(109,143,130,.04)}
 .rc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
 .rc-user{display:flex;align-items:center;gap:10px}
@@ -432,7 +422,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--sage)}
 .rc-stars{display:flex;gap:2px}
 .rc-star-f{color:var(--gold);font-size:12px}
 .rc-star-e{color:var(--border2);font-size:12px}
-.source-tp{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;background:#00B67A;color:white;padding:2px 7px;border-radius:4px;text-transform:uppercase}
 .source-afya{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;background:var(--sage);color:white;padding:2px 7px;border-radius:4px;text-transform:uppercase}
 .source-g{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:.12em;background:#4285F4;color:white;padding:2px 7px;border-radius:4px;text-transform:uppercase}
 .rc-title{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);margin:10px 0 8px}
@@ -521,7 +510,6 @@ footer{background:var(--ink);padding:60px 52px 32px}
   .rating-summary{grid-template-columns:1fr;text-align:center}
   .rating-actions{align-items:center}
   .foot-top{grid-template-columns:1fr 1fr;gap:28px}
-  .tp-band{padding:16px 20px;gap:16px}
 }
 @media(max-width:560px){
   .form-grid-3,.form-grid-2,.date-grid,.resto-filters{grid-template-columns:1fr}
@@ -787,15 +775,6 @@ footer{background:var(--ink);padding:60px 52px 32px}
   </div>
 </section>
 
-<!-- TRUSTPILOT BAND -->
-<div class="tp-band">
-  <div class="tp-logo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="#00B67A"/></svg>Trustpilot</div>
-  <div class="tp-stars"><div class="tp-star">★</div><div class="tp-star">★</div><div class="tp-star">★</div><div class="tp-star">★</div><div class="tp-star">★</div></div>
-  <div class="tp-score" id="tpScore">—</div>
-  <div class="tp-count" id="tpCount">— reviews</div>
-  <div class="tp-badge">Excellent</div>
-</div>
-
 <!-- ═══ PLANNER ═══ -->
 <section class="planner-sec" id="planner">
   <div class="inner">
@@ -823,6 +802,14 @@ footer{background:var(--ink);padding:60px 52px 32px}
           <div class="who-pill" data-who="business" onclick="toggleWho(this)">💼 <span data-i18n="who_business">Business</span></div>
           <div class="who-pill" data-who="solo" onclick="toggleWho(this)">🎒 <span data-i18n="who_solo">Solo</span></div>
         </div>
+        <div class="form-group" style="margin-top:14px;display:flex;align-items:center;gap:12px">
+          <label data-i18n="flabel_people" style="margin:0;white-space:nowrap">Number of people</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button type="button" class="ppl-btn" onclick="changePpl(-1)">−</button>
+            <input type="number" id="groupSize" value="2" min="1" max="30" readonly style="width:44px;text-align:center;font-weight:700;font-family:var(--ui);font-size:15px;border:1px solid var(--border);border-radius:8px;padding:6px 0;background:var(--sur);color:var(--ink)">
+            <button type="button" class="ppl-btn" onclick="changePpl(1)">+</button>
+          </div>
+        </div>
 
         <div class="section-divider"><span data-i18n="label_date">Date & Time</span></div>
         <div class="date-grid">
@@ -846,7 +833,7 @@ footer{background:var(--ink);padding:60px 52px 32px}
           </div>
         </div>
 
-        <div class="section-divider"><span data-i18n="label_budget">Budget (per person, per day)</span></div>
+        <div class="section-divider"><span data-i18n="label_budget">Budget</span></div>
         <div class="form-grid-2">
           <div class="form-group"><label data-i18n="flabel_min">Minimum</label>
             <div class="budget-row"><span class="budget-unit">$</span><input type="number" id="budgetMin" value="0" min="0" class="budget-input"></div>
@@ -1009,10 +996,6 @@ footer{background:var(--ink);padding:60px 52px 32px}
       <div class="rating-bars" id="ratingBars"></div>
       <div class="rating-actions">
         <button class="write-btn" onclick="openModal()">✏️ Write a Review</button>
-        <a href="https://www.trustpilot.com" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link">
-          <div class="tp-mini-stars"><div class="tp-mini-star">★</div><div class="tp-mini-star">★</div><div class="tp-mini-star">★</div><div class="tp-mini-star">★</div><div class="tp-mini-star">★</div></div>
-          <span>See on Trustpilot</span>
-        </a>
         <a href="https://www.google.com/maps" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="#4285F4"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
           <span>See on Google Maps</span>
@@ -1024,7 +1007,6 @@ footer{background:var(--ink);padding:60px 52px 32px}
       <button class="filter-btn" onclick="filterReviews('5',this)">★★★★★</button>
       <button class="filter-btn" onclick="filterReviews('4',this)">★★★★</button>
       <button class="filter-btn" onclick="filterReviews('afya',this)">AFYA</button>
-      <button class="filter-btn" onclick="filterReviews('trustpilot',this)">Trustpilot</button>
       <button class="filter-btn" onclick="filterReviews('google',this)">Google</button>
       <button class="filter-btn" onclick="filterReviews('friends',this)">👫 Friends</button>
       <button class="filter-btn" onclick="filterReviews('couple',this)">❤️ Couples</button>
@@ -1043,7 +1025,7 @@ footer{background:var(--ink);padding:60px 52px 32px}
     <div class="reveal"><div class="eyebrow">Why AFYA</div><h2 class="sh2">Everything in<br><em>one place</em></h2></div>
     <div class="feat-grid reveal">
       <div class="feat-card"><div class="feat-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8BAD9E" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><h3>AI Planning</h3><p>Context-aware AI builds full-day schedules tailored to your group, budget and interests.</p></div>
-      <div class="feat-card"><div class="feat-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8BAD9E" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><h3>Real Reviews</h3><p>Thousands of verified reviews from AFYA users, Trustpilot, and Google Maps.</p></div>
+      <div class="feat-card"><div class="feat-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8BAD9E" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><h3>Real Reviews</h3><p>Thousands of verified reviews from AFYA users and Google Maps.</p></div>
       <div class="feat-card"><div class="feat-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8BAD9E" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg></div><h3>Calendar Sync</h3><p>Every activity syncs to your phone's calendar with departure reminders.</p></div>
       <div class="feat-card"><div class="feat-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8BAD9E" stroke-width="1.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><h3>Budget Control</h3><p>Set precise min/max budgets — AFYA only shows what fits.</p></div>
       <div class="feat-card"><div class="feat-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8BAD9E" stroke-width="1.5"><circle cx="12" cy="10" r="3"/><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/></svg></div><h3>Radius Filters</h3><p>From 500m walks to 50km day trips — total control of your range.</p></div>
@@ -1375,7 +1357,6 @@ async function loadRestosFromSupabase() {
         photoUrl: r.photo_url || null,
         websiteUrl: r.website_url || null,
         googleMapsUrl: r.google_maps_url || null,
-        trustpilotUrl: r.trustpilot_url || null,
         tripadvisorUrl: r.tripadvisor_url || null,
         address: r.address || null,
         postalCode: r.postal_code || null,
@@ -1422,7 +1403,6 @@ async function loadActivitiesFromSupabase() {
         photoUrl: a.photo_url || null,
         websiteUrl: a.website_url || null,
         googleMapsUrl: a.google_maps_url || null,
-        trustpilotUrl: a.trustpilot_url || null,
         tripadvisorUrl: a.tripadvisor_url || null,
         address: a.address || null,
         postalCode: a.postal_code || null,
@@ -1483,8 +1463,8 @@ const langMeta = {
   it:{flag:'🇮🇹',code:'IT',name:'Italiano'},
 };
 const translations = {
-  en:{hero_badge:'Now with AI-powered planning',hero_h1:'Your entire schedule',hero_h1_em:'all in one place !',hero_p:'Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.',hero_cta1:'Plan My Day',hero_cta2:'Browse Activities',trust_rating:'Average rating',trust_reviews:'Verified reviews',trust_recommend:'Would recommend',trust_cities:'Cities covered',planner_eye:'AI Day Planner',planner_h2:'Build your perfect',planner_h2_em:'schedule',planner_lead:'One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.',tab_day:'📅 Single Day',tab_multi:'🗺️ Multi-Day Trip',label_who:'Who are you going with?',label_date:'Date & Time',label_prefs:'Preferences',label_budget:'Budget (per person, per day)',label_acts:'What activities?',label_hotel:'Hotel Preferences',who_friends:'Friends',who_partner:'Partner',who_family:'Family',who_business:'Business',who_solo:'Solo',flabel_startdate:'Start Date',flabel_enddate:'End Date',flabel_nights:'Duration',flabel_leave:'Leave Home At',flabel_return:'Return By',flabel_city:'City',flabel_radius:'Radius',flabel_pace:'Pace',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Generate My Schedule',add_all:'Add All to Calendar',sum_label:'AFYA AI — Your Trip Summary'},
-  fr:{hero_badge:'Maintenant avec planification IA',hero_h1:'Ton programme complet',hero_h1_em:'réuni en un seul endroit !',hero_p:'Planifiez votre journée ou votre séjour avec l\'IA, découvrez des activités notées par de vrais voyageurs.',hero_cta1:'Planifier ma journée',hero_cta2:'Voir les activités',trust_rating:'Note moyenne',trust_reviews:'Avis vérifiés',trust_recommend:'Recommanderaient',trust_cities:'Villes',planner_eye:'Planificateur IA',planner_h2:'Construisez votre',planner_h2_em:'planning idéal',planner_lead:'Une journée ou une semaine — AFYA planifie chaque moment.',tab_day:'📅 Jour unique',tab_multi:'🗺️ Multi-jours',label_who:'Avec qui partez-vous ?',label_date:'Date et heure',label_prefs:'Préférences',label_budget:'Budget (par personne, par jour)',label_acts:'Quelles activités ?',label_hotel:'Hôtel',who_friends:'Amis',who_partner:'Partenaire',who_family:'Famille',who_business:'Affaires',who_solo:'Solo',flabel_startdate:'Début',flabel_enddate:'Fin',flabel_nights:'Durée',flabel_leave:'Départ',flabel_return:'Retour',flabel_city:'Ville',flabel_radius:'Rayon',flabel_pace:'Rythme',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Générer mon planning',add_all:'Tout ajouter à l\'agenda',sum_label:'AFYA IA — Résumé du séjour'},
+  en:{hero_badge:'Now with AI-powered planning',hero_h1:'Your entire schedule',hero_h1_em:'all in one place !',hero_p:'Plan your day or your trip with AI, discover activities reviewed by a community of real travellers, and sync everything to your calendar.',hero_cta1:'Plan My Day',hero_cta2:'Browse Activities',trust_rating:'Average rating',trust_reviews:'Verified reviews',trust_recommend:'Would recommend',trust_cities:'Cities covered',planner_eye:'AI Day Planner',planner_h2:'Build your perfect',planner_h2_em:'schedule',planner_lead:'One day or a full week — AFYA plans every moment with departure times and syncs to your calendar.',tab_day:'📅 Single Day',tab_multi:'🗺️ Multi-Day Trip',label_who:'Who are you going with?',label_date:'Date & Time',label_prefs:'Preferences',label_budget:'Budget',label_acts:'What activities?',label_hotel:'Hotel Preferences',who_friends:'Friends',who_partner:'Partner',who_family:'Family',who_business:'Business',who_solo:'Solo',flabel_startdate:'Start Date',flabel_enddate:'End Date',flabel_nights:'Duration',flabel_leave:'Leave Home At',flabel_return:'Return By',flabel_city:'City',flabel_radius:'Radius',flabel_pace:'Pace',flabel_people:'Number of people',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Generate My Schedule',add_all:'Add All to Calendar',sum_label:'AFYA AI — Your Trip Summary'},
+  fr:{hero_badge:'Maintenant avec planification IA',hero_h1:'Ton programme complet',hero_h1_em:'réuni en un seul endroit !',hero_p:'Planifiez votre journée ou votre séjour avec l\'IA, découvrez des activités notées par de vrais voyageurs.',hero_cta1:'Planifier ma journée',hero_cta2:'Voir les activités',trust_rating:'Note moyenne',trust_reviews:'Avis vérifiés',trust_recommend:'Recommanderaient',trust_cities:'Villes',planner_eye:'Planificateur IA',planner_h2:'Construisez votre',planner_h2_em:'planning idéal',planner_lead:'Une journée ou une semaine — AFYA planifie chaque moment.',tab_day:'📅 Jour unique',tab_multi:'🗺️ Multi-jours',label_who:'Avec qui partez-vous ?',label_date:'Date et heure',label_prefs:'Préférences',label_budget:'Budget',label_acts:'Quelles activités ?',label_hotel:'Hôtel',who_friends:'Amis',who_partner:'Partenaire',who_family:'Famille',who_business:'Affaires',who_solo:'Solo',flabel_startdate:'Début',flabel_enddate:'Fin',flabel_nights:'Durée',flabel_leave:'Départ',flabel_return:'Retour',flabel_city:'Ville',flabel_radius:'Rayon',flabel_pace:'Rythme',flabel_people:'Nombre de personnes',flabel_min:'Minimum',flabel_max:'Maximum',gen_btn:'Générer mon planning',add_all:'Tout ajouter à l\'agenda',sum_label:'AFYA IA — Résumé du séjour'},
 };
 let currentLang = 'en';
 function t(key){ return (translations[currentLang]&&translations[currentLang][key]) || translations.en[key] || key; }
@@ -1616,98 +1596,6 @@ async function submitReview(){
   renderReviews(currentFilter);
 }
 
-// ═════════════════════ PLANNER DATA ═════════════════════
-const actData = {
-  friends:[
-    {emoji:'🍳',name:'Brunch at The Smith',desc:'Lively spot — eggs benedict & mimosas.',tag:'Food',dur:90,cost:35},
-    {emoji:'🎨',name:'MoMA Highlights Tour',desc:'World-class modern art.',tag:'Culture',dur:120,cost:25},
-    {emoji:'☕',name:'Blue Bottle Coffee',desc:'Best flat white in the area.',tag:'Food',dur:45,cost:8},
-    {emoji:'🛍️',name:'SoHo Shopping',desc:'Independent boutiques on Prince Street.',tag:'Shopping',dur:90,cost:60},
-    {emoji:'🍝',name:'Dinner at Carbone',desc:'Legendary Italian-American.',tag:'Food',dur:120,cost:80},
-    {emoji:'🎶',name:'Village Vanguard Jazz',desc:'Iconic jazz club, 9pm show.',tag:'Nightlife',dur:120,cost:30},
-    {emoji:'🎳',name:'Brooklyn Bowl',desc:'Bowling + live music.',tag:'Sports',dur:120,cost:40},
-    {emoji:'🌉',name:'Brooklyn Bridge Walk',desc:'Iconic NYC walk to DUMBO.',tag:'Outdoors',dur:75,cost:0},
-    {emoji:'🍸',name:'Rooftop Bar 230 Fifth',desc:'Empire State views at golden hour.',tag:'Nightlife',dur:90,cost:50},
-    {emoji:'🎭',name:'Comedy Cellar Night',desc:'World-famous comedy club.',tag:'Shows',dur:90,cost:30},
-    {emoji:'🚤',name:'East River Ferry',desc:'Skyline views from the water.',tag:'Sightseeing',dur:45,cost:4},
-    {emoji:'🖼️',name:'Whitney Museum',desc:'Cutting-edge art with terrace.',tag:'Culture',dur:90,cost:25},
-  ],
-  partner:[
-    {emoji:'🌅',name:'Sunrise in Central Park',desc:'Coffee and stroll as the city wakes.',tag:'Outdoors',dur:60,cost:5},
-    {emoji:'🏛️',name:'The Met Museum',desc:'Egyptian Wing & Impressionism.',tag:'Culture',dur:150,cost:30},
-    {emoji:'🥗',name:'Lunch at Balthazar',desc:'Iconic French brasserie.',tag:'Food',dur:90,cost:60},
-    {emoji:'🚂',name:'High Line Stroll',desc:'Elevated park with views.',tag:'Sightseeing',dur:90,cost:0},
-    {emoji:'🍸',name:'Employees Only Cocktails',desc:'Award-winning speakeasy.',tag:'Nightlife',dur:60,cost:40},
-    {emoji:'🍣',name:'Omakase at Shoji',desc:'12 sublime Japanese courses.',tag:'Food',dur:120,cost:180},
-    {emoji:'🚣',name:'Row Boat Central Park',desc:'Rent a boat on The Lake.',tag:'Outdoors',dur:60,cost:15},
-    {emoji:'🧖',name:'Aire Ancient Baths',desc:'Thermal baths, pure relaxation.',tag:'Wellness',dur:120,cost:110},
-    {emoji:'🎻',name:'Lincoln Center Concert',desc:'NY Philharmonic.',tag:'Shows',dur:120,cost:70},
-    {emoji:'🌃',name:'One World Observatory',desc:'Manhattan at sunset from 1,776ft.',tag:'Sightseeing',dur:90,cost:44},
-    {emoji:'🫖',name:'Afternoon Tea The Plaza',desc:'Palm Court elegance.',tag:'Food',dur:90,cost:75},
-    {emoji:'🌿',name:'Brooklyn Botanic Garden',desc:'16,000 plant species.',tag:'Outdoors',dur:90,cost:20},
-  ],
-  family:[
-    {emoji:'🦁',name:'Central Park Zoo',desc:'Sea lions and snow leopards.',tag:'Outdoors',dur:120,cost:20},
-    {emoji:'🍕',name:"Lombardi's Pizza",desc:"America's first pizzeria.",tag:'Food',dur:60,cost:25},
-    {emoji:'🗽',name:'Staten Island Ferry',desc:'Free Statue of Liberty views.',tag:'Sightseeing',dur:90,cost:0},
-    {emoji:'🎡',name:'LEGO Store NY',desc:'Times Square fun.',tag:'Shopping',dur:60,cost:40},
-    {emoji:'🍦',name:'Serendipity 3',desc:'Famous frozen hot chocolate.',tag:'Food',dur:60,cost:20},
-    {emoji:'🎭',name:'Broadway Matinee',desc:'Family-friendly show.',tag:'Shows',dur:150,cost:85},
-    {emoji:'🚁',name:'Intrepid Museum',desc:'Aircraft carrier and space shuttle.',tag:'Culture',dur:150,cost:36},
-    {emoji:'🌊',name:'NY Aquarium',desc:'Sharks and walruses.',tag:'Outdoors',dur:180,cost:28},
-    {emoji:'🎪',name:'Natural History Museum',desc:'Dinosaurs and blue whale.',tag:'Culture',dur:150,cost:23},
-    {emoji:'⛸️',name:'Bryant Park Skating',desc:'Beautiful winter rink.',tag:'Sports',dur:90,cost:10},
-    {emoji:'🧁',name:'Magnolia Bakery',desc:'Famous cupcake stop.',tag:'Food',dur:30,cost:12},
-    {emoji:'🚀',name:'Space Exhibit',desc:'Touch a real meteorite.',tag:'Culture',dur:90,cost:20},
-  ],
-  business:[
-    {emoji:'☕',name:'Working Breakfast Ace',desc:'Quiet booths, great WiFi.',tag:'Food',dur:60,cost:20},
-    {emoji:'🏙️',name:'Empire State Building',desc:'Impress clients with the view.',tag:'Sightseeing',dur:90,cost:45},
-    {emoji:'🥩',name:'Business Lunch Quality Meats',desc:'Refined steakhouse.',tag:'Food',dur:120,cost:90},
-    {emoji:'🏛️',name:'Whitney Museum',desc:'Cultural sophistication.',tag:'Culture',dur:90,cost:25},
-    {emoji:'🍹',name:'Drinks The Standard',desc:'Best Meatpacking views.',tag:'Nightlife',dur:90,cost:60},
-    {emoji:'🍽️',name:'Dinner Le Bernardin',desc:'Three Michelin stars.',tag:'Food',dur:150,cost:250},
-    {emoji:'🎯',name:'TopGolf Midtown',desc:'Client bonding over golf.',tag:'Sports',dur:120,cost:65},
-    {emoji:'🚁',name:'Helicopter Tour',desc:'Ultimate wow factor.',tag:'Sightseeing',dur:60,cost:220},
-    {emoji:'🍾',name:'Whisky Brandy Library',desc:'Expert tasting, 1,000+ bottles.',tag:'Food',dur:90,cost:95},
-    {emoji:'🎨',name:'MoMA Private Evening',desc:'Culture without crowds.',tag:'Culture',dur:90,cost:30},
-    {emoji:'🥂',name:'Champagne The Plaza',desc:'Palm Court service.',tag:'Food',dur:60,cost:120},
-    {emoji:'🤝',name:'Networking Wing Soho',desc:'Premium co-working booths.',tag:'Culture',dur:120,cost:40},
-  ],
-  solo:[
-    {emoji:'🌅',name:'Sunrise Brooklyn Bridge',desc:'Magical light, zero crowds.',tag:'Sightseeing',dur:60,cost:0},
-    {emoji:'📚',name:'NY Public Library',desc:'Stunning Rose Reading Room.',tag:'Culture',dur:90,cost:0},
-    {emoji:'🥐',name:'Solo Brunch at Buvette',desc:'Intimate French bistro.',tag:'Food',dur:60,cost:22},
-    {emoji:'🎧',name:'Brooklyn Museum',desc:'Rarely crowded, world-class.',tag:'Culture',dur:120,cost:16},
-    {emoji:'🌿',name:'Prospect Park',desc:"Brooklyn's backyard.",tag:'Outdoors',dur:90,cost:0},
-    {emoji:'🍜',name:'Momofuku Noodle Bar',desc:'David Chang\'s original.',tag:'Food',dur:60,cost:28},
-    {emoji:'🎭',name:'Half-Price Broadway',desc:'TKTS queue for same-day.',tag:'Shows',dur:150,cost:55},
-    {emoji:'🏃',name:'Run Central Park Reservoir',desc:'1.58 miles of peace.',tag:'Sports',dur:45,cost:0},
-    {emoji:'🌆',name:'Sunset at The Vessel',desc:'Honeycomb structure climb.',tag:'Sightseeing',dur:60,cost:10},
-    {emoji:'🍺',name:'Brooklyn Brewery Tour',desc:'Williamsburg classic.',tag:'Food',dur:75,cost:18},
-    {emoji:'🧘',name:'Bryant Park Yoga',desc:'Free morning sessions.',tag:'Wellness',dur:60,cost:0},
-    {emoji:'🖋️',name:'The Strand Bookstore',desc:'18 miles of books.',tag:'Shopping',dur:60,cost:20},
-  ],
-};
-const summaries = {
-  friends:"Get ready for a day you'll be talking about for weeks. Brunch, world-class art, hidden coffee gems, and live jazz that'll have everyone wanting to stay till midnight. The city at its finest — spontaneous, electric, unforgettable.",
-  partner:"Imagine waking up to a golden sunrise before losing yourselves in centuries of art and a long, lingering French lunch. As the city glows amber, stroll hand in hand before a cocktail that whispers of secret speakeasies — then dinner that turns a meal into a memory.",
-  family:"A day built for smiles and shared wonder — from playful park visits to legendary pizza, free harbour cruises and ice cream that's been famous for decades. Pure magic for every age.",
-  business:"From a sharp working breakfast to iconic views, every moment is designed to impress. Power lunch, cultural interlude, sunset rooftop cocktails — and for dinner, Michelin stars. This isn't just a schedule. It's a statement.",
-  solo:"Your city, your pace. A sunrise walk when the world is asleep, the grandeur of a great library, a croissant at a zinc bar, and an afternoon lost in art. Tonight, ramen at the counter where the food revolution began.",
-};
-const multiSummaries = {
-  friends:"A multi-day adventure that builds momentum with every sunrise. Each day has its own flavour but the through-line is the same: great company, great food, and moments that make ordinary weekends feel extraordinary.",
-  partner:"A trip designed for two, moving at the rhythm of slow mornings and spontaneous discoveries. Every day opens with something beautiful and closes with something romantic.",
-  family:"A few days packed with the kind of magic that children remember for a lifetime. Comfortable hotels, sensible timings, and a plan that actually works for everyone.",
-  business:"A seamlessly orchestrated trip where every moment serves a purpose. Premium hotels, strategic locations, and zero wasted time.",
-  solo:"Your trip, your rules. A thoughtfully crafted sequence of experiences that match exactly who you are.",
-};
-const hotels = {
-  'New York, USA':[{emoji:'🏨',name:'The Ludlow Hotel',area:'Lower East Side',rating:'4.6',price:189},{emoji:'🏩',name:'NoMad Hotel',area:'Flatiron',rating:'4.8',price:320},{emoji:'🛎️',name:'Pod 39',area:'Midtown East',rating:'4.2',price:115}],
-  'Paris, France':[{emoji:'🏨',name:'Hôtel du Petit Moulin',area:'Le Marais',rating:'4.7',price:210},{emoji:'🏩',name:'Le Cinq Codet',area:'7ème',rating:'4.9',price:450},{emoji:'🛎️',name:'Generator Paris',area:'Canal Saint-Martin',rating:'4.1',price:75}],
-  default:[{emoji:'🏨',name:'City Boutique Hotel',area:'Central',rating:'4.5',price:160},{emoji:'🏩',name:'Luxury Grand Hotel',area:'Prime district',rating:'4.9',price:380},{emoji:'🛎️',name:'Budget Inn & Suites',area:'Near transport',rating:'4.0',price:85}],
-};
 
 // ═════════════════════ PLANNER LOGIC ═════════════════════
 let planMode = 'day';
@@ -1732,7 +1620,17 @@ function updateNights(){
     document.getElementById('nightsBadge').textContent = n+(n===1?' night':' nights');
   }
 }
-function toggleWho(el){ document.querySelectorAll('.who-pill').forEach(p=>p.classList.remove('on')); el.classList.add('on'); }
+function toggleWho(el){
+  document.querySelectorAll('.who-pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  if(el.dataset.who==='solo') { document.getElementById('groupSize').value=1; }
+  else if(el.dataset.who==='partner') { document.getElementById('groupSize').value=2; }
+}
+function changePpl(d){
+  const inp = document.getElementById('groupSize');
+  const cur = parseInt(inp.value) || 1;
+  inp.value = Math.max(1, Math.min(30, cur + d));
+}
 function toggleChip(el){ el.classList.toggle('on'); }
 function timeToMins(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
 function minsToTime(m){ return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
@@ -1745,6 +1643,7 @@ async function generate(){
   const returnT = document.getElementById('returnTime').value||'22:00';
   const bMin = parseFloat(document.getElementById('budgetMin').value)||0;
   const bMax = parseFloat(document.getElementById('budgetMax').value)||9999;
+  const groupSize = parseInt(document.getElementById('groupSize').value)||2;
   const multi = planMode==='multi';
 
   if(timeToMins(leave)>=timeToMins(returnT)){ alert('Return time must be after leave time'); return; }
@@ -1761,9 +1660,8 @@ async function generate(){
   const genSpan = genBtn?.querySelector('span');
   if(genBtn){ genBtn.disabled=true; if(genSpan) genSpan.textContent='Generating…'; }
 
-  // ── IA réelle (single day uniquement) ──
-  let usedAI = false;
-  if(window.AfyaAI && !multi){
+  // ── IA AFYA (données réelles uniquement) ──
+  if(window.AfyaAI){
     try{
       const date = document.getElementById('startDate').value || new Date().toISOString().split('T')[0];
       const radius = parseInt(document.getElementById('radiusSel').value)||15;
@@ -1771,180 +1669,38 @@ async function generate(){
 
       const result = await window.AfyaAI.generatePlan({
         city:cityName, date, leaveAt:leave, returnBy:returnT,
-        group:who, pace, budgetMin:bMin, budgetMax:bMax,
+        group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
         categories:tags, radius, wantsNightlife:nightlife
       });
 
+      document.getElementById('resTitle').innerHTML = multi
+        ? `Your Trip to <em>${cityName}</em>`
+        : `Your Day in <em>${cityName}</em>`;
+
       if(result.success && result.schedule && result.schedule.length > 0){
-        document.getElementById('resTitle').innerHTML=`Your Day in <em>${cityName}</em>`;
         document.getElementById('aiSummary').textContent = result.summary;
         document.getElementById('aiSumLabel').textContent = t('sum_label');
         window.AfyaAI.renderSchedule(result,'timeline','dayTabs');
-        usedAI = true;
+      } else {
+        document.getElementById('aiSummary').textContent = '';
+        document.getElementById('aiSumLabel').textContent = '';
+        document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">🔍</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink2)">No results found</div><div style="font-size:13px">No activities or restaurants match your criteria for this city. Try adjusting your budget, radius or filters.</div></div>';
+        document.getElementById('dayTabs').innerHTML = '';
       }
-    } catch(e){ console.warn('AfyaAI error, fallback mock:', e); }
+    } catch(e){
+      console.error('AfyaAI error:', e);
+      document.getElementById('resTitle').innerHTML = `Your Day in <em>${cityName}</em>`;
+      document.getElementById('aiSummary').textContent = '';
+      document.getElementById('aiSumLabel').textContent = '';
+      document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">⚠️</div><div style="font-size:14px">An error occurred. Please try again.</div></div>';
+    }
   }
 
   if(genBtn){ genBtn.disabled=false; if(genSpan) genSpan.textContent=t('gen_btn')||'Generate My Schedule'; }
 
-  if(usedAI){
-    const r = document.getElementById('results');
-    r.classList.add('show');
-    setTimeout(()=>r.scrollIntoView({behavior:'smooth',block:'start'}),200);
-    return;
-  }
-
-  // ── Fallback mock ──
-  const all = actData[who]||actData.friends;
-  let filtered = all.filter(a=>tags.includes(a.tag)&&a.cost>=bMin&&a.cost<=bMax);
-  if(filtered.length<2) filtered = all.filter(a=>tags.includes(a.tag));
-  if(filtered.length<2) filtered = all;
-  const shuffled = [...filtered].sort(()=>Math.random()-0.5).slice(0,count);
-  const order = {Outdoors:0,Sightseeing:1,Culture:2,Sports:3,Food:4,Shopping:5,Wellness:5,Shows:6,Nightlife:7};
-  shuffled.sort((a,b)=>(order[a.tag]||5)-(order[b.tag]||5));
-
-  document.getElementById('resTitle').innerHTML = multi?`Your Trip to <em>${cityName}</em>`:`Your Day in <em>${cityName}</em>`;
-  document.getElementById('aiSummary').textContent = (multi?multiSummaries:summaries)[who]||summaries.friends;
-  document.getElementById('aiSumLabel').textContent = t('sum_label');
-
-  if(multi){
-    const sV = document.getElementById('startDate').value;
-    const eV = document.getElementById('endDate').value;
-    let nights = 3;
-    if(sV&&eV){ const d = Math.round((new Date(eV)-new Date(sV))/86400000); if(d>0) nights=d; }
-    nights = Math.max(1,Math.min(nights,7));
-    buildMulti(shuffled, city, leave, returnT, nights);
-  } else {
-    buildSingle(shuffled, leave, returnT);
-  }
   const r = document.getElementById('results');
   r.classList.add('show');
   setTimeout(()=>r.scrollIntoView({behavior:'smooth',block:'start'}),200);
-}
-
-function buildSingle(acts, leave, returnT){
-  const tl = document.getElementById('timeline');
-  const dt = document.getElementById('dayTabs');
-  tl.innerHTML=''; dt.innerHTML='';
-  const returnMins = timeToMins(returnT);
-  let cur = timeToMins(leave);
-  const travelMins = 20;
-  let total = 0, shownCount = 0;
-
-  acts.forEach((act,i)=>{
-    if(cur+act.dur>returnMins) return;
-    const startTime = minsToTime(cur);
-    const endTime = minsToTime(cur+act.dur);
-    const departTime = minsToTime(cur+act.dur+travelMins);
-    const hasNext = i<acts.length-1 && (cur+act.dur+travelMins+acts[i+1].dur<=returnMins);
-    total += act.cost;
-    shownCount++;
-
-    const item = document.createElement('div');
-    item.className='tl-item';
-    item.innerHTML = `
-      <div class="tl-time-col"><div class="tl-time">${startTime}</div><div class="tl-dur">${act.dur>=60?Math.floor(act.dur/60)+'h'+(act.dur%60||''):act.dur+'min'}</div></div>
-      <div class="tl-dot-col"><div class="tl-dot ${i===0?'fill':''}"></div>${hasNext?'<div class="tl-conn"></div>':''}</div>
-      <div style="flex:1">
-        <div class="tl-card">
-          <div class="tl-emoji">${act.emoji}</div>
-          <div class="tl-info"><div class="tl-name">${act.name}</div><div class="tl-desc">${act.desc} · <span>Until ${endTime}</span></div></div>
-          <div class="tl-tag">${act.tag}</div>
-          <div class="tl-price ${act.cost===0?'free':''}">${act.cost===0?'🆓 Free':'$'+act.cost}</div>
-          <button class="add1-btn" onclick="addOne(this,'${act.name.replace(/'/g,"\\'")}')">+ Cal</button>
-          <div class="added-badge">✓ Added</div>
-        </div>
-        ${hasNext?`<div class="depart-notice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Leave by ${departTime} for your next activity</div>`:''}
-      </div>`;
-    tl.appendChild(item);
-    setTimeout(()=>item.classList.add('show'), i*120+80);
-    cur += act.dur+travelMins;
-  });
-
-  const totalBar = document.createElement('div');
-  totalBar.className='cost-total-bar';
-  totalBar.innerHTML = `<div class="cost-total-inner">
-    <div class="cost-total-left">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-      Estimated total per person
-    </div>
-    <div class="cost-total-amount">${total===0?'🆓 Free day!':'$'+total}</div>
-  </div>`;
-  tl.appendChild(totalBar);
-}
-
-function buildMulti(acts, city, leave, returnT, nights){
-  const tl = document.getElementById('timeline');
-  const dt = document.getElementById('dayTabs');
-  tl.innerHTML=''; dt.innerHTML='';
-  for(let d=0;d<nights;d++){
-    const btn = document.createElement('button');
-    btn.className='day-tab'+(d===0?' active':'');
-    btn.textContent=`Day ${d+1}`;
-    btn.onclick=()=>{
-      document.querySelectorAll('.day-tab').forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');
-      renderMultiDay(d, acts, city, leave, returnT, d<nights-1);
-    };
-    dt.appendChild(btn);
-  }
-  renderMultiDay(0, acts, city, leave, returnT, nights>1);
-}
-
-function renderMultiDay(idx, acts, city, leave, returnT, showHotel){
-  const tl = document.getElementById('timeline');
-  tl.innerHTML='';
-  const cityH = hotels[city]||hotels.default;
-  const offset = idx*2;
-  const dayActs = [...acts.slice(offset%acts.length), ...acts.slice(0, offset%acts.length)];
-  const returnMins = timeToMins(returnT);
-  let cur = timeToMins(leave);
-  let total = 0;
-
-  dayActs.forEach((act,i)=>{
-    if(cur+act.dur>returnMins) return;
-    const startTime = minsToTime(cur);
-    const endTime = minsToTime(cur+act.dur);
-    const departTime = minsToTime(cur+act.dur+20);
-    const hasNext = (cur+act.dur+20)<returnMins;
-    total += act.cost;
-    const item = document.createElement('div');
-    item.className='tl-item';
-    item.innerHTML = `
-      <div class="tl-time-col"><div class="tl-time">${startTime}</div><div class="tl-dur">${act.dur>=60?Math.floor(act.dur/60)+'h':act.dur+'m'}</div></div>
-      <div class="tl-dot-col"><div class="tl-dot ${i===0?'fill':''}"></div><div class="tl-conn"></div></div>
-      <div style="flex:1">
-        <div class="tl-card">
-          <div class="tl-emoji">${act.emoji}</div>
-          <div class="tl-info"><div class="tl-name">${act.name}</div><div class="tl-desc">${act.desc} · <span>Until ${endTime}</span></div></div>
-          <div class="tl-tag">${act.tag}</div>
-          <div class="tl-price ${act.cost===0?'free':''}">${act.cost===0?'🆓 Free':'$'+act.cost}</div>
-          <button class="add1-btn" onclick="addOne(this,'${act.name.replace(/'/g,"\\'")}')">+ Cal</button>
-          <div class="added-badge">✓ Added</div>
-        </div>
-        ${hasNext?`<div class="depart-notice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Leave by ${departTime} for your next activity</div>`:''}
-      </div>`;
-    tl.appendChild(item);
-    setTimeout(()=>item.classList.add('show'), i*100+60);
-    cur += act.dur+20;
-  });
-
-  if(showHotel){
-    const h = cityH[idx%cityH.length];
-    const hi = document.createElement('div');
-    hi.className='tl-item show';
-    hi.innerHTML = `
-      <div class="tl-time-col"><div class="tl-time">Tonight</div></div>
-      <div class="tl-dot-col"><div class="tl-dot" style="border-color:var(--sage-l)"></div></div>
-      <div style="flex:1">
-        <div class="hotel-card" onclick="toast('Hotel added to trip!')">
-          <div class="hotel-emoji">${h.emoji}</div>
-          <div class="hotel-info"><div class="hotel-name">${h.name}</div><div class="hotel-detail">⭐ ${h.rating} · ${h.area}</div></div>
-          <div class="hotel-price">$${h.price}<span>per night</span></div>
-        </div>
-      </div>`;
-    tl.appendChild(hi);
-  }
 }
 
 function addOne(btn, name){
@@ -1959,20 +1715,7 @@ function addAll(){
 }
 
 // ═════════════════════ ACTIVITIES SECTION ═════════════════════
-const activities = [
-  {id:1,emoji:'🎨',name:'MoMA Highlights Tour',desc:'Modern art masterpieces.',tag:'Culture',price:25,rating:4.8,reviews:342,bg:'#E8E0D4'},
-  {id:2,emoji:'🌉',name:'Brooklyn Bridge Walk',desc:'Iconic NYC walk.',tag:'Outdoors',price:0,rating:4.9,reviews:1240,bg:'#D4E0E8'},
-  {id:3,emoji:'🎶',name:'Village Vanguard Jazz',desc:'Iconic jazz club.',tag:'Nightlife',price:30,rating:4.9,reviews:567,bg:'#2A3A4A'},
-  {id:4,emoji:'🏛️',name:'Met Museum',desc:'35,000 works of art.',tag:'Culture',price:30,rating:4.7,reviews:4200,bg:'#E4DDD4'},
-  {id:5,emoji:'🧖',name:'Aire Ancient Baths',desc:'Thermal baths in historic building.',tag:'Outdoors',price:110,rating:4.9,reviews:289,bg:'#D4E4E0'},
-  {id:6,emoji:'🎭',name:'Comedy Cellar',desc:'World-famous comedy.',tag:'Shows',price:30,rating:4.8,reviews:723,bg:'#E8D4C4'},
-  {id:7,emoji:'⛸️',name:'Bryant Park Skating',desc:'Beautiful winter rink.',tag:'Sports',price:10,rating:4.6,reviews:891,bg:'#D4DCE8'},
-  {id:8,emoji:'🌿',name:'Prospect Park',desc:"Brooklyn's backyard.",tag:'Outdoors',price:0,rating:4.7,reviews:456,bg:'#D4E8D8'},
-  {id:9,emoji:'🚤',name:'East River Ferry',desc:'Skyline views from water.',tag:'Outdoors',price:4,rating:4.5,reviews:234,bg:'#D8E4EC'},
-  {id:10,emoji:'🎪',name:'Natural History Museum',desc:'Dinosaurs and blue whale.',tag:'Culture',price:23,rating:4.8,reviews:2100,bg:'#ECE4D8'},
-  {id:11,emoji:'🎳',name:'Brooklyn Bowl',desc:'Bowling + live music.',tag:'Sports',price:40,rating:4.6,reviews:389,bg:'#E4D8EC'},
-  {id:12,emoji:'🌃',name:'One World Observatory',desc:'Manhattan at sunset.',tag:'Outdoors',price:44,rating:4.7,reviews:1560,bg:'#2A3848'},
-];
+const activities = [];
 let actFilter = 'all';
 function filterActs(tag, btn){
   actFilter = tag;
@@ -2007,10 +1750,9 @@ function renderActivities(){
             : ''
           }
         </div>
-        ${x.showExternalLinks && (x.googleMapsUrl || x.trustpilotUrl || x.tripadvisorUrl) ? `
+        ${x.showExternalLinks && (x.googleMapsUrl || x.tripadvisorUrl) ? `
           <div class="external-links">
             ${x.googleMapsUrl ? `<a href="${x.googleMapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
-            ${x.trustpilotUrl ? `<a href="${x.trustpilotUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link trustpilot" title="View on Trustpilot">⭐</a>` : ''}
             ${x.tripadvisorUrl ? `<a href="${x.tripadvisorUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
           </div>
         ` : ''}
@@ -2023,17 +1765,7 @@ renderActivities();
 function addAct(btn,name){ btn.textContent='✓ Added'; btn.classList.add('added'); btn.disabled=true; toast(`"${name}" added!`); }
 
 // ═════════════════════ RESTAURANTS ═════════════════════
-const restos = [
-  {id:1,emoji:'🥐',name:'Le Bernardin',cuisine:'French',rating:4.9,reviews:1840,dist:0.8,priceMin:120,priceMax:280,bg:'#E8DDD4',topReview:{text:'The most refined dining experience of my life.',by:'Sophie L., Paris'}},
-  {id:2,emoji:'🍝',name:'Carbone',cuisine:'Italian',rating:4.8,reviews:2350,dist:1.2,priceMin:60,priceMax:140,bg:'#D9CFC8',topReview:{text:'Legendary meatballs. Worth every penny.',by:'Marco V., Milan'}},
-  {id:3,emoji:'🍣',name:'Masa',cuisine:'Japanese',rating:4.9,reviews:980,dist:0.6,priceMin:200,priceMax:400,bg:'#CDD9D4',topReview:{text:'The omakase of a lifetime.',by:'Ryo N., Tokyo'}},
-  {id:4,emoji:'🍔',name:'J.G. Melon',cuisine:'American',rating:4.5,reviews:3100,dist:2.1,priceMin:20,priceMax:50,bg:'#D4D0C8',topReview:{text:'Best burger in NYC.',by:'Tom B., Sydney'}},
-  {id:5,emoji:'🥗',name:'Balthazar',cuisine:'French',rating:4.7,reviews:4200,dist:1.5,priceMin:45,priceMax:95,bg:'#DDD8CF',topReview:{text:'A long Saturday lunch here is one of NY\'s great pleasures.',by:'Emma R., London'}},
-  {id:6,emoji:'🍜',name:'Momofuku Noodle Bar',cuisine:'Asian',rating:4.6,reviews:5600,dist:0.9,priceMin:18,priceMax:45,bg:'#C8D2D6',topReview:{text:'Life-changing ramen.',by:'Amira T., Dubai'}},
-  {id:7,emoji:'🍕',name:"Roberta's Pizza",cuisine:'Italian',rating:4.7,reviews:7800,dist:3.2,priceMin:15,priceMax:40,bg:'#D6CEC8',topReview:{text:'Worth every minute of the subway ride.',by:'Chloe M., Amsterdam'}},
-  {id:8,emoji:'🥩',name:'Peter Luger Steakhouse',cuisine:'American',rating:4.8,reviews:2900,dist:4.1,priceMin:80,priceMax:180,bg:'#CFC8C0',topReview:{text:'Cash only, no frills, legendary steak.',by:'James K., New York'}},
-  {id:9,emoji:'🍱',name:'Nobu',cuisine:'Japanese',rating:4.6,reviews:3400,dist:1.8,priceMin:60,priceMax:150,bg:'#C8CFD4',topReview:{text:'Yellowtail jalapeño changed my life.',by:'Isabella C., Rome'}},
-];
+const restos = [];
 let restoSort = 'rating';
 function sortRestos(key, btn){
   restoSort = key;
@@ -2082,10 +1814,9 @@ function filterRestos(){
             : ''
           }
         </div>
-        ${x.showExternalLinks && (x.googleMapsUrl || x.trustpilotUrl || x.tripadvisorUrl) ? `
+        ${x.showExternalLinks && (x.googleMapsUrl || x.tripadvisorUrl) ? `
           <div class="external-links">
             ${x.googleMapsUrl ? `<a href="${x.googleMapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
-            ${x.trustpilotUrl ? `<a href="${x.trustpilotUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link trustpilot" title="View on Trustpilot">⭐</a>` : ''}
             ${x.tripadvisorUrl ? `<a href="${x.tripadvisorUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
           </div>
         ` : ''}
@@ -2215,8 +1946,6 @@ function updateReviewStats() {
   document.getElementById('trustAvgRating') && (document.getElementById('trustAvgRating').textContent = avg);
   document.getElementById('trustRecommend') && (document.getElementById('trustRecommend').textContent = recommend);
   document.getElementById('totalReviewCount') && (document.getElementById('totalReviewCount').textContent = total > 0 ? total.toLocaleString() : '—');
-  document.getElementById('tpScore') && (document.getElementById('tpScore').textContent = avg);
-  document.getElementById('tpCount') && (document.getElementById('tpCount').textContent = total > 0 ? `${total.toLocaleString()} reviews` : '— reviews');
   document.getElementById('ratingNumBig') && (document.getElementById('ratingNumBig').textContent = avg);
   document.getElementById('mainCount') && (document.getElementById('mainCount').textContent = total > 0 ? `Based on ${total.toLocaleString()} reviews` : 'No reviews yet');
 }
@@ -2445,14 +2174,14 @@ function renderReviews(filter='all', page=1){
   currentFilter = filter; reviewPage = page;
   let list = [...allReviews];
   if(['5','4','3','2','1'].includes(filter)) list = list.filter(r=>r.stars===parseInt(filter));
-  else if(['afya','trustpilot','google'].includes(filter)) list = list.filter(r=>r.source===filter);
+  else if(['afya','google'].includes(filter)) list = list.filter(r=>r.source===filter);
   else if(filter==='friends') list = list.filter(r=>r.trip.includes('Friend'));
   else if(filter==='couple') list = list.filter(r=>r.trip.includes('Couple'));
   else if(filter==='family') list = list.filter(r=>r.trip.includes('Family'));
   const perPage = 9;
   const shown = list.slice(0, page*perPage);
   const hasMore = list.length > page*perPage;
-  const labels = {afya:'<span class="source-afya">AFYA</span>',trustpilot:'<span class="source-tp">Trustpilot</span>',google:'<span class="source-g">Google</span>'};
+  const labels = {afya:'<span class="source-afya">AFYA</span>',google:'<span class="source-g">Google</span>'};
   
   if(shown.length === 0){
     document.getElementById('reviewsGrid').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:56px 24px;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">✍️</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink2)">No reviews yet</div><div style="font-size:13px">Be the first to share your experience!</div></div>`;
@@ -2530,7 +2259,7 @@ function renderReviews(filter='all', page=1){
     }
     
     return `
-    <div class="review-card ${r.source==='trustpilot'?'tp-card':''} ${r.featured?'featured':''}" style="${r.is_approved===false ? 'opacity:.75;border-style:dashed' : ''}">
+    <div class="review-card ${r.featured?'featured':''}" style="${r.is_approved===false ? 'opacity:.75;border-style:dashed' : ''}">
       <div class="rc-top">
         <div class="rc-user">
           <div class="rc-avatar" style="${avatarStyle}">${avatarContent}</div>
