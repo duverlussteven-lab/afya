@@ -375,15 +375,58 @@
          + Math.min(1, reviews / 100) * 0.10;
   }
 
+  // ────────────────────────────────────────────────────────────────────
+  // Détection des chaînes / franchises : regroupe les entrées ayant un
+  // nom strictement identique (ex: 47 McDonald's à Paris) pour que l'algo
+  // ne les considère que comme UNE seule option de pick (sinon elles
+  // auraient 47 fois plus de chances d'être sélectionnées). On garde le
+  // représentant le plus proche de l'utilisateur, et on expose au reste
+  // du code _chain_count & _chain_siblings pour pouvoir dire sur la card
+  // "1 adresse sur 47 — voir les autres".
+  // ────────────────────────────────────────────────────────────────────
+  function _collapseChains(items) {
+    const groups = {};
+    for (const it of items) {
+      const key = ((it.name || '') + '').toLowerCase().trim();
+      if (!key) continue;
+      (groups[key] = groups[key] || []).push(it);
+    }
+    const out = [];
+    for (const key in groups) {
+      const g = groups[key];
+      if (g.length === 1) { out.push(g[0]); continue; }
+      // Au moins 2 occurrences du même nom : traiter comme une chaîne.
+      // Garde le représentant le plus proche (distance_km ascendante).
+      g.sort(function(a, b){
+        const da = parseFloat(a.distance_km); const db = parseFloat(b.distance_km);
+        return (isNaN(da)?99:da) - (isNaN(db)?99:db);
+      });
+      const rep = Object.assign({}, g[0], {
+        _chain_count: g.length,
+        _chain_siblings: g.slice(1).map(function(x){
+          return { id: x.id, address: x.address, postal_code: x.postal_code,
+                   latitude: x.latitude, longitude: x.longitude,
+                   google_maps_url: x.google_maps_url, distance_km: x.distance_km };
+        })
+      });
+      out.push(rep);
+    }
+    return out;
+  }
+
   function scoreAllCandidates(candidates, prefs) {
-    const scoredRestaurants = candidates.restaurants.map(r => ({
+    // 1) Dédup par chaîne AVANT le scoring (évite le biais de volume)
+    const dedupRestos = _collapseChains(candidates.restaurants || []);
+    const dedupActs   = _collapseChains(candidates.activities  || []);
+
+    const scoredRestaurants = dedupRestos.map(r => ({
       ...r,
       _score: scoreRestaurant(r, prefs),
       _type: 'restaurant',
       _duration: parseInt(r.avg_duration_min) || DEFAULT_DURATION.restaurant
     })).sort((a, b) => b._score - a._score);
 
-    const scoredActivities = candidates.activities.map(a => ({
+    const scoredActivities = dedupActs.map(a => ({
       ...a,
       _score: scoreActivity(a, prefs),
       _type: 'activity',
@@ -729,8 +772,8 @@
           <div class="tl-card">
             <div class="tl-emoji">${_getEmoji(item)}</div>
             <div class="tl-info">
-              <div class="tl-name">${item.name || ''}${hoursNote}</div>
-              <div class="tl-desc">${desc ? desc + ' · ' : ''}${rating ? rating + ' · ' : ''}<span>Until ${item.endTime}</span></div>
+              <div class="tl-name">${item.name || ''}${hoursNote}${item._chain_count > 1 ? ' <span class="tl-chain-badge" title="This place has ' + item._chain_count + ' locations in the area. We picked the closest one to you.">🔗 1 of ' + item._chain_count + '</span>' : ''}</div>
+              <div class="tl-desc">${item._chain_count > 1 && item.address ? '<span style="color:var(--ink3);font-size:11px">📍 ' + item.address + '</span> · ' : ''}${desc ? desc + ' · ' : ''}${rating ? rating + ' · ' : ''}<span>Until ${item.endTime}</span></div>
             </div>
             <div class="tl-tag">${_getTag(item)}</div>
             ${priceHtml}
