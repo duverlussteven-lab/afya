@@ -47,6 +47,21 @@ a{color:inherit;text-decoration:none}
 .action-btn.primary:hover{background:var(--sage);border-color:var(--sage);transform:translateY(-2px)}
 .action-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px var(--shadow)}
 .ext-links-row{display:flex;gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);flex-wrap:wrap}
+.chain-locations-block{margin-top:18px;padding:16px;background:linear-gradient(135deg,rgba(214,186,122,.08),rgba(214,186,122,.03));border:1px solid rgba(214,186,122,.25);border-radius:14px}
+.chain-locations-header{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.chain-locations-icon{font-size:22px;line-height:1}
+.chain-locations-title{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);line-height:1.4}
+.chain-locations-title em{color:#8A6B1E;font-style:normal;font-weight:800}
+.chain-locations-sub{font-family:var(--ui);font-size:11px;color:var(--ink3);margin-top:3px;line-height:1.4}
+.chain-locations-list{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto}
+.chain-loc-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:white;border:1px solid var(--border);border-radius:10px;text-decoration:none;color:inherit;transition:all .18s}
+.chain-loc-row:hover{border-color:#8A6B1E;background:#FFFBF2;transform:translateX(2px)}
+.chain-loc-addr{flex:1;font-family:var(--ui);font-size:12.5px;color:var(--ink2);line-height:1.35}
+.chain-loc-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.chain-loc-dist{font-family:var(--ui);font-size:11px;font-weight:700;color:#8A6B1E;background:rgba(214,186,122,.18);padding:3px 8px;border-radius:100px}
+.chain-loc-maps{font-size:15px;text-decoration:none;opacity:.7;transition:opacity .15s}
+.chain-loc-maps:hover{opacity:1}
+.chain-loc-arrow{color:var(--ink3);font-family:var(--ui);font-size:14px;font-weight:700}
 .ext-link{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);text-decoration:none;font-family:var(--ui);font-size:11px;font-weight:600;color:var(--ink2);transition:all .2s}
 .ext-link:hover{transform:translateY(-2px);box-shadow:0 2px 8px var(--shadow)}
 .ext-link.google:hover{background:#4285F4;color:white;border-color:#4285F4}
@@ -237,7 +252,22 @@ async function loadRestaurant() {
     document.getElementById('heroEmoji').textContent = restaurant.emoji || '🍽️';
   }
   await loadReviews();
+  await loadChainSiblings();
   renderRestaurant();
+}
+
+// Charge les autres adresses de la même enseigne (même name + même city)
+let chainSiblings = [];
+async function loadChainSiblings() {
+  if (!restaurant || !restaurant.name || !restaurant.city) { chainSiblings = []; return; }
+  const { data } = await sb.from('restaurants')
+    .select('id,name,address,postal_code,latitude,longitude,distance_km,google_maps_url')
+    .eq('city', restaurant.city)
+    .eq('name', restaurant.name)
+    .neq('id', restaurant.id)
+    .order('distance_km', { ascending: true })
+    .limit(50);
+  chainSiblings = data || [];
 }
 
 async function loadReviews() {
@@ -265,6 +295,36 @@ async function loadReviews() {
     const name = p?.first_name || p?.email?.split('@')[0] || 'Anonymous';
     return {...r, authorName: name, authorAvatar: p?.avatar_url, avatarColor: avatarColors[Math.floor(Math.random()*avatarColors.length)], is_mine: currentUser && r.user_id === currentUser.id};
   });
+}
+
+function renderChainLocationsBlock(current, siblings) {
+  const total = siblings.length + 1;
+  return `
+    <div class="chain-locations-block">
+      <div class="chain-locations-header">
+        <span class="chain-locations-icon">🔗</span>
+        <div>
+          <div class="chain-locations-title">${total} locations of <em>${escapeHtml(current.name)}</em> in ${escapeHtml(current.city)}</div>
+          <div class="chain-locations-sub">You're viewing one. Here are the others, sorted by distance.</div>
+        </div>
+      </div>
+      <div class="chain-locations-list">
+        ${siblings.map(function(s){
+          const addr = [s.address, s.postal_code].filter(Boolean).join(' · ');
+          const dist = s.distance_km ? (Number(s.distance_km).toFixed(1) + ' km') : '';
+          return `
+            <a href="restaurant.html?id=${s.id}" class="chain-loc-row">
+              <div class="chain-loc-addr">${addr ? escapeHtml(addr) : '<em style="color:var(--ink3)">Adresse non renseignée</em>'}</div>
+              <div class="chain-loc-right">
+                ${dist ? '<span class="chain-loc-dist">' + dist + '</span>' : ''}
+                ${s.google_maps_url ? '<a href="' + s.google_maps_url + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="chain-loc-maps" title="Open in Google Maps">🗺️</a>' : ''}
+                <span class="chain-loc-arrow">→</span>
+              </div>
+            </a>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
 }
 
 function renderRestaurant() {
@@ -298,6 +358,7 @@ function renderRestaurant() {
         <button class="action-btn" onclick="addToSchedule()">+ Add to schedule</button>
       </div>
       ${hasExtLinks ? `<div class="ext-links-row">${r.google_maps_url ? `<a href="${r.google_maps_url}" target="_blank" rel="noopener" class="ext-link google">🗺️ Google</a>` : ''}${r.trustpilot_url ? `<a href="${r.trustpilot_url}" target="_blank" rel="noopener" class="ext-link trustpilot">⭐ Trustpilot</a>` : ''}${r.tripadvisor_url ? `<a href="${r.tripadvisor_url}" target="_blank" rel="noopener" class="ext-link tripadvisor">📋 Tripadvisor</a>` : ''}</div>` : ''}
+      ${chainSiblings.length > 0 ? renderChainLocationsBlock(r, chainSiblings) : ''}
     </div>
     ${r.top_review_text ? `<div class="section"><h2 class="section-title">A taste of <em>opinion</em></h2><p class="about-text">"${escapeHtml(r.top_review_text)}" <span style="color:var(--ink3);font-size:13px">— ${escapeHtml(r.top_review_author || 'A guest')}</span></p></div>` : ''}
     <div class="section">
