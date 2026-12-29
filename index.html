@@ -860,6 +860,7 @@ footer{background:var(--ink);padding:60px 52px 32px}
           <div style="display:flex;gap:8px;align-items:stretch">
             <input type="text" id="startAddress" style="flex:1" autocomplete="off"
                    placeholder="e.g. 12 rue de Rivoli, 75001 Paris — leave empty to use city centre">
+            <button type="button" id="useHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Start from my home address" data-i18n-title="start_address_home_title">🏠</button>
             <button type="button" id="useMyLocationBtn" class="action-btn" style="padding:0 14px;white-space:nowrap" title="Use my current GPS location" data-i18n-title="start_address_gps_title">📡</button>
             <button type="button" id="saveHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save as my home address" data-i18n-title="start_address_save_title">💾</button>
           </div>
@@ -1815,9 +1816,15 @@ async function generate(){
       let userLat = null, userLng = null;
       const addrInput = (document.getElementById('startAddress')?.value || '').trim();
       if (addrInput) {
-        const g = await _geocodeAddress(addrInput);
-        if (g) { userLat = g.lat; userLng = g.lon; _setStartFeedback('Starting point: ' + g.displayName, 'ok'); }
-        else { _setStartFeedback('Could not locate that address. Using city centre.', 'warn'); }
+        // Fast path: si l'input == home_address déjà cached, on skip Nominatim
+        if (window._homeAddr && addrInput === window._homeAddr.address && window._homeAddr.lat != null) {
+          userLat = window._homeAddr.lat; userLng = window._homeAddr.lon;
+          _setStartFeedback('Starting from your home address 🏠', 'ok');
+        } else {
+          const g = await _geocodeAddress(addrInput);
+          if (g) { userLat = g.lat; userLng = g.lon; _setStartFeedback('Starting point: ' + g.displayName, 'ok'); }
+          else { _setStartFeedback('Could not locate that address. Using city centre.', 'warn'); }
+        }
       }
 
       const result = await window.AfyaAI.generatePlan({
@@ -1911,10 +1918,13 @@ function _setStartFeedback(msg, kind){
       const saveBtn = document.getElementById('saveHomeAddrBtn');
       if (!input) return;
       if (user) {
-        const { data } = await window.sb.from('profiles').select('home_address').eq('id', user.id).single();
+        const { data } = await window.sb.from('profiles').select('home_address, home_latitude, home_longitude').eq('id', user.id).single();
         if (data && data.home_address) {
           input.value = data.home_address;
+          window._homeAddr = { address: data.home_address, lat: data.home_latitude, lon: data.home_longitude };
           _setStartFeedback('Loaded from your profile', 'ok');
+          const homeBtn = document.getElementById('useHomeAddrBtn');
+          if (homeBtn) homeBtn.style.display = 'inline-block';
         }
         if (saveBtn) saveBtn.style.display = 'inline-block';
       }
@@ -1939,8 +1949,21 @@ document.addEventListener('click', async function(ev){
         home_address: addr, home_latitude: g.lat, home_longitude: g.lon
       }).eq('id', user.id);
       if (error) _setStartFeedback('Save failed: ' + error.message, 'warn');
-      else _setStartFeedback('Saved as your home address ✓', 'ok');
+      else {
+        window._homeAddr = { address: addr, lat: g.lat, lon: g.lon };
+        const hb = document.getElementById('useHomeAddrBtn');
+        if (hb) hb.style.display = 'inline-block';
+        _setStartFeedback('Saved as your home address ✓', 'ok');
+      }
     } catch (e) { _setStartFeedback('Save failed.', 'warn'); }
+  }
+  // Home button : repasse l'input à l'adresse home sauvegardée (sans refaire geocode).
+  const homeBtn = ev.target.closest && ev.target.closest('#useHomeAddrBtn');
+  if (homeBtn) {
+    if (!window._homeAddr) { _setStartFeedback('No home address saved yet.', 'warn'); return; }
+    document.getElementById('startAddress').value = window._homeAddr.address;
+    _setStartFeedback('Starting point: ' + window._homeAddr.address, 'ok');
+    return;
   }
   const gps = ev.target.closest && ev.target.closest('#useMyLocationBtn');
   if (gps) {
