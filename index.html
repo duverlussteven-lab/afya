@@ -1649,6 +1649,94 @@ function _refreshActLoadMoreBtn(){
 }
 
 loadActivitiesFromSupabase();
+
+// ────────────────────────────────────────────────────────────────────
+// Compteurs par option : charge une fois (cuisine, postal_code) pour
+// restos + (tag, postal_code) pour activités, puis ajoute '(N)' aux
+// options des <select> et aux boutons de filtre d'activités.
+// ────────────────────────────────────────────────────────────────────
+async function loadFilterCounts() {
+  if (!window.sb) return;
+  try {
+    const [r, a] = await Promise.all([
+      sb.from('restaurants').select('cuisine,postal_code').eq('city','Paris'),
+      sb.from('activities').select('tag,postal_code').eq('city','Paris')
+    ]);
+    const restoByCuisine = {}, restoByPostal = {};
+    for (const x of (r.data || [])) {
+      if (x.cuisine)     restoByCuisine[x.cuisine] = (restoByCuisine[x.cuisine] || 0) + 1;
+      if (x.postal_code) restoByPostal[x.postal_code] = (restoByPostal[x.postal_code] || 0) + 1;
+    }
+    const actByTag = {}, actByPostal = {};
+    for (const x of (a.data || [])) {
+      if (x.tag)         actByTag[x.tag] = (actByTag[x.tag] || 0) + 1;
+      if (x.postal_code) actByPostal[x.postal_code] = (actByPostal[x.postal_code] || 0) + 1;
+    }
+    _applyCountsToSelect('cuisineF', restoByCuisine);
+    _applyCountsToPostalSelect('postalF', restoByPostal);
+    _applyCountsToPostalSelect('actPostalF', actByPostal);
+    _applyCountsToActFilters(actByTag);
+  } catch (e) { console.warn('loadFilterCounts failed', e); }
+}
+
+function _applyCountsToSelect(selectId, countsMap) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  for (const opt of sel.options) {
+    const v = opt.value;
+    // Options du cuisine select : value absent (=""), on garde tel quel.
+    // Options nommées : on match sur text ou value.
+    const label = (opt.textContent || '').trim();
+    if (!v) continue; // skip "All cuisines"
+    const base = label.replace(/\s*\(\d[\d,]*\)\s*$/, ''); // strip existing count
+    const key = v || base;
+    const n = countsMap[key] || countsMap[base] || 0;
+    if (n > 0) opt.textContent = base + ' (' + n.toLocaleString() + ')';
+  }
+}
+
+function _applyCountsToPostalSelect(selectId, countsMap) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  for (const opt of sel.options) {
+    const v = opt.value;
+    if (!v) continue;
+    const label = (opt.textContent || '').trim();
+    const base = label.replace(/\s*\(\d[\d,]*\)\s*$/, '');
+    let n = 0;
+    if (v.length === 2) {
+      // Département : somme de tous les postal_code qui commencent par ce préfixe
+      for (const k in countsMap) if (String(k).startsWith(v)) n += countsMap[k];
+    } else {
+      n = countsMap[v] || 0;
+    }
+    if (n > 0) opt.textContent = base + ' (' + n.toLocaleString() + ')';
+  }
+}
+
+function _applyCountsToActFilters(countsMap) {
+  const root = document.getElementById('actFilters');
+  if (!root) return;
+  const total = Object.values(countsMap).reduce(function(s,n){return s+n;}, 0);
+  for (const btn of root.querySelectorAll('.filter-btn')) {
+    const txt = (btn.textContent || '').trim();
+    const base = txt.replace(/\s*\(\d[\d,]*\)\s*$/, '');
+    let n = 0;
+    if (/^All$/i.test(base)) { n = total; }
+    else {
+      // Extract the tag name after the emoji (ex: "🏛 Culture" → "Culture")
+      const m = base.match(/([A-Za-z]+)\s*$/);
+      const tag = m ? m[1] : base;
+      n = countsMap[tag] || 0;
+    }
+    if (n > 0) btn.textContent = base + ' (' + n.toLocaleString() + ')';
+  }
+}
+
+// Lance au chargement (après que le DOM est prêt)
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFilterCounts);
+else setTimeout(loadFilterCounts, 100);
+
 loadRestosFromSupabase();
 
 // ═════════════════════ LOGO MOUNT ═════════════════════
