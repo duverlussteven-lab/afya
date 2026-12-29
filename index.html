@@ -551,6 +551,18 @@ footer{background:var(--ink);padding:60px 52px 32px}
 .card-open-badge.closingsoon{background:#FFF6DD;color:#8A6B1E;border:1px solid rgba(214,186,122,.5)}
 .card-open-badge-wrap{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;vertical-align:middle}
 .card-closed-hours{font-family:var(--ui);font-size:9.5px;color:var(--ink3);font-weight:600;letter-spacing:.02em;white-space:nowrap}
+
+/* Dark mode for new components */
+[data-theme="dark"] .browse-chain-badge{background:rgba(214,186,122,.14);color:#D6BA7A;border:1px solid rgba(214,186,122,.25)}
+[data-theme="dark"] .card-open-badge.closingsoon{background:rgba(214,186,122,.14);color:#D6BA7A;border-color:rgba(214,186,122,.35)}
+[data-theme="dark"] .card-closed-hours{color:var(--ink3)}
+[data-theme="dark"] .pill-toggle-ui{background:var(--sur);border-color:var(--border);color:var(--ink2)}
+[data-theme="dark"] .pill-toggle input:checked + .pill-toggle-ui{background:#4A9E6F;color:white;border-color:#4A9E6F}
+[data-theme="dark"] .multiday-tab{background:var(--sur);color:var(--ink2);border-color:var(--border)}
+[data-theme="dark"] .multiday-tab:hover{color:var(--sage);border-color:var(--sage)}
+[data-theme="dark"] .multiday-tab.active{background:var(--sage);color:white;border-color:var(--sage)}
+[data-theme="dark"] .load-more-btn{background:var(--sur);color:var(--sage);border-color:var(--sage)}
+[data-theme="dark"] .load-more-btn:hover{background:var(--sage);color:white}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="city-autocomplete.js"></script>
@@ -2338,7 +2350,11 @@ function filterRestos(){
     if(restoSort==='reviews') return b.reviews-a.reviews;
     return 0;
   });
-  document.getElementById('restoCountLabel').textContent = `Showing ${list.length} restaurant${list.length!==1?'s':''}`;
+  const _totalLoaded = restos.length;
+  const label = list.length === _totalLoaded
+    ? `Showing ${list.length} restaurant${list.length!==1?'s':''}`
+    : `Showing ${list.length} of ${_totalLoaded} restaurant${_totalLoaded!==1?'s':''}`;
+  document.getElementById('restoCountLabel').textContent = label;
   document.getElementById('restoGrid').innerHTML = list.map(x=>`
     <a href="restaurant.html?id=${x.id}" style="text-decoration:none;color:inherit;display:block"><div class="resto-card">
       ${x.photoUrl

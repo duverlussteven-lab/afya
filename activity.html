@@ -47,6 +47,10 @@ a{color:inherit;text-decoration:none}
 .action-btn.primary:hover{background:var(--sage);border-color:var(--sage);transform:translateY(-2px)}
 .action-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px var(--shadow)}
 .ext-links-row{display:flex;gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);flex-wrap:wrap}
+.best-time-block{display:flex;gap:12px;align-items:center;margin:12px 0;padding:12px 14px;background:linear-gradient(135deg,rgba(255,206,102,.10),rgba(255,206,102,.03));border:1px solid rgba(255,206,102,.3);border-radius:10px}
+.best-time-icon{font-size:20px;line-height:1}
+.best-time-label{font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:2px}
+.best-time-value{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink)}
 .chain-locations-block{margin-top:18px;padding:16px;background:linear-gradient(135deg,rgba(214,186,122,.08),rgba(214,186,122,.03));border:1px solid rgba(214,186,122,.25);border-radius:14px}
 .chain-locations-header{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
 .chain-locations-icon{font-size:22px;line-height:1}
@@ -131,6 +135,18 @@ a{color:inherit;text-decoration:none}
 .oh-day { opacity: .85; }
 .oh-slots { font-variant-numeric: tabular-nums; }
 .oh-closed-day { color: #B03030; opacity: .75; font-style: italic; }
+
+/* Dark mode for new detail-page components */
+[data-theme="dark"] .chain-locations-block{background:linear-gradient(135deg,rgba(214,186,122,.08),rgba(214,186,122,.03));border-color:rgba(214,186,122,.2)}
+[data-theme="dark"] .chain-locations-title{color:var(--ink)}
+[data-theme="dark"] .chain-locations-sub{color:var(--ink3)}
+[data-theme="dark"] .chain-loc-row{background:var(--sur);border-color:var(--border)}
+[data-theme="dark"] .chain-loc-row:hover{border-color:#D6BA7A;background:rgba(214,186,122,.05)}
+[data-theme="dark"] .chain-loc-addr{color:var(--ink2)}
+[data-theme="dark"] .chain-loc-dist{background:rgba(214,186,122,.18);color:#D6BA7A}
+[data-theme="dark"] .best-time-block{background:linear-gradient(135deg,rgba(255,206,102,.08),rgba(255,206,102,.03));border-color:rgba(255,206,102,.2)}
+[data-theme="dark"] .best-time-label{color:var(--ink3)}
+[data-theme="dark"] .best-time-value{color:var(--ink)}
 </style>
 <script src="i18n.js" defer></script>
 <script src="hours-picker.js" defer></script>
@@ -296,6 +312,23 @@ async function loadReviews() {
   });
 }
 
+// Génère le badge "Best time" à partir de time_affinity.
+// Retourne '' si la data manque ou si l'affinité est plate (0.4-0.6 partout).
+function _bestTimeBadge(ta){
+  if (!ta || typeof ta !== 'object') return '';
+  const labels = { morning:'Morning', lunch:'Lunch', afternoon:'Afternoon', aperitif:'Apéro', dinner:'Dinner', night:'Late night' };
+  const labelsFr = { morning:'Matin', lunch:'Midi', afternoon:'Après-midi', aperitif:'Apéro', dinner:'Dîner', night:'Soirée' };
+  const lang = (typeof afyaI18n !== 'undefined' && afyaI18n.getLang) ? afyaI18n.getLang() : 'en';
+  const map = lang === 'fr' ? labelsFr : labels;
+  const entries = Object.keys(ta).map(k => ({ slot:k, w: Number(ta[k])||0 }));
+  const best = entries.filter(e => e.w >= 0.7).sort((a,b) => b.w - a.w).map(e => map[e.slot] || e.slot);
+  if (best.length === 0) return '';
+  const titleText = lang === 'fr' ? 'Meilleurs moments pour y aller' : 'Best times to visit';
+  const content = best.slice(0, 3).join(' · ');
+  return '<div class="best-time-block"><span class="best-time-icon">☀️</span>' +
+         '<div><div class="best-time-label">' + titleText + '</div>' +
+         '<div class="best-time-value">' + content + '</div></div></div>';
+}
 function renderChainLocationsBlock(current, siblings) {
   const total = siblings.length + 1;
   return `
@@ -350,6 +383,7 @@ function renderActivity() {
         ${a.duration_min ? `<div class="info-item"><span class="info-item-icon">⏱️</span><div><div class="info-item-label">Duration</div><div class="info-item-value">${a.duration_min} min</div></div></div>` : ''}
         <div class="info-item"><span class="info-item-icon">🎯</span><div><div class="info-item-label">Category</div><div class="info-item-value">${escapeHtml(a.tag || 'Other')}</div></div></div>
       </div>
+      ${_bestTimeBadge(a.time_affinity)}
       ${a.price_notes ? '<div style="margin:12px 0;padding:10px 14px;background:var(--bg2);border-radius:10px;font-size:12px;color:var(--ink3);font-family:var(--ui);line-height:1.5"><span style="color:var(--sage);font-weight:700">ℹ️</span> ' + escapeHtml(a.price_notes) + '</div>' : ''}
       ${a.opening_hours && window.AfyaHours ? renderOpeningHoursBlock(a.opening_hours, a.min_arrival_before_close || 0) : ''}
       <div class="info-actions">
