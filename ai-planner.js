@@ -601,42 +601,59 @@
     }
   }
 
+  // Clé de chaîne pour le dédoublonnage : nom normalisé en lowercase.
+  // _collapseChains() garde déjà 1 représentant par nom au scoring — mais
+  // sans ce _chainKey on pourrait quand même proposer la même enseigne pour
+  // 2 créneaux différents (ex: McDonald's à midi ET au dîner) si l'algo
+  // sélectionne 2 restos et qu'il n'y a qu'une chaîne dominante disponible.
+  function _chainKey(item) {
+    return ((item.name || '') + '').toLowerCase().trim();
+  }
+
   function _selectRestosDiverse(scored, target, budgetCap, spent) {
-    const selected = [], usedCuisines = new Set();
+    const selected = [], usedCuisines = new Set(), usedNames = new Set();
     var cost = spent;
     for (const r of scored) {
       if (selected.length >= target) break;
       var ic = _getCost(r);
       if (cost + ic > budgetCap) continue;
+      const name = _chainKey(r);
+      if (usedNames.has(name)) continue;           // une même enseigne max 1 fois dans la journée
       const cuisine = (r.cuisine || '').toLowerCase();
-      if (!usedCuisines.has(cuisine)) { selected.push(r); usedCuisines.add(cuisine); cost += ic; }
+      if (!usedCuisines.has(cuisine)) { selected.push(r); usedCuisines.add(cuisine); usedNames.add(name); cost += ic; }
     }
     for (const r of scored) {
       if (selected.length >= target) break;
       if (selected.includes(r)) continue;
+      const name = _chainKey(r);
+      if (usedNames.has(name)) continue;           // même garde ici
       var ic = _getCost(r);
       if (cost + ic > budgetCap) continue;
-      selected.push(r); cost += ic;
+      selected.push(r); usedNames.add(name); cost += ic;
     }
     return selected;
   }
 
   function _selectActsDiverse(scored, target, budgetCap, spent) {
-    const selected = [], tagCounts = {};
+    const selected = [], tagCounts = {}, usedNames = new Set();
     var cost = spent;
     for (const a of scored) {
       if (selected.length >= target) break;
       var ic = _getCost(a);
       if (cost + ic > budgetCap) continue;
+      const name = _chainKey(a);
+      if (usedNames.has(name)) continue;
       const tag = a.tag || 'Other';
-      if ((tagCounts[tag] || 0) < 2) { selected.push(a); tagCounts[tag] = (tagCounts[tag] || 0) + 1; cost += ic; }
+      if ((tagCounts[tag] || 0) < 2) { selected.push(a); tagCounts[tag] = (tagCounts[tag] || 0) + 1; usedNames.add(name); cost += ic; }
     }
     for (const a of scored) {
       if (selected.length >= target) break;
       if (selected.includes(a)) continue;
+      const name = _chainKey(a);
+      if (usedNames.has(name)) continue;
       var ic = _getCost(a);
       if (cost + ic > budgetCap) continue;
-      selected.push(a); tagCounts[a.tag||'Other'] = (tagCounts[a.tag||'Other']||0) + 1; cost += ic;
+      selected.push(a); tagCounts[a.tag||'Other'] = (tagCounts[a.tag||'Other']||0) + 1; usedNames.add(name); cost += ic;
     }
     return selected;
   }
