@@ -286,10 +286,12 @@ function renderRestaurant() {
       </div>
       <div class="info-grid">
         ${fullAddress ? `<div class="info-item"><span class="info-item-icon">📍</span><div><div class="info-item-label">Address</div><div class="info-item-value">${escapeHtml(fullAddress)}</div></div></div>` : ''}
-        <div class="info-item"><span class="info-item-icon">💰</span><div><div class="info-item-label">Price range</div><div class="info-item-value">$${r.price_min || 0}–$${r.price_max || 0}${r.price_source_url ? ' <span style="color:var(--green);font-size:11px">✓ verified</span>' : ''}</div></div></div>
+        <div class="info-item"><span class="info-item-icon">💰</span><div><div class="info-item-label">Price range</div><div class="info-item-value">€${r.price_min || 0}–€${r.price_max || 0}${r.price_source_url ? ' <span style="color:var(--green);font-size:11px">✓ verified</span>' : (r.price_is_estimated === false ? '' : ' <span style="color:#8A6B1E;font-size:11px" title="Prices estimated per cuisine category">~ est.</span>')}</div></div></div>
+        ${r.price_student_min != null ? ('<div class="info-item" style="background:rgba(74,158,111,.06)"><span class="info-item-icon">🎓</span><div><div class="info-item-label">Student menu</div><div class="info-item-value">from €' + r.price_student_min + '</div></div></div>') : ''}
         ${r.distance_km ? `<div class="info-item"><span class="info-item-icon">📏</span><div><div class="info-item-label">Distance</div><div class="info-item-value">${r.distance_km} km</div></div></div>` : ''}
         <div class="info-item"><span class="info-item-icon">🍽️</span><div><div class="info-item-label">Cuisine</div><div class="info-item-value">${escapeHtml(r.cuisine || 'Other')}</div></div></div>
       </div>
+      ${r.price_notes ? '<div style="margin:12px 0;padding:10px 14px;background:var(--bg2);border-radius:10px;font-size:12px;color:var(--ink3);font-family:var(--ui);line-height:1.5"><span style="color:var(--sage);font-weight:700">ℹ️</span> ' + escapeHtml(r.price_notes) + '</div>' : ''}
       ${r.opening_hours && window.AfyaHours ? renderOpeningHoursBlock(r.opening_hours, r.min_arrival_before_close || 0) : ''}
       <div class="info-actions">
         ${r.website_url ? `<a href="${r.website_url}" target="_blank" rel="noopener" class="action-btn primary">🌐 Visit official site ↗</a>` : ''}

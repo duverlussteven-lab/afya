@@ -597,6 +597,28 @@
       return ((parseFloat(item.price_min) || 0) + (parseFloat(item.price_max) || 0)) / 2;
     return parseFloat(item.price) || 0;
   }
+  
+  // Retourne {min, max} pour un item, en tenant compte du tarif étudiant si applicable
+  function _getCostRange(item, prefs) {
+    const isStudent = prefs && prefs.student === true;
+    if (item._type === 'restaurant') {
+      const mn = parseFloat(item.price_min) || 0;
+      const mx = parseFloat(item.price_max) || 0;
+      // Tarif étudiant restaurant : si menu étudiant disponible, le min est le menu étudiant
+      if (isStudent && item.price_student_min != null) {
+        return { min: parseFloat(item.price_student_min), max: mx };
+      }
+      return { min: mn, max: mx };
+    }
+    // Activités : prix unique → min = max sauf si tarif étudiant
+    const p = parseFloat(item.price) || 0;
+    if (isStudent && item.free_under_26_eu === true) return { min: 0, max: 0 };
+    if (isStudent && item.price_student != null) {
+      const ps = parseFloat(item.price_student);
+      return { min: ps, max: ps };
+    }
+    return { min: p, max: p };
+  }
 
   function _durText(min) {
     return min >= 60
@@ -625,12 +647,40 @@
     const restos = items.filter(i => i._type === 'restaurant');
     const acts   = items.filter(i => i._type === 'activity');
     const tags   = [...new Set(acts.map(a => a.tag).filter(Boolean))].map(t => tr(t));
-    const total  = items.reduce((s, i) => s + _getCost(i), 0);
+    const avgTotal = items.reduce((s, i) => s + _getCost(i), 0);
     const paceMap = _PACE_LABELS[prefs.pace] || {};
     const pace   = paceMap[lang] || paceMap.en || prefs.pace;
     const gs     = prefs.groupSize || 1;
     const tmpl   = _SUMMARY_TMPL[lang] || _SUMMARY_TMPL.en;
-    return tmpl(pace, city, acts.length, tags.join(', '), restos.length, total > 0 ? Math.round(total) : 0, gs);
+    return tmpl(pace, city, acts.length, tags.join(', '), restos.length, avgTotal > 0 ? Math.round(avgTotal) : 0, gs);
+  }
+  
+  // Calcule la fourchette totale (min / max / avg) pour un planning + taille groupe
+  function _buildPriceBreakdown(items, prefs) {
+    const gs = Math.max(1, prefs.groupSize || 1);
+    let min = 0, max = 0, avg = 0, free = true;
+    items.forEach(item => {
+      const r = _getCostRange(item, prefs);
+      min += r.min;
+      max += r.max;
+      avg += (r.min + r.max) / 2;
+      if (r.min > 0 || r.max > 0) free = false;
+    });
+    return {
+      per_person: {
+        min: Math.round(min),
+        max: Math.round(max),
+        avg: Math.round(avg)
+      },
+      group: {
+        min: Math.round(min * gs),
+        max: Math.round(max * gs),
+        avg: Math.round(avg * gs)
+      },
+      group_size: gs,
+      free: free,
+      has_range: min !== max
+    };
   }
 
   function renderScheduleToDOM(items, prefs, tlEl, dtEl) {
@@ -752,8 +802,9 @@
       // Module 4 — Génération chronologique
       const schedule = generateSchedule(selected, prefs);
 
-      // Module 5 — Résumé texte
+      // Module 5 — Résumé texte + breakdown prix
       const summary = _buildSummary(schedule, prefs);
+      const priceBreakdown = _buildPriceBreakdown(schedule, prefs);
 
       console.log(`🧠 AfyaAI: planning généré → ${schedule.length} items`);
 
@@ -761,7 +812,7 @@
         success: true,
         preferences: prefs,
         candidates: { restaurants: filteredRestos, activities: filteredActs },
-        scored, selected, schedule, summary
+        scored, selected, schedule, summary, priceBreakdown
       };
     },
 

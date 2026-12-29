@@ -299,6 +299,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--sage)}
 .day-tab{padding:8px 18px;border:1.5px solid var(--border);border-radius:100px;background:transparent;cursor:pointer;font-family:var(--ui);font-size:11px;font-weight:700;color:var(--ink2);transition:all .2s}
 .day-tab.active{background:var(--sage);border-color:var(--sage);color:white}
 .timeline{display:flex;flex-direction:column}
+
+.price-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:var(--sur);border:1px solid var(--border);border-radius:16px;padding:20px 22px;margin:18px 0 22px}
+@media (max-width:640px){ .price-breakdown{grid-template-columns:1fr} }
+.pb-col{display:flex;flex-direction:column;gap:6px}
+.pb-label{font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.pb-range{font-family:var(--ui);font-size:20px;font-weight:700;color:var(--ink);line-height:1.1}
+.pb-range .pb-sep{color:var(--ink3);font-weight:400;margin:0 6px}
+.pb-avg{font-size:12px;color:var(--ink3);font-family:var(--ui);font-weight:600}
+.pb-sub{font-size:11px;color:var(--ink3);font-family:var(--ui);margin-top:2px}
+.pb-col.group{border-left:1px solid var(--border);padding-left:16px}
+@media (max-width:640px){ .pb-col.group{border-left:none;border-top:1px solid var(--border);padding-left:0;padding-top:12px} }
+.pb-est-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:100px;background:rgba(212,168,67,.12);color:#8A6B1E;margin-left:8px;vertical-align:middle}
+.pb-student-badge{display:inline-block;font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:100px;background:rgba(74,158,111,.14);color:#1E7E1E;margin-left:8px;vertical-align:middle}
 .tl-item{display:flex;opacity:0;transform:translateY(10px);transition:all .4s}
 .tl-item.show{opacity:1;transform:translateY(0)}
 .tl-time-col{width:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;padding-right:18px;padding-top:18px}
@@ -873,6 +886,33 @@ footer{background:var(--ink);padding:60px 52px 32px}
   #wantsNightlife:checked + .toggle-slider:before { transform:translateX(22px); }
 </style>
 
+<div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(74,158,111,.06);border:1px solid rgba(74,158,111,.18);border-radius:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="flex:1">
+      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px" data-i18n="label_student">
+        🎓 Student / Under 26 pricing
+      </div>
+      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)" data-i18n="student_hint">
+        Apply student / under-26 discounts where available (national museums are free for under-26 EU residents)
+      </div>
+    </div>
+    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
+      <input type="checkbox" id="isStudent" style="opacity:0;width:0;height:0">
+      <span class="toggle-slider stu" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
+    </label>
+  </div>
+</div>
+
+<style>
+  #isStudent:checked + .toggle-slider.stu { background:#4A9E6F !important; }
+  #isStudent + .toggle-slider.stu:before {
+    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
+    background:#FFF;border-radius:50%;transition:.2s;
+  }
+  #isStudent:checked + .toggle-slider.stu:before { transform:translateX(22px); }
+</style>
+
+
         <div class="section-divider"><span data-i18n="label_acts">What activities?</span></div>
         <div class="chips" id="actChips">
           <div class="chip on" data-tag="Food" onclick="toggleChip(this)">🍽 Food</div>
@@ -912,6 +952,7 @@ footer{background:var(--ink);padding:60px 52px 32px}
             </div>
             <div class="ai-sum-text" id="aiSummary"></div>
           </div>
+          <div id="priceBreakdown" class="price-breakdown" style="display:none"></div>
           <div class="results-head">
             <div class="results-title" id="resTitle">Your Day in <em>New York</em></div>
             <button class="cal-all-btn" onclick="addAll()">
@@ -1674,11 +1715,12 @@ async function generate(){
       const date = document.getElementById('startDate').value || new Date().toISOString().split('T')[0];
       const radius = parseInt(document.getElementById('radiusSel').value)||15;
       const nightlife = document.getElementById('wantsNightlife')?.checked||false;
+      const isStudent = document.getElementById('isStudent')?.checked||false;
 
       const result = await window.AfyaAI.generatePlan({
         city:cityName, date, leaveAt:leave, returnBy:returnT,
         group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
-        categories:tags, radius, wantsNightlife:nightlife
+        categories:tags, radius, wantsNightlife:nightlife, student:isStudent
       });
 
       document.getElementById('resTitle').innerHTML = multi
@@ -1688,11 +1730,12 @@ async function generate(){
       if(result.success && result.schedule && result.schedule.length > 0){
         document.getElementById('aiSummary').textContent = result.summary;
         document.getElementById('aiSumLabel').textContent = t('sum_label');
+        renderPriceBreakdown(result.priceBreakdown, isStudent);
         window.AfyaAI.renderSchedule(result,'timeline','dayTabs');
       } else {
         document.getElementById('aiSummary').textContent = '';
         document.getElementById('aiSumLabel').textContent = '';
-        document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">🔍</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink2)">No results found</div><div style="font-size:13px">No activities or restaurants match your criteria for this city. Try adjusting your budget, radius or filters.</div></div>';
+        document.getElementById('priceBreakdown').style.display='none';document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">🔍</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink2)">No results found</div><div style="font-size:13px">No activities or restaurants match your criteria for this city. Try adjusting your budget, radius or filters.</div></div>';
         document.getElementById('dayTabs').innerHTML = '';
       }
     } catch(e){
@@ -1700,7 +1743,7 @@ async function generate(){
       document.getElementById('resTitle').innerHTML = `Your Day in <em>${cityName}</em>`;
       document.getElementById('aiSummary').textContent = '';
       document.getElementById('aiSumLabel').textContent = '';
-      document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">⚠️</div><div style="font-size:14px">An error occurred. Please try again.</div></div>';
+      document.getElementById('priceBreakdown').style.display='none';document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">⚠️</div><div style="font-size:14px">An error occurred. Please try again.</div></div>';
     }
   }
 
@@ -1725,6 +1768,42 @@ function addAll(){
 // ═════════════════════ ACTIVITIES SECTION ═════════════════════
 const activities = [];
 let actFilter = 'all';
+
+// ═══ Price breakdown rendering ═══
+function renderPriceBreakdown(bd, isStudent){
+  const el = document.getElementById('priceBreakdown');
+  if (!el || !bd) { if(el) el.style.display='none'; return; }
+  const lang = (typeof currentLang !== 'undefined') ? currentLang : 'en';
+  const tr = (s) => (typeof t === 'function') ? t(s) : s;
+  const perPersonLbl = lang === 'fr' ? 'Par personne' : 'Per person';
+  const groupLbl = lang === 'fr' ? ('Total groupe (' + bd.group_size + ' pers.)') : ('Group total (' + bd.group_size + ' people)');
+  const avgLbl = lang === 'fr' ? 'Moyenne' : 'Average';
+  const freeLbl = lang === 'fr' ? 'Gratuit' : 'Free';
+  const estLbl = lang === 'fr' ? 'estimé' : 'estimated';
+  const studentBadge = isStudent ? ('<span class="pb-student-badge">🎓 ' + (lang==='fr'?'Tarif étudiant':'Student pricing') + '</span>') : '';
+  const estBadge = '<span class="pb-est-badge" title="' + (lang==='fr'?'Prix estimés par catégorie':'Prices estimated per category') + '">~ ' + estLbl + '</span>';
+  
+  function fmtRange(min, max, isGroup){
+    if (bd.free) return '<span class="pb-range">' + freeLbl + '</span>';
+    if (min === max) return '<span class="pb-range">' + min + '€</span>';
+    return '<span class="pb-range">' + min + '€<span class="pb-sep">–</span>' + max + '€</span>';
+  }
+  
+  el.innerHTML = `
+    <div class="pb-col">
+      <div class="pb-label">${perPersonLbl} ${studentBadge}</div>
+      ${fmtRange(bd.per_person.min, bd.per_person.max, false)}
+      ${bd.per_person.avg > 0 ? '<div class="pb-avg">' + avgLbl + ': ~' + bd.per_person.avg + '€ ' + estBadge + '</div>' : ''}
+    </div>
+    <div class="pb-col group">
+      <div class="pb-label">${groupLbl}</div>
+      ${fmtRange(bd.group.min, bd.group.max, true)}
+      ${bd.group.avg > 0 && bd.group_size > 1 ? '<div class="pb-avg">' + avgLbl + ': ~' + bd.group.avg + '€</div>' : ''}
+    </div>
+  `;
+  el.style.display = 'grid';
+}
+
 // ═══ Open/Closed badge helper (uses window.AfyaHours) ═══
 function _openNowBadge(openingHours, minArrival){
   if (!openingHours || !window.AfyaHours) return '';

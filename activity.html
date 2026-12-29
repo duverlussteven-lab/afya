@@ -286,10 +286,12 @@ function renderActivity() {
       </div>
       <div class="info-grid">
         ${fullAddress ? `<div class="info-item"><span class="info-item-icon">📍</span><div><div class="info-item-label">Address</div><div class="info-item-value">${escapeHtml(fullAddress)}</div></div></div>` : ''}
-        <div class="info-item"><span class="info-item-icon">💰</span><div><div class="info-item-label">Price</div><div class="info-item-value">$${a.price || 0}${a.price_source_url ? ' <span style="color:var(--green);font-size:11px">✓ verified</span>' : ''}</div></div></div>
+        <div class="info-item"><span class="info-item-icon">💰</span><div><div class="info-item-label">Price</div><div class="info-item-value">${a.price > 0 ? ('€' + a.price) : 'Free'}${a.price_source_url ? ' <span style="color:var(--green);font-size:11px">✓ verified</span>' : (a.price_is_estimated === false ? '' : ' <span style="color:#8A6B1E;font-size:11px" title="Price estimated per category">~ est.</span>')}</div></div></div>
+        ${a.free_under_26_eu === true ? '<div class="info-item" style="background:rgba(74,158,111,.08);border-left:3px solid #4A9E6F"><span class="info-item-icon">🎓</span><div><div class="info-item-label">Under 26 EU</div><div class="info-item-value" style="color:#1E7E1E">Free</div></div></div>' : (a.price_student != null ? ('<div class="info-item" style="background:rgba(74,158,111,.06)"><span class="info-item-icon">🎓</span><div><div class="info-item-label">Student price</div><div class="info-item-value">€' + a.price_student + '</div></div></div>') : '')}
         ${a.duration_min ? `<div class="info-item"><span class="info-item-icon">⏱️</span><div><div class="info-item-label">Duration</div><div class="info-item-value">${a.duration_min} min</div></div></div>` : ''}
         <div class="info-item"><span class="info-item-icon">🎯</span><div><div class="info-item-label">Category</div><div class="info-item-value">${escapeHtml(a.tag || 'Other')}</div></div></div>
       </div>
+      ${a.price_notes ? '<div style="margin:12px 0;padding:10px 14px;background:var(--bg2);border-radius:10px;font-size:12px;color:var(--ink3);font-family:var(--ui);line-height:1.5"><span style="color:var(--sage);font-weight:700">ℹ️</span> ' + escapeHtml(a.price_notes) + '</div>' : ''}
       ${a.opening_hours && window.AfyaHours ? renderOpeningHoursBlock(a.opening_hours, a.min_arrival_before_close || 0) : ''}
       <div class="info-actions">
         ${a.website_url ? `<a href="${a.website_url}" target="_blank" rel="noopener" class="action-btn primary">🌐 Book / Visit site ↗</a>` : ''}

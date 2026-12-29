@@ -514,6 +514,17 @@
     'Please write a message of at least 10 characters.': { fr: 'Veuillez écrire un message d\'au moins 10 caractères.', es: 'Escribe un mensaje de al menos 10 caracteres.', it: 'Scrivi un messaggio di almeno 10 caratteri.', de: 'Bitte schreiben Sie eine Nachricht mit mindestens 10 Zeichen.' },
     'Could not send your message. Please try again or email us directly.': { fr: 'Impossible d\'envoyer votre message. Réessayez ou envoyez-nous un email directement.', es: 'No se pudo enviar tu mensaje. Inténtalo de nuevo o escríbenos directamente.', it: 'Impossibile inviare il messaggio. Riprova o scrivici direttamente.', de: 'Nachricht konnte nicht gesendet werden. Bitte erneut versuchen oder direkt schreiben.' },
 
+
+    // ═══ STUDENT / PRICING ═══
+    '🎓 Student / Under 26 pricing': { fr: '🎓 Tarif étudiant / -26 ans', es: '🎓 Tarifa estudiante / Menores de 26', it: '🎓 Tariffa studenti / Under 26', de: '🎓 Studenten / Unter 26 Preis' },
+    'Apply student / under-26 discounts where available (national museums are free for under-26 EU residents)': { fr: 'Appliquer les réductions étudiant / -26 ans quand disponibles (les musées nationaux sont gratuits pour les -26 ans ressortissants UE)', es: 'Aplicar descuentos de estudiante / menores de 26 cuando estén disponibles (los museos nacionales son gratis para menores de 26 UE)', it: 'Applica sconti studenti / under 26 ove disponibili (i musei nazionali sono gratuiti per gli under 26 residenti UE)', de: 'Studenten-/Unter-26-Rabatte anwenden, wo verfügbar (nationale Museen sind für EU-Bürger unter 26 kostenlos)' },
+    'Under 26 EU': { fr: '-26 ans UE', es: 'Menores de 26 UE', it: 'Under 26 UE', de: 'Unter 26 EU' },
+    'Student price': { fr: 'Tarif étudiant', es: 'Precio estudiante', it: 'Prezzo studenti', de: 'Studentenpreis' },
+    'Student menu': { fr: 'Menu étudiant', es: 'Menú estudiante', it: 'Menu studenti', de: 'Studentenmenü' },
+    'Free': { fr: 'Gratuit', es: 'Gratis', it: 'Gratuito', de: 'Kostenlos' },
+    'Per person': { fr: 'Par personne', es: 'Por persona', it: 'A persona', de: 'Pro Person' },
+    'Average': { fr: 'Moyenne', es: 'Promedio', it: 'Media', de: 'Durchschnitt' },
+
     '__leave_by_stop__': {
       _pattern: /^Leave by (\d{2}:\d{2}) for your next stop$/,
       _template: { fr: 'Partir avant $1 pour la prochaine étape', es: 'Salir antes de las $1 para tu próxima parada', it: 'Partire entro le $1 per la prossima tappa', de: 'Vor $1 Uhr zur nächsten Station aufbrechen' }
