@@ -142,6 +142,81 @@
   };
 
   // ════════════════════════════════════════════════════════════════════════
+  // TIME AFFINITY — Quel moment de la journée est propice pour quel lieu
+  // ════════════════════════════════════════════════════════════════════════
+  // Un bar n'a rien à faire le matin ; un Starbucks fonctionne matin + goûter
+  // mais pas vraiment pour un dîner ; un musée n'ouvre pas la nuit. On stocke
+  // en DB un poids 0.0-1.0 par créneau dans la colonne time_affinity (JSONB)
+  // et on l'applique DEUX fois dans l'algo :
+  //   (a) au scoring global : bonus moyen sur les créneaux de la journée
+  //       (ceux qui tomberont entre leaveAt et returnBy)
+  //   (b) au placement : parmi les sélectionnés, on place dans chaque slot
+  //       celui qui maximise son affinity pour ce slot, et on rejette ceux
+  //       dont l'affinity est trop basse (< MIN_SLOT_AFFINITY).
+  const TIME_SLOTS = ['morning','lunch','afternoon','aperitif','dinner','night'];
+  // Bornes inclusives [from, to) en minutes depuis minuit
+  const SLOT_BOUNDS = {
+    morning:   [ 6*60,  11*60 + 30],
+    lunch:     [11*60 + 30, 14*60 + 30],
+    afternoon: [14*60 + 30, 17*60 + 30],
+    aperitif:  [17*60 + 30, 19*60 + 30],
+    dinner:    [19*60 + 30, 22*60 + 30],
+    night:     [22*60 + 30, 24*60 + 4*60] // 22h30 → 4h du matin
+  };
+  const DEFAULT_AFFINITY = { morning:0.5, lunch:0.5, afternoon:0.5, aperitif:0.5, dinner:0.5, night:0.3 };
+  const MIN_SLOT_AFFINITY = 0.15; // en dessous, on ne place pas l'item dans ce slot
+
+  function _slotForMinutes(m){
+    // Normalise sur 24h, gère la plage nocturne qui chevauche minuit
+    const mm = ((m % (24*60)) + 24*60) % (24*60);
+    for (const s of TIME_SLOTS) {
+      const [a, b] = SLOT_BOUNDS[s];
+      if (s === 'night') {
+        if (mm >= a || mm < (b - 24*60)) return 'night';
+      } else if (mm >= a && mm < b) {
+        return s;
+      }
+    }
+    return 'afternoon';
+  }
+
+  function _itemAffinity(item, slot){
+    const ta = item && item.time_affinity;
+    if (ta && typeof ta === 'object' && typeof ta[slot] === 'number') return ta[slot];
+    return DEFAULT_AFFINITY[slot] != null ? DEFAULT_AFFINITY[slot] : 0.5;
+  }
+
+  // Moyenne de l'affinité sur TOUS les slots qui tombent dans la journée
+  // de l'utilisateur (entre leaveAt et returnBy). Sert de bonus/malus au
+  // scoring global : un bar sera favorisé pour une soirée, un café pour
+  // une journée qui démarre tôt.
+  function _dayAffinityFor(item, prefs){
+    const leave  = typeof prefs.leaveAt  === 'string' ? _tStrToMin(prefs.leaveAt)  : 9*60;
+    const back   = typeof prefs.returnBy === 'string' ? _tStrToMin(prefs.returnBy) : 23*60;
+    const dayEnd = Math.max(leave + 60, back);
+    // On compte chaque slot avec un poids = proportion de ce slot couverte par la journée
+    let sum = 0, totalW = 0;
+    for (const s of TIME_SLOTS) {
+      const [a, b0] = SLOT_BOUNDS[s];
+      const b = s === 'night' ? Math.min(dayEnd, b0) : b0;
+      const overlap = Math.max(0, Math.min(dayEnd, b) - Math.max(leave, a));
+      if (overlap <= 0) continue;
+      const w = overlap / (b - a);
+      sum += _itemAffinity(item, s) * w;
+      totalW += w;
+    }
+    return totalW > 0 ? (sum / totalW) : 0.5;
+  }
+
+  // Parse d'une string HH:MM — redéfini local pour que le bloc TIME_AFFINITY
+  // soit auto-portant (timeToMinutes est défini plus bas dans le fichier).
+  function _tStrToMin(s){
+    if (!s || typeof s !== 'string') return 0;
+    const p = s.split(':');
+    return (parseInt(p[0],10)||0)*60 + (parseInt(p[1],10)||0);
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
   // 2) HELPERS — Horaires & Dates
   // ════════════════════════════════════════════════════════════════════════
   
@@ -342,19 +417,26 @@
   function scoreRestaurant(r, prefs) {
     const rating     = parseFloat(r.rating) || 3.5;
     const priceMin   = parseFloat(r.price_min) || 0;
-    const priceMax   = parseFloat(r.price_max) || (priceMin * 1.5) || 50;
+    const priceMax   = parseFloat(r.price_max) || priceMin;
     const priceMid   = (priceMin + priceMax) / 2;
-    const budgetMid  = (prefs.budgetMin + prefs.budgetMax) / 2;
     const budgetRange = Math.max(prefs.budgetMax - prefs.budgetMin, 10);
-    const budgetFit  = Math.max(0, 1 - Math.abs(priceMid - budgetMid) / budgetRange);
+    const budgetFit  = Math.max(0, 1 - Math.abs(priceMid - prefs.budgetMax * 0.5) / budgetRange);
     const dist       = parseFloat(r.distance_km);
     const distScore  = (!isNaN(dist) && prefs.radius > 0) ? Math.max(0, 1 - dist / prefs.radius) : 0.5;
-    const reviews    = parseInt(r.review_count) || 0;
+    const suitScore  = (r.suitable_for && Array.isArray(r.suitable_for) && r.suitable_for.length)
+                       ? (r.suitable_for.includes(prefs.group) ? 1 : 0.4) : 0.5;
+    const reviews    = parseInt(r.reviews_count) || 0;
+    const dayAff     = typeof r._dayAffinity === 'number' ? r._dayAffinity : _dayAffinityFor(r, prefs);
 
-    return (rating / 5)               * 0.40
-         + budgetFit                  * 0.25
-         + distScore                  * 0.20
-         + Math.min(1, reviews / 200) * 0.15;
+    // Weights: rating 0.25, budget 0.15, dist 0.15, suit 0.10, reviews 0.10,
+    // TIME AFFINITY 0.25 — le gros nouveau facteur qui rend les suggestions
+    // cohérentes avec le moment de la journée demandé.
+    return (rating / 5)               * 0.25
+         + budgetFit                  * 0.15
+         + distScore                  * 0.15
+         + suitScore                  * 0.10
+         + Math.min(1, reviews / 100) * 0.10
+         + dayAff                     * 0.25;
   }
 
   function scoreActivity(a, prefs) {
@@ -367,12 +449,14 @@
     const suitScore  = (a.suitable_for && Array.isArray(a.suitable_for) && a.suitable_for.length)
                        ? (a.suitable_for.includes(prefs.group) ? 1 : 0.4) : 0.5;
     const reviews    = parseInt(a.review_count) || 0;
+    const dayAff     = typeof a._dayAffinity === 'number' ? a._dayAffinity : _dayAffinityFor(a, prefs);
 
-    return (rating / 5)               * 0.35
-         + budgetFit                  * 0.20
-         + distScore                  * 0.20
-         + suitScore                  * 0.15
-         + Math.min(1, reviews / 100) * 0.10;
+    return (rating / 5)               * 0.25
+         + budgetFit                  * 0.15
+         + distScore                  * 0.15
+         + suitScore                  * 0.10
+         + Math.min(1, reviews / 100) * 0.10
+         + dayAff                     * 0.25;
   }
 
   // ────────────────────────────────────────────────────────────────────
@@ -418,6 +502,11 @@
     // 1) Dédup par chaîne AVANT le scoring (évite le biais de volume)
     const dedupRestos = _collapseChains(candidates.restaurants || []);
     const dedupActs   = _collapseChains(candidates.activities  || []);
+
+    // 2) Pré-calcul du bonus/malus time-affinity sur les créneaux de la
+    //    journée (calculé UNE fois par item, utilisé par scoreX ensuite).
+    dedupRestos.forEach(r => { r._dayAffinity = _dayAffinityFor(r, prefs); });
+    dedupActs.forEach(a   => { a._dayAffinity = _dayAffinityFor(a, prefs); });
 
     const scoredRestaurants = dedupRestos.map(r => ({
       ...r,
@@ -539,55 +628,119 @@
   const LUNCH_START  = 12 * 60;
   const DINNER_START = 19 * 60;
 
+  // Parmi une liste d'items disponibles, retourne celui qui a la meilleure
+  // affinité pour le slot visé (en respectant un plancher MIN_SLOT_AFFINITY).
+  // Null si aucun n'est assez bon pour ce slot.
+  function _pickBestForSlot(pool, slot) {
+    let best = null, bestAff = -1;
+    for (const it of pool) {
+      if (it._used) continue;
+      const aff = _itemAffinity(it, slot);
+      if (aff < MIN_SLOT_AFFINITY) continue;
+      // tie-break: affinité, puis score global
+      if (aff > bestAff || (aff === bestAff && (it._score||0) > (best?._score||0))) {
+        best = it; bestAff = aff;
+      }
+    }
+    return best;
+  }
+
   function generateSchedule(selected, prefs) {
     const { selectedRestaurants, selectedActivities } = selected;
 
-    // Répartition des activités par créneau naturel
-    const morningActs = [], afternoonActs = [], eveningActs = [];
-    for (const a of selectedActivities) {
-      const tag = a.tag || '';
-      if (tag === 'Nightlife' || tag === 'Shows') {
-        eveningActs.push(a);
-      } else if (tag === 'Outdoors' || tag === 'Sightseeing' || tag === 'Sports') {
-        morningActs.push(a);
-      } else if (morningActs.length <= afternoonActs.length) {
-        morningActs.push(a);
-      } else {
-        afternoonActs.push(a);
-      }
+    // On traite restos et activités comme deux pools dédiés. Chaque item a un
+    // flag _used pour ne jamais être placé deux fois.
+    const restoPool = selectedRestaurants.map(r => ({ ...r, _used: false }));
+    const actPool   = selectedActivities.map(a => ({ ...a, _used: false }));
+
+    // Catégorisation des activités par préférence naturelle (sert au fallback
+    // si time_affinity manque). On NE pré-assigne plus aux slots : c'est le
+    // scheduler qui pioche dynamiquement selon le slot courant.
+    const leaveMin  = timeToMinutes(prefs.leaveAt);
+    const endMin    = timeToMinutes(prefs.returnBy);
+    const dayHours  = (endMin - leaveMin) / 60;
+    const wantLunch  = dayHours >= 4 && leaveMin < LUNCH_START + 60;
+    const wantDinner = dayHours >= 6 && endMin   > DINNER_START;
+
+    // Nombre d'activités par phase, proportionnel au temps restant.
+    const totalActs = actPool.length;
+    const phasesForActs = [];
+    // Répartition : si on couvre matin/après-midi/soir, on sème équitablement
+    if (leaveMin < 11*60) phasesForActs.push('morning');
+    if (leaveMin < 17*60 && endMin > 14*60) phasesForActs.push('afternoon');
+    if (endMin > 20*60) phasesForActs.push('evening');
+    if (phasesForActs.length === 0) phasesForActs.push('afternoon');
+
+    // Timeline = suite de slots à remplir, dans l'ordre chronologique.
+    // Chaque entrée dit QUEL pool et QUEL slot d'affinité.
+    const plan = [];
+    const actsPerPhase = Math.max(1, Math.floor(totalActs / phasesForActs.length));
+    const remainderActs = totalActs - actsPerPhase * phasesForActs.length;
+
+    // MORNING acts
+    if (phasesForActs.includes('morning')) {
+      const n = actsPerPhase + (phasesForActs[0] === 'morning' ? remainderActs : 0);
+      for (let i = 0; i < n; i++) plan.push({ pool: 'act', slot: 'morning', phase: 'morning' });
+    }
+    // LUNCH
+    if (wantLunch) plan.push({ pool: 'resto', slot: 'lunch', phase: 'lunch' });
+    // AFTERNOON acts
+    if (phasesForActs.includes('afternoon')) {
+      const n = actsPerPhase + (phasesForActs[phasesForActs.length-1] !== 'afternoon' ? 0 : 0);
+      for (let i = 0; i < n; i++) plan.push({ pool: 'act', slot: 'afternoon', phase: 'afternoon' });
+    }
+    // DINNER
+    if (wantDinner) plan.push({ pool: 'resto', slot: 'dinner', phase: 'dinner' });
+    // EVENING / NIGHT acts
+    if (phasesForActs.includes('evening')) {
+      const n = actsPerPhase;
+      for (let i = 0; i < n; i++) plan.push({ pool: 'act', slot: 'night', phase: 'evening' });
     }
 
-    // Ordre : matin → déjeuner → après-midi → dîner → soir
-    const timeline = [
-      ...morningActs.map(a   => ({ item: a, phase: 'morning' })),
-      ...(selectedRestaurants[0] ? [{ item: selectedRestaurants[0], phase: 'lunch' }]  : []),
-      ...afternoonActs.map(a => ({ item: a, phase: 'afternoon' })),
-      ...(selectedRestaurants[1] ? [{ item: selectedRestaurants[1], phase: 'dinner' }] : []),
-      ...eveningActs.map(a   => ({ item: a, phase: 'evening' }))
-    ];
-
-    let cur    = timeToMinutes(prefs.leaveAt);
-    const endMin = timeToMinutes(prefs.returnBy);
+    let cur = leaveMin;
     const budgetCap = prefs.budgetMax || 9999;
     let spent = 0;
     const result = [];
 
-    for (let i = 0; i < timeline.length; i++) {
-      const { item, phase } = timeline[i];
+    for (let i = 0; i < plan.length; i++) {
+      const { pool, slot, phase } = plan[i];
+      if (phase === 'lunch')  cur = Math.max(cur, LUNCH_START);
+      if (phase === 'dinner') cur = Math.max(cur, DINNER_START);
+
+      // Le slot "réel" du moment courant (peut avoir glissé)
+      const actualSlot = _slotForMinutes(cur);
+
+      // Pick dynamique : on cherche le meilleur item du pool pour le slot
+      // courant réel (pas celui du plan théorique — la journée bouge).
+      const pickFrom = pool === 'resto' ? restoPool : actPool;
+      let item = _pickBestForSlot(pickFrom, actualSlot);
+      // Si rien n'est bon pour ce slot (ex: plus de bar dispo le matin), on
+      // essaie le slot théorique, puis on relaxe le plancher.
+      if (!item) item = _pickBestForSlot(pickFrom, slot);
+      if (!item) {
+        // Dernier recours : prendre le best score disponible, affinity ignorée
+        let best = null;
+        for (const it of pickFrom) if (!it._used && (!best || (it._score||0) > (best._score||0))) best = it;
+        item = best;
+      }
+      if (!item) continue;
+
       const isResto = item._type === 'restaurant';
       const dur     = item._duration || DEFAULT_DURATION[item._type] || 90;
       const itemCost = _getCost(item);
 
-      if (phase === 'lunch')  cur = Math.max(cur, LUNCH_START);
-      if (phase === 'dinner') cur = Math.max(cur, DINNER_START);
       if (cur + dur > endMin) break;
       if (spent + itemCost > budgetCap) continue;
 
+      item._used = true;
       const startStr = minutesToTime(cur);
       const { isDefault: hoursUnverified } = getEffectiveHours(item, isResto);
       const isOpen  = isUsableAt(item, prefs.date, startStr, isResto);
-      const nextDur = (timeline[i + 1]?.item._duration) || 90;
-      const hasNext = i < timeline.length - 1 && (cur + dur + TRANSIT_MIN + nextDur <= endMin);
+
+      // Prépare l'estimation hasNext (sans connaître l'item suivant choisi)
+      const nextPlan = plan[i + 1];
+      const nextDurGuess = 90;
+      const hasNext = !!nextPlan && (cur + dur + TRANSIT_MIN + nextDurGuess <= endMin);
 
       spent += itemCost;
       result.push({
@@ -596,6 +749,7 @@
         endTime:   minutesToTime(cur + dur),
         departTime: minutesToTime(cur + dur + TRANSIT_MIN),
         phase, isOpen, hoursUnverified, hasNext,
+        _pickedAffinity: _itemAffinity(item, actualSlot),
         index: result.length
       });
       cur += dur + TRANSIT_MIN;
