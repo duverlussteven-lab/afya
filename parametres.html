@@ -114,6 +114,17 @@ a{color:inherit;text-decoration:none}
   .page-title{font-size:36px}
   .theme-grid{grid-template-columns:1fr}
 }
+
+.user-loc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.user-loc-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.user-loc-emoji{font-size:22px;line-height:1}
+.user-loc-label{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}
+.user-loc-default{font-family:var(--ui);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4A9E6F;background:rgba(74,158,111,.15);padding:2px 7px;border-radius:100px}
+.user-loc-addr{font-family:var(--ui);font-size:12px;color:var(--ink3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px}
+.user-loc-actions{display:flex;gap:6px;flex-shrink:0}
+.btn-ghost-sm{padding:7px 12px;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--ink2);border:1px solid var(--border);border-radius:100px;cursor:pointer;transition:all .18s}
+.btn-ghost-sm:hover{color:var(--sage);border-color:var(--sage)}
+.btn-ghost-sm.danger:hover{color:var(--red,#C44);border-color:var(--red,#C44)}
 </style>
 <script src="i18n.js" defer></script>
 </head>
@@ -239,6 +250,9 @@ function renderPage() {
       <div class="sidebar-tab ${currentTab === 'notifications' ? 'active' : ''}" onclick="switchTab('notifications')">
         <span class="sidebar-tab-icon">🔔</span> Notifications
       </div>
+      <div class="sidebar-tab ${currentTab === 'locations' ? 'active' : ''}" onclick="switchTab('locations')">
+        <span class="sidebar-tab-icon">📍</span> Starting Points
+      </div>
       <div class="sidebar-tab ${currentTab === 'preferences' ? 'active' : ''}" onclick="switchTab('preferences')">
         <span class="sidebar-tab-icon">🎨</span> Preferences
       </div>
@@ -251,6 +265,7 @@ function renderPage() {
       <div class="tab-section ${currentTab === 'profile' ? 'active' : ''}" id="profileTab">${renderProfileTab()}</div>
       <div class="tab-section ${currentTab === 'security' ? 'active' : ''}" id="securityTab">${renderSecurityTab()}</div>
       <div class="tab-section ${currentTab === 'notifications' ? 'active' : ''}" id="notificationsTab">${renderNotificationsTab()}</div>
+      <div class="tab-section ${currentTab === 'locations' ? 'active' : ''}" id="locationsTab">${renderLocationsTab()}</div>
       <div class="tab-section ${currentTab === 'preferences' ? 'active' : ''}" id="preferencesTab">${renderPreferencesTab()}</div>
       <div class="tab-section ${currentTab === 'danger' ? 'active' : ''}" id="dangerTab">${renderDangerTab()}</div>
     </main>
@@ -261,6 +276,12 @@ function switchTab(tab) {
   currentTab = tab;
   renderPage();
 }
+
+const _origSwitchTab = switchTab;
+switchTab = function(tab) {
+  _origSwitchTab(tab);
+  if (tab === 'locations') loadUserLocations();
+};
 
 function renderProfileTab() {
   const avatar = currentProfile.avatar_id ? window.getAvatarById(currentProfile.avatar_id) : null;
@@ -426,6 +447,106 @@ function renderPreferencesTab() {
     
     <button class="btn btn-primary" onclick="savePreferences()" style="margin-top:10px">💾 Save preferences</button>
   `;
+}
+
+// ═══ Locations tab (points de départ enregistrés) ═══
+let _userLocsCache = [];
+
+function renderLocationsTab() {
+  return `
+    <h2 class="section-title">Starting Points</h2>
+    <p class="section-subtitle">Save several addresses (home, work, friend's…) and pick the right one at planner time.</p>
+
+    <div id="userLocsList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px">
+      <div style="color:var(--ink3);padding:12px">Loading…</div>
+    </div>
+
+    <div class="form-group" style="margin-top:20px;padding-top:20px;border-top:1px dashed var(--border)">
+      <label class="form-label">➕ Add a new starting point</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;align-items:stretch">
+        <input class="form-input" type="text" id="newLocEmoji" placeholder="📍" maxlength="4" style="text-align:center">
+        <input class="form-input" type="text" id="newLocLabel" placeholder="Label (Home, Work, Marie…)" maxlength="40">
+        <input class="form-input" type="text" id="newLocAddress" placeholder="Address">
+      </div>
+      <button class="btn btn-primary" onclick="addUserLocation()" style="margin-top:12px">💾 Save new address</button>
+    </div>
+  `;
+}
+
+async function loadUserLocations() {
+  if (!currentUser) return;
+  const { data, error } = await sb.from('user_locations')
+    .select('id,label,address,latitude,longitude,is_default,emoji')
+    .eq('user_id', currentUser.id).order('is_default', { ascending: false }).order('label');
+  if (error) { console.error(error); return; }
+  _userLocsCache = data || [];
+  renderUserLocationsList();
+}
+
+function renderUserLocationsList() {
+  const el = document.getElementById('userLocsList');
+  if (!el) return;
+  if (!_userLocsCache.length) {
+    el.innerHTML = '<div style="color:var(--ink3);padding:16px;text-align:center;border:1px dashed var(--border);border-radius:10px">No starting points yet. Add one below.</div>';
+    return;
+  }
+  el.innerHTML = _userLocsCache.map(l => `
+    <div class="user-loc-row">
+      <div class="user-loc-left">
+        <span class="user-loc-emoji">${escapeHtml(l.emoji || '📍')}</span>
+        <div>
+          <div class="user-loc-label">${escapeHtml(l.label)} ${l.is_default ? '<span class="user-loc-default">Default</span>' : ''}</div>
+          <div class="user-loc-addr">${escapeHtml(l.address)}</div>
+        </div>
+      </div>
+      <div class="user-loc-actions">
+        ${!l.is_default ? '<button class="btn-ghost-sm" onclick="setLocDefault(\'' + l.id + '\')">Set default</button>' : ''}
+        <button class="btn-ghost-sm danger" onclick="deleteLoc(\'' + l.id + '\')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+
+async function addUserLocation() {
+  if (!currentUser) return;
+  const emoji = (document.getElementById('newLocEmoji').value || '📍').trim() || '📍';
+  const label = (document.getElementById('newLocLabel').value || '').trim();
+  const addr  = (document.getElementById('newLocAddress').value || '').trim();
+  if (!label) return alert('Please enter a label.');
+  if (!addr) return alert('Please enter an address.');
+  // Géocode
+  let lat = null, lon = null;
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(addr), { headers: { 'Accept-Language': 'fr' } });
+    const arr = await r.json();
+    if (arr && arr[0]) { lat = parseFloat(arr[0].lat); lon = parseFloat(arr[0].lon); }
+  } catch (e) {}
+  const isFirst = _userLocsCache.length === 0;
+  const { error } = await sb.from('user_locations').insert({
+    user_id: currentUser.id, label, address: addr, latitude: lat, longitude: lon,
+    is_default: isFirst, emoji
+  });
+  if (error) return alert('Save failed: ' + error.message);
+  document.getElementById('newLocEmoji').value = '';
+  document.getElementById('newLocLabel').value = '';
+  document.getElementById('newLocAddress').value = '';
+  await loadUserLocations();
+}
+
+async function setLocDefault(id) {
+  if (!currentUser) return;
+  const { error } = await sb.from('user_locations').update({ is_default: true }).eq('id', id).eq('user_id', currentUser.id);
+  if (error) return alert('Update failed: ' + error.message);
+  await loadUserLocations();
+}
+
+async function deleteLoc(id) {
+  if (!confirm('Delete this starting point?')) return;
+  const { error } = await sb.from('user_locations').delete().eq('id', id).eq('user_id', currentUser.id);
+  if (error) return alert('Delete failed: ' + error.message);
+  await loadUserLocations();
 }
 
 function renderDangerTab() {
@@ -643,6 +764,9 @@ function escapeAttr(text) {
 document.addEventListener('DOMContentLoaded', () => {
   init();
 });
+
+// Auto-load locations if it's the current tab on first render
+setTimeout(() => { if (typeof currentTab !== 'undefined' && currentTab === 'locations' && typeof loadUserLocations === 'function') loadUserLocations(); }, 400);
 </script>
 </body>
 </html>

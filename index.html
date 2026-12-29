@@ -881,13 +881,14 @@ footer{background:var(--ink);padding:60px 52px 32px}
 
         <!-- Adresse de départ : le filtre distance en avait besoin pour fonctionner -->
         <div class="form-group" style="margin-bottom:20px">
-          <label for="startAddress" data-i18n="flabel_start_address">📍 Starting address (optional)</label>
+          <label for="startAddress" data-i18n="flabel_start_address">📍 Point de départ (optionnel)</label>
+          <!-- Dropdown des points de départ enregistrés (caché si 0) -->
+          <select id="startLocPicker" style="width:100%;margin-bottom:8px;display:none" onchange="_onStartLocPick()"></select>
           <div style="display:flex;gap:8px;align-items:stretch">
             <input type="text" id="startAddress" style="flex:1" autocomplete="off"
                    placeholder="e.g. 12 rue de Rivoli, 75001 Paris — leave empty to use city centre">
-            <button type="button" id="useHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Start from my home address" data-i18n-title="start_address_home_title">🏠</button>
             <button type="button" id="useMyLocationBtn" class="action-btn" style="padding:0 14px;white-space:nowrap" title="Use my current GPS location" data-i18n-title="start_address_gps_title">📡</button>
-            <button type="button" id="saveHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save as my home address" data-i18n-title="start_address_save_title">💾</button>
+            <button type="button" id="saveHomeAddrBtn" class="action-btn" style="padding:0 14px;white-space:nowrap;display:none" title="Save this address" data-i18n-title="start_address_save_title">💾</button>
           </div>
           <div id="startAddressFeedback" style="font-size:11px;color:var(--ink3);margin-top:6px;min-height:14px;font-family:var(--ui)"></div>
         </div>
@@ -1904,10 +1905,12 @@ async function generate(){
       let userLat = null, userLng = null;
       const addrInput = (document.getElementById('startAddress')?.value || '').trim();
       if (addrInput) {
-        // Fast path: si l'input == home_address déjà cached, on skip Nominatim
-        if (window._homeAddr && addrInput === window._homeAddr.address && window._homeAddr.lat != null) {
-          userLat = window._homeAddr.lat; userLng = window._homeAddr.lon;
-          _setStartFeedback('Starting from your home address 🏠', 'ok');
+        // Fast path: si une saved location est selectionnée ET matche l'input,
+        // on utilise ses coords direct (évite Nominatim).
+        const pl = window._pickedLoc;
+        if (pl && pl.address === addrInput && pl.latitude != null) {
+          userLat = Number(pl.latitude); userLng = Number(pl.longitude);
+          _setStartFeedback((pl.emoji || '📍') + ' ' + pl.label, 'ok');
         } else {
           const g = await _geocodeAddress(addrInput);
           if (g) { userLat = g.lat; userLng = g.lon; _setStartFeedback('Starting point: ' + g.displayName, 'ok'); }
@@ -2019,32 +2022,56 @@ function _setStartFeedback(msg, kind){
   el.style.color = kind === 'ok' ? 'var(--sage, #6D8F82)' : kind === 'warn' ? '#C68A3C' : 'var(--ink3)';
 }
 
-// Au chargement : si l'utilisateur est connecté et a enregistré une adresse
-// home_address sur son profil, pré-remplir l'input et le flag "save".
-(function initStartAddressFromProfile(){
-  async function load(){
-    try {
-      if (!window.sb) return;
-      const { data: { user } } = await window.sb.auth.getUser();
-      const input = document.getElementById('startAddress');
-      const saveBtn = document.getElementById('saveHomeAddrBtn');
-      if (!input) return;
-      if (user) {
-        const { data } = await window.sb.from('profiles').select('home_address, home_latitude, home_longitude').eq('id', user.id).single();
-        if (data && data.home_address) {
-          input.value = data.home_address;
-          window._homeAddr = { address: data.home_address, lat: data.home_latitude, lon: data.home_longitude };
-          _setStartFeedback('Loaded from your profile', 'ok');
-          const homeBtn = document.getElementById('useHomeAddrBtn');
-          if (homeBtn) homeBtn.style.display = 'inline-block';
-        }
-        if (saveBtn) saveBtn.style.display = 'inline-block';
-      }
-    } catch (e) { /* silent */ }
+// Au chargement : charge les points de départ enregistrés du user dans le
+// dropdown. Le point par défaut est pré-rempli dans l'input.
+window._userLocations = [];
+async function _loadUserLocations(){
+  try {
+    if (!window.sb) return;
+    const { data: { user } } = await window.sb.auth.getUser();
+    const picker = document.getElementById('startLocPicker');
+    const input  = document.getElementById('startAddress');
+    const saveBtn= document.getElementById('saveHomeAddrBtn');
+    if (!user || !input) { if (picker) picker.style.display = 'none'; return; }
+    if (saveBtn) saveBtn.style.display = 'inline-block';
+    const { data, error } = await window.sb.from('user_locations')
+      .select('id,label,address,latitude,longitude,is_default,emoji')
+      .eq('user_id', user.id).order('is_default', { ascending: false }).order('label');
+    if (error || !data || data.length === 0) {
+      window._userLocations = [];
+      if (picker) picker.style.display = 'none';
+      return;
+    }
+    window._userLocations = data;
+    if (picker) {
+      picker.innerHTML = '<option value="">— Custom address —</option>' +
+        data.map(l => '<option value="' + l.id + '">' + (l.emoji || '📍') + ' ' + _escapeHtml(l.label) + ' — ' + _escapeHtml(l.address) + (l.is_default ? ' (default)' : '') + '</option>').join('');
+      picker.style.display = 'block';
+      // Pré-remplir avec la locale par défaut
+      const def = data.find(l => l.is_default) || data[0];
+      picker.value = def.id;
+      input.value = def.address;
+      window._pickedLoc = def;
+      _setStartFeedback((def.emoji || '📍') + ' ' + def.label, 'ok');
+    }
+  } catch (e) { /* silent */ }
+}
+function _escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function _onStartLocPick(){
+  const picker = document.getElementById('startLocPicker');
+  const input  = document.getElementById('startAddress');
+  if (!picker || !input) return;
+  const v = picker.value;
+  if (!v) { window._pickedLoc = null; input.value = ''; _setStartFeedback('Enter a custom address', 'ok'); return; }
+  const loc = (window._userLocations || []).find(l => l.id === v);
+  if (loc) {
+    input.value = loc.address;
+    window._pickedLoc = loc;
+    _setStartFeedback((loc.emoji || '📍') + ' ' + loc.label, 'ok');
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
-  else load();
-})();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _loadUserLocations);
+else _loadUserLocations();
 
 // Save-as-home + GPS buttons wiring
 document.addEventListener('click', async function(ev){
@@ -2052,30 +2079,28 @@ document.addEventListener('click', async function(ev){
   if (target) {
     const addr = (document.getElementById('startAddress')?.value || '').trim();
     if (!addr) { _setStartFeedback('Enter an address first.', 'warn'); return; }
+    // Prompt pour le label
+    const label = (prompt('Label for this address (e.g. Home, Work, Marie):', 'Home') || '').trim();
+    if (!label) return;
     const g = await _geocodeAddress(addr);
     if (!g) { _setStartFeedback('Could not locate that address.', 'warn'); return; }
     try {
       const { data: { user } } = await window.sb.auth.getUser();
       if (!user) { _setStartFeedback('Sign in first to save it.', 'warn'); return; }
-      const { error } = await window.sb.from('profiles').update({
-        home_address: addr, home_latitude: g.lat, home_longitude: g.lon
-      }).eq('id', user.id);
+      const isFirst = (window._userLocations || []).length === 0;
+      const { error } = await window.sb.from('user_locations').insert({
+        user_id: user.id, label, address: addr,
+        latitude: g.lat, longitude: g.lon,
+        is_default: isFirst,
+        emoji: label.toLowerCase() === 'home' || label.toLowerCase() === 'maison' ? '🏠' :
+               label.toLowerCase() === 'work' || label.toLowerCase() === 'travail' ? '💼' : '📍'
+      });
       if (error) _setStartFeedback('Save failed: ' + error.message, 'warn');
       else {
-        window._homeAddr = { address: addr, lat: g.lat, lon: g.lon };
-        const hb = document.getElementById('useHomeAddrBtn');
-        if (hb) hb.style.display = 'inline-block';
-        _setStartFeedback('Saved as your home address ✓', 'ok');
+        _setStartFeedback('Saved as "' + label + '" ✓', 'ok');
+        await _loadUserLocations();  // refresh picker
       }
     } catch (e) { _setStartFeedback('Save failed.', 'warn'); }
-  }
-  // Home button : repasse l'input à l'adresse home sauvegardée (sans refaire geocode).
-  const homeBtn = ev.target.closest && ev.target.closest('#useHomeAddrBtn');
-  if (homeBtn) {
-    if (!window._homeAddr) { _setStartFeedback('No home address saved yet.', 'warn'); return; }
-    document.getElementById('startAddress').value = window._homeAddr.address;
-    _setStartFeedback('Starting point: ' + window._homeAddr.address, 'ok');
-    return;
   }
   const gps = ev.target.closest && ev.target.closest('#useMyLocationBtn');
   if (gps) {
