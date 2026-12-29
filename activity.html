@@ -47,6 +47,8 @@ a{color:inherit;text-decoration:none}
 .action-btn.primary:hover{background:var(--sage);border-color:var(--sage);transform:translateY(-2px)}
 .action-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px var(--shadow)}
 .ext-links-row{display:flex;gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);flex-wrap:wrap}
+.visited-btn.is-visited{background:#4A9E6F;color:white;border-color:#4A9E6F}
+[data-theme="dark"] .visited-btn.is-visited{background:#4A9E6F;color:white;border-color:#4A9E6F}
 .best-time-block{display:flex;gap:12px;align-items:center;margin:12px 0;padding:12px 14px;background:linear-gradient(135deg,rgba(255,206,102,.10),rgba(255,206,102,.03));border:1px solid rgba(255,206,102,.3);border-radius:10px}
 .best-time-icon{font-size:20px;line-height:1}
 .best-time-label{font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:2px}
@@ -269,6 +271,7 @@ async function loadActivity() {
   }
   await loadReviews();
   await loadChainSiblings();
+  await loadVisitedState();
   renderActivity();
 }
 
@@ -329,6 +332,37 @@ function _bestTimeBadge(ta){
          '<div><div class="best-time-label">' + titleText + '</div>' +
          '<div class="best-time-value">' + content + '</div></div></div>';
 }
+// Etat "déjà visité" + toggle
+let isVisited = false;
+async function loadVisitedState() {
+  isVisited = false;
+  try {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user || !a || !a.id) return;
+    const { data } = await sb.from('user_visited_places')
+      .select('id').eq('user_id', user.id).eq('place_type', 'activity').eq('place_id', a.id).limit(1);
+    isVisited = !!(data && data.length);
+  } catch (e) {}
+}
+async function toggleVisited() {
+  try {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) { alert('Sign in to mark places as visited.'); return; }
+    if (!a || !a.id) return;
+    if (isVisited) {
+      await sb.from('user_visited_places').delete()
+        .eq('user_id', user.id).eq('place_type', 'activity').eq('place_id', a.id);
+      isVisited = false;
+    } else {
+      await sb.from('user_visited_places').insert({
+        user_id: user.id, place_type: 'activity', place_id: a.id
+      });
+      isVisited = true;
+    }
+    renderActivity();  // re-render for new badge state
+  } catch (e) { alert('Could not update: ' + (e.message || e)); }
+}
+
 function renderChainLocationsBlock(current, siblings) {
   const total = siblings.length + 1;
   return `
@@ -389,6 +423,7 @@ function renderActivity() {
       <div class="info-actions">
         ${a.website_url ? `<a href="${a.website_url}" target="_blank" rel="noopener" class="action-btn primary">🌐 Book / Visit site ↗</a>` : ''}
         <button class="action-btn" onclick="addToSchedule()">+ Add to schedule</button>
+        <button class="action-btn visited-btn ${isVisited ? 'is-visited' : ''}" onclick="toggleVisited()" title="Mark as visited so it stops being suggested in your planner">${isVisited ? '✓ Already visited' : '＋ Already visited'}</button>
       </div>
       ${hasExtLinks ? `<div class="ext-links-row">${a.google_maps_url ? `<a href="${a.google_maps_url}" target="_blank" rel="noopener" class="ext-link google">🗺️ Google</a>` : ''}${a.trustpilot_url ? `<a href="${a.trustpilot_url}" target="_blank" rel="noopener" class="ext-link trustpilot">⭐ Trustpilot</a>` : ''}${a.tripadvisor_url ? `<a href="${a.tripadvisor_url}" target="_blank" rel="noopener" class="ext-link tripadvisor">📋 Tripadvisor</a>` : ''}</div>` : ''}
       ${chainSiblings.length > 0 ? renderChainLocationsBlock(a, chainSiblings) : ''}

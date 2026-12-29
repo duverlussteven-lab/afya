@@ -90,6 +90,16 @@ a{color:inherit;text-decoration:none}
   .container{padding:0 16px;margin:24px auto}
   .cards-grid,.programs-grid{grid-template-columns:1fr}
 }
+
+.visited-row{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg2,#F5F1EA);border:1px solid var(--border,rgba(0,0,0,.08));border-radius:12px;margin-bottom:10px}
+.visited-link{display:flex;align-items:center;gap:14px;flex:1;text-decoration:none;color:inherit;min-width:0}
+.visited-emoji{font-size:28px;line-height:1;flex-shrink:0}
+.visited-body{flex:1;min-width:0}
+.visited-name{font-family:var(--ui);font-size:14px;font-weight:700;color:var(--ink);line-height:1.3}
+.visited-sub{font-family:var(--ui);font-size:12px;color:var(--ink2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.visited-date{font-family:var(--ui);font-size:10px;color:var(--ink3);margin-top:3px;font-style:italic}
+.btn-ghost-sm{padding:7px 12px;font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--ink2);border:1px solid var(--border);border-radius:100px;cursor:pointer;transition:all .18s;flex-shrink:0}
+.btn-ghost-sm.danger:hover{color:#C44;border-color:#C44}
 </style>
 <script src="i18n.js" defer></script>
 </head>
@@ -142,6 +152,7 @@ async function init() {
 
   await loadWishlist();
   await loadPrograms();
+  await loadVisited();
   renderPage();
 }
 
@@ -210,6 +221,9 @@ function renderPage() {
       <button class="tab ${currentTab === 'programs' ? 'active' : ''}" onclick="switchTab('programs')">
         📅 My Programs <span class="tab-count">${programsCount}</span>
       </button>
+      <button class="tab ${currentTab === 'visited' ? 'active' : ''}" onclick="switchTab('visited')">
+        ✓ Already visited <span class="tab-count">${visitedCount}</span>
+      </button>
     </div>
 
     <div class="tab-content ${currentTab === 'wishlist' ? 'active' : ''}" id="tabWishlist">
@@ -218,11 +232,85 @@ function renderPage() {
     <div class="tab-content ${currentTab === 'programs' ? 'active' : ''}" id="tabPrograms">
       ${renderProgramsTab()}
     </div>
+    <div class="tab-content ${currentTab === 'visited' ? 'active' : ''}" id="tabVisited">
+      ${renderVisitedTab()}
+    </div>
   `;
 }
 
 function switchTab(tab) {
   currentTab = tab;
+  renderPage();
+}
+
+// ─── Visited places (lieux déjà vus) ───
+let visitedItems = [];
+let visitedCount = 0;
+async function loadVisited() {
+  if (!window.sb) return;
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) { visitedItems = []; visitedCount = 0; return; }
+  const { data } = await sb.from('user_visited_places')
+    .select('id,place_type,place_id,visited_at')
+    .eq('user_id', user.id).order('visited_at', { ascending: false });
+  visitedItems = data || [];
+  visitedCount = visitedItems.length;
+
+  // Résoudre nom/adresse pour chaque lieu en 1-2 requêtes groupées
+  const restoIds = visitedItems.filter(x => x.place_type === 'restaurant').map(x => x.place_id);
+  const actIds   = visitedItems.filter(x => x.place_type === 'activity').map(x => x.place_id);
+  const [restoData, actData] = await Promise.all([
+    restoIds.length ? sb.from('restaurants').select('id,name,cuisine,address,postal_code,emoji,photo_url').in('id', restoIds) : { data: [] },
+    actIds.length   ? sb.from('activities').select('id,name,tag,address,postal_code,emoji,photo_url').in('id', actIds) : { data: [] }
+  ]);
+  const byId = {};
+  (restoData.data || []).forEach(x => byId[x.id] = { ...x, _type: 'restaurant' });
+  (actData.data   || []).forEach(x => byId[x.id] = { ...x, _type: 'activity' });
+  visitedItems.forEach(x => { x.place = byId[x.place_id] || null; });
+}
+
+function renderVisitedTab() {
+  if (visitedItems.length === 0) {
+    return `
+      <div class="empty">
+        <div class="empty-icon">✓</div>
+        <div class="empty-title">No visited places yet</div>
+        <div class="empty-desc">On any restaurant or activity page, click "Already visited" to mark it. Your planner will then stop suggesting the same spots.</div>
+      </div>
+    `;
+  }
+  return `
+    <div class="cards-grid">
+      ${visitedItems.filter(v => v.place).map(v => {
+        const p = v.place;
+        const href = (p._type === 'restaurant' ? 'restaurant.html' : 'activity.html') + '?id=' + p.id;
+        const subtitle = p._type === 'restaurant' ? (p.cuisine || 'Restaurant') : (p.tag || 'Activity');
+        const date = new Date(v.visited_at).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' });
+        const addr = [p.address, p.postal_code].filter(Boolean).join(' · ');
+        return `
+          <div class="visited-row">
+            <a href="${href}" class="visited-link">
+              <div class="visited-emoji">${escapeHtml(p.emoji || (p._type === 'restaurant' ? '🍽️' : '🎯'))}</div>
+              <div class="visited-body">
+                <div class="visited-name">${escapeHtml(p.name)}</div>
+                <div class="visited-sub">${escapeHtml(subtitle)}${addr ? ' · ' + escapeHtml(addr) : ''}</div>
+                <div class="visited-date">Marked as visited on ${date}</div>
+              </div>
+            </a>
+            <button class="btn-ghost-sm danger" onclick="removeVisited('${v.id}')">Remove</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+async function removeVisited(id) {
+  if (!confirm('Remove from your visited list? It will be suggestible again in future plans.')) return;
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+  await sb.from('user_visited_places').delete().eq('id', id).eq('user_id', user.id);
+  await loadVisited();
   renderPage();
 }
 

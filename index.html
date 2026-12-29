@@ -2006,6 +2006,18 @@ async function generate(){
         }
       }
 
+      // Récupère les ids déjà visités par l'utilisateur pour les exclure
+      // automatiquement du plan (évite les boucles sur les mêmes lieux).
+      // Comme place_id = id des rows restos/activities, un seul Set suffit.
+      let visitedIds = [];
+      try {
+        const { data: { user } } = await sb.auth.getUser();
+        if (user) {
+          const { data } = await sb.from('user_visited_places').select('place_id').eq('user_id', user.id);
+          visitedIds = (data || []).map(x => x.place_id);
+        }
+      } catch (e) { /* silent */ }
+
       let result;
       if (multi) {
         const startDate = document.getElementById('startDate').value || date;
@@ -2014,14 +2026,14 @@ async function generate(){
           city:cityName, startDate, endDate, leaveAt:leave, returnBy:returnT,
           group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
           categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly,
-          userLat, userLng
+          userLat, userLng, excludeIds: visitedIds
         });
       } else {
         result = await window.AfyaAI.generatePlan({
           city:cityName, date, leaveAt:leave, returnBy:returnT,
           group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
           categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly,
-          userLat, userLng
+          userLat, userLng, excludeIds: visitedIds
         });
       }
 
