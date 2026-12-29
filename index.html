@@ -563,6 +563,73 @@ footer{background:var(--ink);padding:60px 52px 32px}
 [data-theme="dark"] .multiday-tab.active{background:var(--sage);color:white;border-color:var(--sage)}
 [data-theme="dark"] .load-more-btn{background:var(--sur);color:var(--sage);border-color:var(--sage)}
 [data-theme="dark"] .load-more-btn:hover{background:var(--sage);color:white}
+
+/* ═══════════════════════════════════════════════════════════
+   DYNAMIC UI — animations, micro-interactions, skeletons
+   ═══════════════════════════════════════════════════════════ */
+
+/* Enhance existing resto/act card hover (déjà :hover mais on amplifie) */
+.resto-card,.act-card{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s cubic-bezier(.2,.8,.2,1),border-color .2s}
+.resto-card:hover,.act-card:hover{transform:translateY(-6px) scale(1.012);box-shadow:0 20px 48px var(--shadow2);border-color:var(--sage)}
+.resto-img,.act-img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.resto-card:hover .resto-img,.act-card:hover .act-img{transform:scale(1.04)}
+
+/* Buttons : ripple-like scale on tap + lift */
+.gen-btn,.action-btn,.btn,.resto-add-btn,.act-add-btn,.filter-btn,.sort-btn,.load-more-btn,.multiday-tab,.plan-tab,.who-pill,.chip,.pill-toggle-ui,.btn-ghost-sm{transition:transform .15s cubic-bezier(.2,.8,.2,1),background .2s,color .2s,border-color .2s,box-shadow .2s}
+.gen-btn:active,.action-btn:active,.btn:active,.resto-add-btn:active,.act-add-btn:active,.filter-btn:active,.sort-btn:active,.load-more-btn:active,.multiday-tab:active,.plan-tab:active,.who-pill:active,.chip:active,.btn-ghost-sm:active{transform:scale(.96)}
+.gen-btn:hover,.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(109,143,130,.3)}
+
+/* Open badge : pulse doux */
+@keyframes _pulseOpen{0%,100%{box-shadow:0 0 0 0 rgba(74,158,111,.45)}50%{box-shadow:0 0 0 6px rgba(74,158,111,0)}}
+.card-open-badge.open{animation:_pulseOpen 2.6s infinite}
+
+/* Closing-soon badge : pulse jaune */
+@keyframes _pulseClose{0%,100%{box-shadow:0 0 0 0 rgba(214,186,122,.5)}50%{box-shadow:0 0 0 6px rgba(214,186,122,0)}}
+.card-open-badge.closingsoon{animation:_pulseClose 1.8s infinite}
+
+/* Skeleton loader — remplace les "Loading..." textuels */
+@keyframes _shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.sk-row{background:linear-gradient(90deg,var(--bg2) 0%,var(--border) 50%,var(--bg2) 100%);background-size:200% 100%;animation:_shimmer 1.4s infinite ease-in-out;border-radius:8px;height:14px;margin-bottom:8px}
+.sk-card{background:var(--sur);border:1px solid var(--border);border-radius:var(--r);padding:0;overflow:hidden}
+.sk-card-img{height:130px;background:linear-gradient(90deg,var(--bg2) 0%,var(--border) 50%,var(--bg2) 100%);background-size:200% 100%;animation:_shimmer 1.4s infinite ease-in-out}
+.sk-card-body{padding:16px}
+
+/* Grids reveal : stagger each card nicely */
+.resto-grid > *,.act-grid > *{opacity:0;transform:translateY(12px);animation:_cardIn .5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes _cardIn{to{opacity:1;transform:translateY(0)}}
+.resto-grid > *:nth-child(1){animation-delay:.04s}.resto-grid > *:nth-child(2){animation-delay:.08s}.resto-grid > *:nth-child(3){animation-delay:.12s}.resto-grid > *:nth-child(4){animation-delay:.16s}.resto-grid > *:nth-child(5){animation-delay:.20s}.resto-grid > *:nth-child(6){animation-delay:.24s}.resto-grid > *:nth-child(7){animation-delay:.28s}.resto-grid > *:nth-child(8){animation-delay:.32s}.resto-grid > *:nth-child(9){animation-delay:.36s}
+.act-grid > *:nth-child(1){animation-delay:.04s}.act-grid > *:nth-child(2){animation-delay:.08s}.act-grid > *:nth-child(3){animation-delay:.12s}.act-grid > *:nth-child(4){animation-delay:.16s}.act-grid > *:nth-child(5){animation-delay:.20s}.act-grid > *:nth-child(6){animation-delay:.24s}
+
+/* Dark mode toggle transition : smooth */
+html, body, nav, .planner-head, .resto-card, .act-card, .ai-summary, .feat-sec, footer, .pref-section, .resto-filters, .form-input, .form-group input, select{transition:background-color .35s ease, color .35s ease, border-color .35s ease}
+
+/* Multiday tab : subtle underline on hover */
+.multiday-tab{position:relative;overflow:hidden}
+.multiday-tab::after{content:'';position:absolute;left:50%;right:50%;bottom:0;height:2px;background:var(--sage);transition:left .25s, right .25s}
+.multiday-tab:hover::after{left:8%;right:8%}
+.multiday-tab.active::after{display:none}
+
+/* Toast : slide-in avec léger bounce */
+.toast{transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s}
+.toast.show{animation:_toastIn .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes _toastIn{0%{transform:translateY(60px) scale(.9);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+
+/* Spin loader for inline use */
+@keyframes _spin{to{transform:rotate(360deg)}}
+.sk-spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--sage);border-radius:50%;animation:_spin .8s linear infinite;vertical-align:middle}
+
+/* Count-up fade when stats appear */
+.count-up{display:inline-block;transition:color .3s}
+.count-up.flash{animation:_flashIn .6s}
+@keyframes _flashIn{0%{color:var(--sage);transform:scale(1.08)}100%{color:inherit;transform:scale(1)}}
+
+/* Dropdowns : focus glow sage */
+input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0 0 3px rgba(109,143,130,.2) !important;border-color:var(--sage) !important}
+
+/* reduced motion support */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="city-autocomplete.js"></script>
@@ -1080,7 +1147,7 @@ footer{background:var(--ink);padding:60px 52px 32px}
         <span class="pill-toggle-ui">🟢 Open now</span>
       </label>
     </div>
-    <div class="act-grid reveal" id="actGrid"></div>
+    <div class="act-grid reveal" id="actGrid"><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div></div>
   </div>
 </section>
 
@@ -1153,7 +1220,7 @@ footer{background:var(--ink);padding:60px 52px 32px}
         <button class="sort-btn" onclick="sortRestos('reviews',this)">💬 Most</button>
       </div>
     </div>
-    <div class="resto-grid reveal" id="restoGrid"></div>
+    <div class="resto-grid reveal" id="restoGrid"><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div><div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body"><div class="sk-row" style="width:70%"></div><div class="sk-row" style="width:40%;height:10px"></div><div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div></div></div></div>
   </div>
 </section>
 
@@ -3062,6 +3129,71 @@ loadRestosAndActsForReviewForm();
     if (window.CityAC) CityAC.init('citySel');
   }
 })();
+
+// ────────────────────────────────────────────────────────────────────
+// Dynamic UI — count-up stats + skeleton helpers + MutationObserver
+// qui attache l'animation reveal aux nouveaux noeuds ajoutés par
+// les filtres (pagination, re-render).
+// ────────────────────────────────────────────────────────────────────
+(function(){
+  // Count-up pour toutes les stats numériques existantes (data-count-target)
+  function animateCount(el){
+    const target = parseFloat(el.dataset.countTarget);
+    if (isNaN(target)) return;
+    const duration = 1200;
+    const start = performance.now();
+    const startVal = 0;
+    function step(now){
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const v = Math.round(startVal + (target - startVal) * eased);
+      el.textContent = v.toLocaleString();
+      if (t < 1) requestAnimationFrame(step);
+      else el.classList.add('flash');
+    }
+    requestAnimationFrame(step);
+  }
+  function runCountUps(){
+    document.querySelectorAll('[data-count-target]').forEach(el => {
+      if (el._counted) return;
+      el._counted = true;
+      // Only animate if visible
+      const io = new IntersectionObserver(ents => {
+        for (const e of ents) if (e.isIntersecting) { animateCount(e.target); io.disconnect(); }
+      }, { threshold: .3 });
+      io.observe(el);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runCountUps);
+  else setTimeout(runCountUps, 100);
+
+  // Re-attach reveal to future nodes (filters re-render, pagination)
+  if (window.IntersectionObserver) {
+    const io2 = new IntersectionObserver(ents => {
+      for (const e of ents) if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); }
+    }, { threshold: .08, rootMargin: '0px 0px -40px 0px' });
+    const mo = new MutationObserver(muts => {
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (n.nodeType === 1 && n.classList && n.classList.contains('reveal') && !n.classList.contains('in')) io2.observe(n);
+      }
+    });
+    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+// Skeleton helper: renvoie N "sk-card" pour remplir une grille
+function _renderSkeletons(n){
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    html += '<div class="sk-card"><div class="sk-card-img"></div><div class="sk-card-body">' +
+            '<div class="sk-row" style="width:70%"></div>' +
+            '<div class="sk-row" style="width:40%;height:10px"></div>' +
+            '<div class="sk-row" style="width:85%;height:10px;margin-top:12px"></div>' +
+            '</div></div>';
+  }
+  return html;
+}
+
 </script>
 </body>
 </html>
