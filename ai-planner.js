@@ -355,7 +355,10 @@
    * Filtre les restaurants selon les préférences.
    */
   function filterRestaurants(restaurants, prefs) {
+    const excl = prefs.excludeIds;
+    const excludes = excl ? (excl instanceof Set ? excl : new Set(excl)) : null;
     return restaurants.filter(r => {
+      if (excludes && r.id && excludes.has(r.id)) return false;
       // Filtre budget : on garde si la fourchette de prix overlap avec le budget user
       const priceMin = parseFloat(r.price_min) || 0;
       const priceMax = parseFloat(r.price_max) || priceMin;
@@ -386,7 +389,10 @@
    * Filtre les activités selon les préférences (catégories, budget, rayon, nightlife).
    */
   function filterActivities(activities, prefs) {
+    const excl = prefs.excludeIds;
+    const excludes = excl ? (excl instanceof Set ? excl : new Set(excl)) : null;
     return activities.filter(a => {
+      if (excludes && a.id && excludes.has(a.id)) return false;
       // Filtre catégorie (tag) — uniquement celles cochées par le user
       const tag = a.tag || '';
       if (prefs.categories && prefs.categories.length > 0) {
@@ -1036,6 +1042,127 @@
       const tlEl = typeof tlIdOrEl === 'string' ? document.getElementById(tlIdOrEl) : tlIdOrEl;
       const dtEl = typeof dtIdOrEl === 'string' ? document.getElementById(dtIdOrEl) : dtIdOrEl;
       renderScheduleToDOM(result.schedule, result.preferences, tlEl, dtEl);
+      return result.summary;
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    // MULTI-DAY : enchaine N appels au pipeline single-day, chaque
+    // jour reçoit excludeIds = ids pris les jours précédents (évite
+    // de reproposer le Louvre jour 2 ou le même McDo jour 3).
+    // ─────────────────────────────────────────────────────────────
+    generateMultiDayPlan: async function(preferences) {
+      const basePrefs = Object.assign({
+        city: 'Paris', startDate: null, endDate: null,
+        leaveAt: '09:00', returnBy: '23:00',
+        group: 'couple', pace: 'balanced',
+        budgetMin: 0, budgetMax: 500,
+        userLat: null, userLng: null,
+        categories: ['Food','Outdoors','Culture','Sports','Sightseeing','Nightlife','Wellness','Shopping','Shows'],
+        radius: 15, wantsNightlife: false, student: false, freeActsOnly: false
+      }, preferences || {});
+
+      // Détermine les dates. Accepte startDate/endDate ou date + nights.
+      const startStr = basePrefs.startDate || basePrefs.date || new Date().toISOString().split('T')[0];
+      let endStr = basePrefs.endDate;
+      if (!endStr && typeof basePrefs.nights === 'number') {
+        const d = new Date(startStr + 'T00:00:00');
+        d.setDate(d.getDate() + basePrefs.nights);
+        endStr = d.toISOString().split('T')[0];
+      }
+      if (!endStr) endStr = startStr;
+
+      // Liste les dates (inclus startDate et endDate)
+      const dates = [];
+      {
+        const s = new Date(startStr + 'T00:00:00');
+        const e = new Date(endStr + 'T00:00:00');
+        for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
+          dates.push(d.toISOString().split('T')[0]);
+        }
+      }
+      if (dates.length === 0) dates.push(startStr);
+
+      console.log('🧠 AfyaAI multi-day: ' + dates.length + ' day(s) from ' + startStr + ' to ' + endStr);
+
+      // Fetch candidates UNE fois (gros gain : évite N appels Supabase identiques)
+      const { restaurants, activities } = await fetchCandidates(basePrefs.city);
+
+      const days = [];
+      const usedIds = new Set();      // ids déjà placés (tous jours confondus)
+      let grandTotal = 0;
+
+      for (let i = 0; i < dates.length; i++) {
+        const dayDate = dates[i];
+        const dayPrefs = Object.assign({}, basePrefs, {
+          date: dayDate,
+          excludeIds: usedIds
+        });
+
+        // Pipeline single-day avec candidates déjà en main
+        const filteredRestos = filterRestaurants(restaurants, dayPrefs);
+        const filteredActs   = filterActivities(activities, dayPrefs);
+
+        if (filteredRestos.length === 0 && filteredActs.length === 0) {
+          days.push({ day: i + 1, date: dayDate, schedule: [], summary: 'No items available for this day.', priceBreakdown: null });
+          continue;
+        }
+
+        const scored = scoreAllCandidates({ restaurants: filteredRestos, activities: filteredActs }, dayPrefs);
+        const selected = selectWithDiversity(scored, dayPrefs);
+        const schedule = generateSchedule(selected, dayPrefs);
+        const summary = _buildSummary(schedule, dayPrefs);
+        const priceBreakdown = _buildPriceBreakdown(schedule, dayPrefs);
+
+        // Marque les ids placés pour le jour suivant
+        for (const it of schedule) if (it.id) usedIds.add(it.id);
+        const dayTotal = schedule.reduce(function(s, it){ return s + _getCost(it); }, 0);
+        grandTotal += dayTotal;
+
+        days.push({
+          day: i + 1,
+          date: dayDate,
+          dayLabel: new Date(dayDate + 'T00:00:00').toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }),
+          schedule, summary, priceBreakdown, dayTotal
+        });
+      }
+
+      return {
+        success: true,
+        multiDay: true,
+        preferences: basePrefs,
+        dates, days,
+        totalPrice: grandTotal,
+        summary: 'Trip of ' + dates.length + ' day' + (dates.length>1?'s':'') + ' in ' + basePrefs.city + '.'
+      };
+    },
+
+    // Rend un plan multi-day avec tabs "Jour 1 · Jour 2 · …"
+    renderMultiDaySchedule: function(result, tlIdOrEl, dtIdOrEl) {
+      const tlEl = typeof tlIdOrEl === 'string' ? document.getElementById(tlIdOrEl) : tlIdOrEl;
+      const dtEl = typeof dtIdOrEl === 'string' ? document.getElementById(dtIdOrEl) : dtIdOrEl;
+      if (!tlEl || !result || !result.days) return;
+
+      // Barre d'onglets "Day N · date"
+      if (dtEl) {
+        dtEl.innerHTML = '';
+        dtEl.className = 'multiday-tabs';
+        result.days.forEach(function(d, i) {
+          const btn = document.createElement('button');
+          btn.className = 'multiday-tab' + (i === 0 ? ' active' : '');
+          btn.textContent = 'Day ' + d.day + ' · ' + d.dayLabel;
+          btn.onclick = function() {
+            Array.from(dtEl.children).forEach(function(b){ b.classList.remove('active'); });
+            btn.classList.add('active');
+            renderScheduleToDOM(d.schedule, result.preferences, tlEl, null);
+          };
+          dtEl.appendChild(btn);
+        });
+      }
+
+      // Timeline du 1er jour par défaut
+      if (result.days[0]) {
+        renderScheduleToDOM(result.days[0].schedule, result.preferences, tlEl, null);
+      }
       return result.summary;
     },
 
