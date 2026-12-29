@@ -654,7 +654,7 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
 </div>
 
 <!-- MODAL AUTHENTIFICATION -->
-<div class="modal-overlay" id="authModal" onclick="if(event.target===this)closeAuthModal()">
+<div class="modal-overlay" id="authModal" hidden onclick="if(event.target===this)closeAuthModal()">
   <div class="modal" style="max-width:440px">
     <button class="modal-close" onclick="closeAuthModal()">✕</button>
 
@@ -674,10 +674,10 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
     </div>
 
     <label>Email</label>
-    <input type="email" id="authEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')handleAuth()">
+    <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="off" data-lpignore="true" onkeydown="if(event.key==='Enter')handleAuth()">
 
     <label>Password</label>
-    <input type="password" id="authPassword" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter')handleAuth()">
+    <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="off" data-lpignore="true" onkeydown="if(event.key==='Enter')handleAuth()">
 
     <div id="authError" style="display:none;color:var(--red);font-size:12px;margin-bottom:12px;padding:10px;background:rgba(201,79,58,.1);border-radius:8px"></div>
 
@@ -1000,14 +1000,19 @@ let authMode = 'signin'; // 'signin' ou 'signup'
 
 // Ouvre le modal d'auth
 function openAuthModal() {
-  document.getElementById('authModal').classList.add('open');
+  const m = document.getElementById('authModal');
+  m.removeAttribute('hidden');
+  requestAnimationFrame(()=>m.classList.add('open'));
   document.body.style.overflow = 'hidden';
 }
 
 function closeAuthModal() {
-  document.getElementById('authModal').classList.remove('open');
+  const m = document.getElementById('authModal');
+  m.classList.remove('open');
   document.body.style.overflow = '';
-  document.getElementById('authError').style.display = 'none';
+  const err = document.getElementById('authError');
+  if (err) err.style.display = 'none';
+  setTimeout(()=>{ if (!m.classList.contains('open')) m.setAttribute('hidden',''); }, 350);
 }
 
 // Bascule entre Sign In et Sign Up
@@ -1172,14 +1177,22 @@ async function signOut() {
 
 // Met à jour l'UI selon l'état de connexion
 async function refreshUserState() {
-  const { data: { user } } = await sb.auth.getUser();
+  let user = null;
+  try {
+    const r = await sb.auth.getUser();
+    user = r?.data?.user || null;
+  } catch(e) { console.warn('auth.getUser failed', e); }
   const authBtn = document.getElementById('authBtn');
   const userMenu = document.getElementById('userMenu');
   const notifBellWrap = document.getElementById('notifBellWrap');
+  if (!authBtn) return;
 
   if (user) {
-    // Récupère le profil avec le prénom
-    const { data: profile } = await sb.from('profiles').select('first_name, role, avatar_url').eq('id', user.id).single();
+    let profile = null;
+    try {
+      const r = await sb.from('profiles').select('first_name, role, avatar_url').eq('id', user.id).maybeSingle();
+      profile = r?.data || null;
+    } catch(e) { console.warn('profile fetch failed', e); }
     currentUser = { ...user, profile };
     currentUserData = user;
     currentUserProfile = profile;
