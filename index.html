@@ -3385,25 +3385,75 @@ async function sharePlan() {
     toast('Generate a plan first');
     return;
   }
-  // Récupère l'utilisateur (optionnel — un plan peut être partagé sans compte, user_id=null)
+  // Ouvre le modal pré-partage (titre + expiration), insert à la validation
+  const city = result.preferences?.city || 'Paris';
+  const defaultTitle = (result.multiDay ? 'A ' + (result.days?.length || 1) + '-day trip to ' : 'A day in ') + city;
+  _showPreShareModal(defaultTitle, city, result);
+}
+
+function _showPreShareModal(defaultTitle, city, result) {
+  const old = document.getElementById('preShareModal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'preShareModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px';
+  modal.innerHTML = '' +
+    '<div style="background:var(--sur);border-radius:20px;padding:36px;max-width:480px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative">' +
+    '  <button onclick="document.getElementById(\'preShareModal\').remove()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:24px;color:var(--ink3);cursor:pointer;line-height:1">×</button>' +
+    '  <div style="font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:10px">Share this plan</div>' +
+    '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:20px"><em>Ready to share</em></h2>' +
+    '  <label style="display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px">Title</label>' +
+    '  <input id="preShareTitle" type="text" value="' + defaultTitle.replace(/"/g,'&quot;') + '" maxlength="120" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-family:var(--ui);font-size:13px;background:var(--bg2);color:var(--ink);margin-bottom:20px"/>' +
+    '  <label style="display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px">Link expires in</label>' +
+    '  <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap">' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="0" checked style="margin-right:6px">Never</label>' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="7" style="margin-right:6px">7 days</label>' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="30" style="margin-right:6px">30 days</label>' +
+    '    <label class="exp-opt"><input type="radio" name="preShareExp" value="90" style="margin-right:6px">90 days</label>' +
+    '  </div>' +
+    '  <div style="display:flex;gap:8px;justify-content:flex-end">' +
+    '    <button onclick="document.getElementById(\'preShareModal\').remove()" style="padding:11px 22px;background:transparent;color:var(--ink2);border:1px solid var(--border);border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer">Cancel</button>' +
+    '    <button onclick="_submitShare()" style="padding:11px 22px;background:var(--sage);color:white;border:none;border-radius:100px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer">Generate link</button>' +
+    '  </div>' +
+    '</div>';
+  // Inject style for radio labels if not yet present
+  if (!document.getElementById('preShareStyle')) {
+    const st = document.createElement('style');
+    st.id = 'preShareStyle';
+    st.textContent = '.exp-opt{display:inline-flex;align-items:center;padding:9px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:100px;font-family:var(--ui);font-size:12px;cursor:pointer;color:var(--ink2)}.exp-opt:has(input:checked){background:var(--sage);color:white;border-color:var(--sage)}';
+    document.head.appendChild(st);
+  }
+  document.body.appendChild(modal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+  // Store context on window for _submitShare()
+  window._preShareCtx = { defaultTitle, city, result };
+}
+
+async function _submitShare() {
+  const ctx = window._preShareCtx;
+  if (!ctx) return;
+  const titleEl = document.getElementById('preShareTitle');
+  const expEl = document.querySelector('input[name="preShareExp"]:checked');
+  const title = (titleEl?.value || ctx.defaultTitle).trim().slice(0, 120) || ctx.defaultTitle;
+  const expDays = parseInt(expEl?.value || '0', 10);
+  const expires_at = expDays > 0 ? new Date(Date.now() + expDays * 24 * 3600 * 1000).toISOString() : null;
+
+  // Retire le modal pré-partage
+  document.getElementById('preShareModal')?.remove();
+
+  // Récupère l'utilisateur
   let user = null, authorName = null;
   try {
     const { data: { user: u } } = await sb.auth.getUser();
     user = u;
     if (user) {
-      // Récupère son display_name depuis profiles si dispo
-      const { data: prof } = await sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
-      authorName = prof?.display_name || user.email?.split('@')[0] || null;
+      const { data: prof } = await sb.from('profiles').select('first_name').eq('id', user.id).maybeSingle();
+      authorName = prof?.first_name || user.email?.split('@')[0] || null;
     }
   } catch(e) {}
 
-  // Titre auto si non fourni
-  const city = result.preferences?.city || 'Paris';
-  const defaultTitle = (result.multiDay ? 'A ' + (result.days?.length || 1) + '-day trip to ' : 'A day in ') + city;
-  const title = (prompt('Give this plan a title (or leave empty):', defaultTitle) || defaultTitle).trim().slice(0, 120);
-  if (title === null) return; // cancelled
-
-  // Génère un slug unique (retry max 3x au cas peu probable de collision)
+  // Génère un slug unique (retry 3x)
   let slug = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const candidate = _generateSlug(8);
@@ -3412,24 +3462,23 @@ async function sharePlan() {
   }
   if (!slug) { toast('Could not generate a unique link, retry'); return; }
 
-  // Insert
   const { error } = await sb.from('shared_plans').insert({
     slug,
     author_id: user?.id || null,
     author_name: authorName,
     title,
-    city,
-    is_multiday: !!result.multiDay,
-    payload: result
+    city: ctx.city,
+    is_multiday: !!ctx.result.multiDay,
+    payload: ctx.result,
+    expires_at
   });
   if (error) { toast('Share failed: ' + error.message); return; }
 
   const url = window.location.origin + '/plan.html?id=' + slug;
-  // Show modal with URL + copy button
-  _showShareModal(url, title);
+  _showShareModal(url, title, expires_at);
 }
 
-function _showShareModal(url, title) {
+function _showShareModal(url, title, expiresAt) {
   // Supprime un ancien modal s'il existe
   const old = document.getElementById('shareModal');
   if (old) old.remove();
@@ -3442,7 +3491,8 @@ function _showShareModal(url, title) {
     '  <button onclick="document.getElementById(\'shareModal\').remove()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:24px;color:var(--ink3);cursor:pointer;line-height:1">×</button>' +
     '  <div style="font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:10px">Your plan is ready to share</div>' +
     '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:8px"><em>' + title + '</em></h2>' +
-    '  <p style="color:var(--ink3);font-size:13px;margin-bottom:20px">Anyone with this link can see the plan. No account needed.</p>' +
+    '  <p style="color:var(--ink3);font-size:13px;margin-bottom:12px">Anyone with this link can see the plan. No account needed.</p>' +
+    (expiresAt ? ('  <p style="color:var(--gold);font-size:12px;margin-bottom:16px;font-family:var(--ui);font-weight:600">⏱ Expires on ' + new Date(expiresAt).toLocaleDateString() + '</p>') : '  <p style="color:var(--ink3);font-size:12px;margin-bottom:16px;font-family:var(--ui)">⏱ Never expires</p>') +
     '  <div style="display:flex;gap:8px;margin-bottom:16px">' +
     '    <input id="shareUrlInput" type="text" readonly value="' + url + '" style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-family:var(--ui);font-size:12px;background:var(--bg2);color:var(--ink)"/>' +
     '    <button onclick="_copyShareUrl()" style="padding:12px 20px;background:var(--sage);color:white;border:none;border-radius:10px;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">Copy</button>' +

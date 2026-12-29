@@ -153,6 +153,7 @@ async function init() {
   await loadWishlist();
   await loadPrograms();
   await loadVisited();
+  await loadSharedPlans();
   renderPage();
 }
 
@@ -224,6 +225,9 @@ function renderPage() {
       <button class="tab ${currentTab === 'visited' ? 'active' : ''}" onclick="switchTab('visited')">
         ✓ Already visited <span class="tab-count">${visitedCount}</span>
       </button>
+      <button class="tab ${currentTab === 'shared' ? 'active' : ''}" onclick="switchTab('shared')">
+        🔗 Shared plans <span class="tab-count">${sharedCount}</span>
+      </button>
     </div>
 
     <div class="tab-content ${currentTab === 'wishlist' ? 'active' : ''}" id="tabWishlist">
@@ -234,6 +238,9 @@ function renderPage() {
     </div>
     <div class="tab-content ${currentTab === 'visited' ? 'active' : ''}" id="tabVisited">
       ${renderVisitedTab()}
+    </div>
+    <div class="tab-content ${currentTab === 'shared' ? 'active' : ''}" id="tabShared">
+      ${renderSharedPlansTab()}
     </div>
   `;
 }
@@ -313,6 +320,81 @@ async function removeVisited(id) {
   await loadVisited();
   renderPage();
 }
+
+// ─── Shared plans (plans partagés par l'utilisateur) ───
+let sharedPlans = [];
+let sharedCount = 0;
+async function loadSharedPlans() {
+  if (!window.sb || !currentUser) return;
+  const { data, error } = await sb.from('shared_plans')
+    .select('id, slug, title, city, is_multiday, view_count, expires_at, created_at')
+    .eq('author_id', currentUser.id)
+    .order('created_at', { ascending: false });
+  if (error) { console.error('shared plans load err:', error); return; }
+  sharedPlans = data || [];
+  sharedCount = sharedPlans.length;
+}
+
+function renderSharedPlansTab() {
+  if (sharedPlans.length === 0) {
+    return `
+      <div class="empty">
+        <div class="empty-icon">🔗</div>
+        <div class="empty-title">No shared plans yet</div>
+        <div class="empty-desc">After generating a plan on the homepage, click "Share" to create a public link you can send to friends. It will appear here so you can find it later or remove it.</div>
+      </div>
+    `;
+  }
+  return `
+    <div>
+      ${sharedPlans.map(sp => {
+        const url = window.location.origin + '/plan.html?id=' + sp.slug;
+        const title = sp.title || ((sp.is_multiday ? 'A trip to ' : 'A day in ') + (sp.city || 'town'));
+        const created = new Date(sp.created_at).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' });
+        const expired = sp.expires_at && new Date(sp.expires_at) < new Date();
+        const expiresLabel = sp.expires_at
+          ? (expired ? '⏱ Expired on ' + new Date(sp.expires_at).toLocaleDateString()
+                     : '⏱ Expires on ' + new Date(sp.expires_at).toLocaleDateString())
+          : '⏱ Never expires';
+        const emoji = sp.is_multiday ? '🗺️' : '📅';
+        return `
+          <div class="visited-row" style="${expired ? 'opacity:.55' : ''}">
+            <a href="${url}" target="_blank" rel="noopener" class="visited-link">
+              <div class="visited-emoji">${emoji}</div>
+              <div class="visited-body">
+                <div class="visited-name">${escapeHtml(title)}</div>
+                <div class="visited-sub">📍 ${escapeHtml(sp.city || '—')} · 👁️ ${sp.view_count || 0} views · ${expiresLabel}</div>
+                <div class="visited-date">Shared on ${created}</div>
+              </div>
+            </a>
+            <button class="btn-ghost-sm" onclick="copySharedPlanUrl('${sp.slug}')" title="Copy link">🔗</button>
+            <button class="btn-ghost-sm danger" onclick="deleteSharedPlan('${sp.id}', '${escapeHtml(title).replace(/'/g, "\\'")}')">Delete</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+async function copySharedPlanUrl(slug) {
+  const url = window.location.origin + '/plan.html?id=' + slug;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Link copied ✓');
+  } catch(e) {
+    prompt('Copy this link:', url);
+  }
+}
+
+async function deleteSharedPlan(id, title) {
+  if (!confirm('Delete the shared plan "' + title + '"? Anyone with the link will stop being able to see it.')) return;
+  const { error } = await sb.from('shared_plans').delete().eq('id', id).eq('author_id', currentUser.id);
+  if (error) { toast('Delete failed: ' + error.message); return; }
+  toast('Shared plan deleted');
+  await loadSharedPlans();
+  renderPage();
+}
+
 
 function renderWishlistTab() {
   if (wishlistItems.length === 0) {
