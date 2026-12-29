@@ -389,6 +389,11 @@
       // Filtre budget
       const price = parseFloat(a.price) || 0;
       if (price > prefs.budgetMax) return false;
+
+      // Filtre "Free only" : si le toggle est activé on exige price = 0.
+      // (Les musées gratuits -26 UE sont inclus quand student=true ailleurs ;
+      // ici on veut la gratuité pour TOUT LE MONDE, donc price == 0 strict.)
+      if (prefs.freeActsOnly === true && price > 0) return false;
       
       // Filtre rayon (haversine si lat/lng dispo, sinon on garde)
       if (a.latitude && a.longitude && prefs.userLat && prefs.userLng) {

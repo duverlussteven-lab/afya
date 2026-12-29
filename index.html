@@ -916,6 +916,32 @@ footer{background:var(--ink);padding:60px 52px 32px}
   #isStudent:checked + .toggle-slider.stu:before { transform:translateX(22px); }
 </style>
 
+<div class="pref-section" style="margin-bottom:24px;padding:18px;background:rgba(214,186,122,.08);border:1px solid rgba(214,186,122,.25);border-radius:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="flex:1">
+      <div style="font-family:var(--ui,'Syne',sans-serif);font-size:12px;font-weight:700;color:var(--ink,#1D2B3A);letter-spacing:.05em;margin-bottom:4px" data-i18n="label_free_only">
+        🆓 Free activities only
+      </div>
+      <div style="font-size:11px;color:var(--ink3,#7A93A8);font-family:var(--ui,'Syne',sans-serif)" data-i18n="free_only_hint">
+        Only suggest activities that cost nothing (parks, monuments, viewpoints, free museums…). Restaurants are not affected — your food budget still applies.
+      </div>
+    </div>
+    <label class="toggle-switch" style="position:relative;width:48px;height:26px;flex-shrink:0">
+      <input type="checkbox" id="freeActsOnly" style="opacity:0;width:0;height:0">
+      <span class="toggle-slider freeo" style="position:absolute;cursor:pointer;inset:0;background:#7A93A8;border-radius:24px;transition:.2s"></span>
+    </label>
+  </div>
+</div>
+
+<style>
+  #freeActsOnly:checked + .toggle-slider.freeo { background:#D6BA7A !important; }
+  #freeActsOnly + .toggle-slider.freeo:before {
+    content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;
+    background:#FFF;border-radius:50%;transition:.2s;
+  }
+  #freeActsOnly:checked + .toggle-slider.freeo:before { transform:translateX(22px); }
+</style>
+
 
         <div class="section-divider"><span data-i18n="label_acts">What activities?</span></div>
         <div class="chips" id="actChips">
@@ -1770,11 +1796,12 @@ async function generate(){
       const radius = parseInt(document.getElementById('radiusSel').value)||15;
       const nightlife = document.getElementById('wantsNightlife')?.checked||false;
       const isStudent = document.getElementById('isStudent')?.checked||false;
+      const freeActsOnly = document.getElementById('freeActsOnly')?.checked||false;
 
       const result = await window.AfyaAI.generatePlan({
         city:cityName, date, leaveAt:leave, returnBy:returnT,
         group:who, groupSize, pace, budgetMin:bMin, budgetMax:bMax,
-        categories:tags, radius, wantsNightlife:nightlife, student:isStudent
+        categories:tags, radius, wantsNightlife:nightlife, student:isStudent, freeActsOnly
       });
 
       document.getElementById('resTitle').innerHTML = multi
