@@ -2132,6 +2132,7 @@ function filterActs(tag, btn){
   renderActivities();
 }
 function renderActivities(){
+  if (!document.getElementById('actGrid')) return;
   const sel = [...document.querySelectorAll('#actFilters .filter-btn.active')].map(c=>c.dataset.tag);
   let list = (sel.length===0 || sel.includes('all') || actFilter==='all') ? activities : activities.filter(a=>sel.includes(a.tag) || a.tag.toLowerCase()===actFilter.toLowerCase());
   const postal = document.getElementById('actPostalF')?.value || '';
@@ -2228,6 +2229,7 @@ function _collapseBrowseChains(items){
 }
 
 function filterRestos(){
+  if (!document.getElementById('restoGrid')) return;
   const cu = document.getElementById('cuisineF').value;
   const d = parseFloat(document.getElementById('distF').value);
   const r = parseFloat(document.getElementById('ratingF').value);
@@ -2642,6 +2644,7 @@ function filterReviews(type,btn){
   renderReviews(type,1);
 }
 function renderReviews(filter='all', page=1){
+  if (!document.getElementById('reviewsGrid')) return;
   currentFilter = filter; reviewPage = page;
   let list = [...allReviews];
   if(['5','4','3','2','1'].includes(filter)) list = list.filter(r=>r.stars===parseInt(filter));
