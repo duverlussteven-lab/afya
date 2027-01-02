@@ -21,6 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ai-planner.js" defer></script>
 <script src="plan-map.js" defer></script>
@@ -160,11 +161,11 @@ function renderBasicSchedule(schedule, containerEl) {
     row.className = 'timeline-item';
     const time = (item.startTime || '') + (item.endTime ? ' → ' + item.endTime : '');
     row.innerHTML =
-      '<div class="timeline-time">' + time + '</div>' +
+      '<div class="timeline-time">' + afyaEsc(time) + '</div>' +
       '<div class="timeline-content">' +
-        '<div class="timeline-emoji">' + (item.emoji || '📍') + '</div>' +
-        '<div class="timeline-name">' + (item.name || '') + '</div>' +
-        (item.address ? '<div class="timeline-sub">' + item.address + '</div>' : '') +
+        '<div class="timeline-emoji">' + afyaEsc(item.emoji || '📍') + '</div>' +
+        '<div class="timeline-name">' + afyaEsc(item.name || '') + '</div>' +
+        (item.address ? '<div class="timeline-sub">' + afyaEsc(item.address) + '</div>' : '') +
       '</div>';
     containerEl.appendChild(row);
   });
@@ -173,12 +174,12 @@ function renderBasicSchedule(schedule, containerEl) {
 function renderStartFromBadge(dayObj, tlEl) {
   if (!dayObj || !dayObj.startFrom) return;
   const sf = dayObj.startFrom;
-  if (!sf.lat || !sf.lng) return;
+  if (sf.kind !== 'hotel' && (!sf.lat || !sf.lng)) return;
   const badge = document.createElement('div');
   badge.className = 'start-from-badge';
   const emoji = sf.kind === 'hotel' ? '🏨' : '📍';
   const prefix = sf.kind === 'hotel' ? 'Starting from their hotel' : 'Starting from';
-  badge.innerHTML = '<span style="font-size:18px">' + emoji + '</span><span><strong>' + prefix + '</strong> · ' + (sf.name || '') + '</span>';
+  badge.innerHTML = '<span style="font-size:18px">' + emoji + '</span><span><strong>' + prefix + '</strong>' + (sf.name ? ' · ' + afyaEsc(sf.name) : '') + '</span>';
   tlEl.insertBefore(badge, tlEl.firstChild);
 }
 
@@ -196,11 +197,9 @@ async function loadPlan(){
     return;
   }
 
-  const { data, error } = await sb
-    .from('shared_plans')
-    .select('*')
-    .eq('slug', slug)
-    .single();
+  // Lecture par lien exact uniquement : la liste des plans n'est pas accessible.
+  const { data: rows, error } = await sb.rpc('get_shared_plan', { plan_slug: slug });
+  const data = rows && rows[0];
 
   if (error || !data) {
     loadEl.style.display = 'none';

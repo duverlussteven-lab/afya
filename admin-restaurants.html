@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="admin-shared.js"></script>
 <script src="city-autocomplete.js"></script>
@@ -549,8 +550,8 @@ function renderTable(list) {
     <tr>
       <td>
         ${r.photo_url
-          ? `<img src="${r.photo_url}" style="width:48px;height:48px;border-radius:8px;object-fit:cover;display:block">`
-          : `<div style="width:48px;height:48px;border-radius:8px;background:${r.bg_color || '#E8DDD4'};display:flex;align-items:center;justify-content:center;font-size:22px">${r.emoji || '🍽️'}</div>`
+          ? `<img src="${afyaUrl(r.photo_url)}" style="width:48px;height:48px;border-radius:8px;object-fit:cover;display:block">`
+          : `<div style="width:48px;height:48px;border-radius:8px;background:${afyaEsc(r.bg_color || '#E8DDD4')};display:flex;align-items:center;justify-content:center;font-size:22px">${afyaEsc(r.emoji || '🍽️')}</div>`
         }
       </td>
       <td>
@@ -566,7 +567,7 @@ function renderTable(list) {
       </td>
       <td>
         ${r.website_url
-          ? `<a href="${r.website_url}" target="_blank" rel="noopener" style="color:var(--sage);font-size:12px;font-family:var(--ui);font-weight:600;text-decoration:underline">Visit ↗</a>`
+          ? `<a href="${afyaUrl(r.website_url)}" target="_blank" rel="noopener" style="color:var(--sage);font-size:12px;font-family:var(--ui);font-weight:600;text-decoration:underline">Visit ↗</a>`
           : '—'
         }
       </td>
@@ -578,7 +579,7 @@ function renderTable(list) {
             <button class="actions-menu-item" onclick="openEditModal('${r.id}');closeAllActionsMenus()">
               <span class="actions-menu-icon">✏️</span><span>Edit</span>
             </button>
-            <button class="actions-menu-item danger" onclick="openDeleteModal('${r.id}','${escapeHtml(r.name).replace(/'/g,"\\'")}');closeAllActionsMenus()">
+            <button class="actions-menu-item danger" onclick="openDeleteModal('${r.id}','${afyaJsArg(r.name)}');closeAllActionsMenus()">
               <span class="actions-menu-icon">🗑️</span><span>Delete</span>
             </button>
           </div>
@@ -603,10 +604,7 @@ function closeAllActionsMenus() {
 
 // Ferme le menu si on clique en dehors
 document.addEventListener('click', () => closeAllActionsMenus());
-function escapeHtml(text) {
-  if (!text) return '';
-  return String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+function escapeHtml(text) { return afyaEsc(text); }
 
 // ═══ FILTER ═══
 function filterTable() {
@@ -690,7 +688,7 @@ function openEditModal(id) {
   // Aperçu photo
   const preview = document.getElementById('photoPreview');
   if (r.photo_url) {
-    preview.style.backgroundImage = `url(${r.photo_url})`;
+    preview.style.backgroundImage = `url(${afyaUrl(r.photo_url)})`;
     preview.innerHTML = '';
     document.getElementById('clearPhotoBtn').style.display = '';
   } else {

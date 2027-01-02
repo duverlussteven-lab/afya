@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=Syne:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="avatars.js" defer></script>
 <style>
@@ -299,7 +300,7 @@ function renderProfileTab() {
     <p class="section-subtitle">Update your personal information and avatar</p>
     
     <div class="current-avatar">
-      <div class="current-avatar-img"><img src="${avatarUrl}" alt="Avatar"></div>
+      <div class="current-avatar-img"><img src="${afyaUrl(avatarUrl)}" alt="Avatar"></div>
       <div class="current-avatar-info">
         <div class="current-avatar-label">Current avatar</div>
         <div class="current-avatar-name">${avatarName}</div>
@@ -309,7 +310,7 @@ function renderProfileTab() {
     <div class="form-group">
       <div class="form-group">
       <label class="form-label">📸 Upload your photo</label>
-      <input type="file" id="avatarFile" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)">
+      <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="handleAvatarUpload(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-primary" onclick="document.getElementById('avatarFile').click()">📸 Choose from computer</button>
         ${currentProfile.avatar_url && currentProfile.avatar_url.includes('supabase') ? `<button class="btn btn-ghost" onclick="removeCustomAvatar()" style="color:var(--red);border-color:var(--red)">🗑️ Remove photo</button>` : ''}
@@ -578,14 +579,14 @@ async function handleAvatarUpload(event) {
     return;
   }
   
-  if (!file.type.startsWith('image/')) {
-    toast('⚠️ Only images are allowed');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    toast('⚠️ Only JPEG, PNG or WebP images are allowed');
     return;
   }
   
   toast('📤 Uploading...');
   
-  const ext = file.name.split('.').pop();
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
   const filename = `${currentUser.id}/${Date.now()}.${ext}`;
   
   const { error: uploadError } = await sb.storage
@@ -757,7 +758,7 @@ async function confirmDelete() {
 }
 
 function escapeAttr(text) {
-  return String(text || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  return afyaEsc(text);
 }
 
 // Apply theme on load

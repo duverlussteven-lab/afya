@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="admin-shared.js"></script>
 <style>
@@ -473,7 +474,7 @@ async function init() {
   // Avatar
   const avatar = document.getElementById('adminAvatar');
   if (profile.avatar_url) {
-    avatar.style.backgroundImage = `url(${profile.avatar_url})`;
+    avatar.style.backgroundImage = `url("${afyaUrl(profile.avatar_url).replace(/&amp;/g, '&')}")`;
     avatar.textContent = '';
   } else {
     avatar.textContent = name[0].toUpperCase();
@@ -483,7 +484,7 @@ async function init() {
   const [restos, activs, users, reviews] = await Promise.all([
     sb.from('restaurants').select('*', { count: 'exact', head: true }),
     sb.from('activities').select('*', { count: 'exact', head: true }),
-    sb.from('profiles').select('*', { count: 'exact', head: true }),
+    sb.from('public_profiles').select('*', { count: 'exact', head: true }),
     sb.from('reviews').select('*', { count: 'exact', head: true })
   ]);
 

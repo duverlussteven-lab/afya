@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="admin-shared.js"></script>
 <style>
@@ -385,18 +386,14 @@ async function loadReviews() {
   // 2) Charger toutes les réponses
   const { data: replies } = await sb
     .from('review_replies')
-    .select('*, profiles:author_id(id, first_name, email, role, avatar_url)')
+    .select('*')
     .order('created_at', { ascending: false });
 
   // 3) Charger les profils des auteurs d'avis
   const userIds = [...new Set((reviews || []).map(r => r.user_id).filter(Boolean))];
   let profilesMap = {};
   if (userIds.length > 0) {
-    const { data: profiles } = await sb
-      .from('profiles')
-      .select('id, first_name, email, avatar_url')
-      .in('id', userIds);
-    (profiles || []).forEach(p => { profilesMap[p.id] = p; });
+    profilesMap = await afyaGetProfiles(sb, userIds, true);
   }
 
   // 4) Charger les reports actifs
@@ -410,7 +407,7 @@ async function loadReviews() {
     author: profilesMap[r.user_id] || null,
     reports_count: (reports || []).filter(rep => rep.review_id === r.id).length
   }));
-  allReplies = replies || [];
+  allReplies = await afyaWithProfiles(sb, replies, true);
   allReports = reports || [];
 
   // Tri : pending d'abord, puis reported, puis le reste par date
@@ -493,8 +490,8 @@ function reviewCard(r) {
   const author = r.author;
   const authorName = author?.first_name || author?.email?.split('@')[0] || 'Anonymous';
   const avatar = author?.avatar_url
-    ? `<div class="rev-avatar" style="background-image:url('${author.avatar_url}')"></div>`
-    : `<div class="rev-avatar">${authorName.charAt(0).toUpperCase()}</div>`;
+    ? `<div class="rev-avatar" style="background-image:url('${afyaUrl(author.avatar_url)}')"></div>`
+    : `<div class="rev-avatar">${afyaEsc(authorName.charAt(0).toUpperCase())}</div>`;
   const date = new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const sourceLabel = {
     afya: '<span class="rev-source-afya">AFYA</span>',
@@ -539,12 +536,12 @@ function reviewCard(r) {
         ${avatar}
         <div class="rev-info">
           <div class="rev-name">
-            ${authorName}
+            ${afyaEsc(authorName)}
             ${statusHtml}
           </div>
           <div class="rev-meta">
             ${sourceLabel}
-            <span>${r.trip_type || '🌍 Traveller'}</span>
+            <span>${afyaEsc(r.trip_type || '🌍 Traveller')}</span>
             <span>📅 ${date}</span>
             ${r.helpful_count ? `<span>👍 ${r.helpful_count}</span>` : ''}
           </div>
@@ -842,12 +839,7 @@ async function submitReply(reviewId) {
 }
 
 // ═══ UTILS ═══
-function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
+function escapeHtml(text) { return afyaEsc(text); }
 
 function toast(msg) {
   document.getElementById('toastMsg').textContent = msg;

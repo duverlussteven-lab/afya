@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#FDFCF9;--bg2:#F6F3EE;--bg3:#EEEAE2;--sur:#FFFFFF;--ink:#1D2B3A;--ink2:#3B5068;--ink3:#7A93A8;--sage:#6D8F82;--sage-l:#8BAD9E;--gold:#D4A843;--green:#4A9E6F;--red:#C94F3A;--purple:#9D4FCC;--blue:#3B5068;--border:rgba(109,143,130,.18);--shadow:rgba(29,43,58,.07);--disp:'Cormorant Garamond',serif;--ui:'Syne',sans-serif;--body:'DM Sans',sans-serif}
@@ -320,9 +321,9 @@ function renderItem(item) {
   const link = r ? `restaurant.html?id=${data.id}` : `activity.html?id=${data.id}`;
   const timeStr = item.time_slot ? formatTime(item.time_slot) : '—';
   const iconStyle = data.photo_url 
-    ? `background-image:url('${data.photo_url}')` 
-    : `background:${data.bg_color || '#E8DDD4'}`;
-  const iconContent = data.photo_url ? '' : (data.emoji || (type === 'restaurant' ? '🍽️' : '🎯'));
+    ? `background-image:url('${afyaUrl(data.photo_url)}')` 
+    : `background:${afyaEsc(data.bg_color || '#E8DDD4')}`;
+  const iconContent = data.photo_url ? '' : afyaEsc(data.emoji || (type === 'restaurant' ? '🍽️' : '🎯'));
   return `
     <div class="day-item" onclick="window.location.href='${link}'">
       <div class="day-item-time ${!item.time_slot ? 'empty' : ''}">${timeStr}</div>
@@ -429,15 +430,10 @@ async function deleteProgram() {
   setTimeout(() => window.location.href = 'mon-espace.html', 800);
 }
 
-function escapeHtml(text) {
-  if (!text && text !== 0) return '';
-  const div = document.createElement('div');
-  div.textContent = String(text);
-  return div.innerHTML;
-}
+function escapeHtml(text) { return afyaEsc(text); }
 
 function escapeAttr(text) {
-  return String(text || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  return afyaJsArg(text);
 }
 
 function formatDate(d) {

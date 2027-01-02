@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="add-to-modal.js" defer></script>
 <style>
@@ -300,17 +301,16 @@ async function loadReviews() {
   const userIds = [...new Set(all.map(r => r.user_id).filter(Boolean))];
   let profilesMap = {};
   if (userIds.length > 0) {
-    const { data: profiles } = await sb.from('profiles').select('id,first_name,email,avatar_url').in('id', userIds);
-    (profiles || []).forEach(p => profilesMap[p.id] = p);
+    profilesMap = await afyaGetProfiles(sb, userIds);
   }
   const reviewIds = all.map(r => r.id);
   if (reviewIds.length > 0) {
-    const { data: replies } = await sb.from('review_replies').select('*,profiles:author_id(id,first_name,email,role,avatar_url)').in('review_id', reviewIds).order('created_at', { ascending: false });
-    allReplies = replies || [];
+    const { data: replies } = await sb.from('review_replies').select('*').in('review_id', reviewIds).order('created_at', { ascending: false });
+    allReplies = await afyaWithProfiles(sb, replies);
   }
   allReviews = all.map(r => {
     const p = profilesMap[r.user_id];
-    const name = p?.first_name || p?.email?.split('@')[0] || 'Anonymous';
+    const name = p?.first_name || 'Anonymous';
     return {...r, authorName: name, authorAvatar: p?.avatar_url, avatarColor: avatarColors[Math.floor(Math.random()*avatarColors.length)], is_mine: currentUser && r.user_id === currentUser.id};
   });
 }
@@ -383,7 +383,7 @@ function renderChainLocationsBlock(current, siblings) {
               <div class="chain-loc-addr">${addr ? escapeHtml(addr) : '<em style=\"color:var(--ink3)\">Adresse non renseignée</em>'}</div>
               <div class="chain-loc-right">
                 ${dist ? '<span class="chain-loc-dist">' + dist + '</span>' : ''}
-                ${s.google_maps_url ? '<a href="' + s.google_maps_url + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="chain-loc-maps" title="Open in Google Maps">🗺️</a>' : ''}
+                ${s.google_maps_url ? '<a href="' + afyaUrl(s.google_maps_url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="chain-loc-maps" title="Open in Google Maps">🗺️</a>' : ''}
                 <span class="chain-loc-arrow">→</span>
               </div>
             </a>`;
@@ -421,11 +421,11 @@ function renderActivity() {
       ${a.price_notes ? '<div style="margin:12px 0;padding:10px 14px;background:var(--bg2);border-radius:10px;font-size:12px;color:var(--ink3);font-family:var(--ui);line-height:1.5"><span style="color:var(--sage);font-weight:700">ℹ️</span> ' + escapeHtml(a.price_notes) + '</div>' : ''}
       ${a.opening_hours && window.AfyaHours ? renderOpeningHoursBlock(a.opening_hours, a.min_arrival_before_close || 0) : ''}
       <div class="info-actions">
-        ${a.website_url ? `<a href="${a.website_url}" target="_blank" rel="noopener" class="action-btn primary">🌐 Book / Visit site ↗</a>` : ''}
+        ${a.website_url ? `<a href="${afyaUrl(a.website_url)}" target="_blank" rel="noopener" class="action-btn primary">🌐 Book / Visit site ↗</a>` : ''}
         <button class="action-btn" onclick="addToSchedule()">+ Add to schedule</button>
         <button class="action-btn visited-btn ${isVisited ? 'is-visited' : ''}" onclick="toggleVisited()" title="Mark as visited so it stops being suggested in your planner">${isVisited ? '✓ Already visited' : '＋ Already visited'}</button>
       </div>
-      ${hasExtLinks ? `<div class="ext-links-row">${a.google_maps_url ? `<a href="${a.google_maps_url}" target="_blank" rel="noopener" class="ext-link google">🗺️ Google</a>` : ''}${a.trustpilot_url ? `<a href="${a.trustpilot_url}" target="_blank" rel="noopener" class="ext-link trustpilot">⭐ Trustpilot</a>` : ''}${a.tripadvisor_url ? `<a href="${a.tripadvisor_url}" target="_blank" rel="noopener" class="ext-link tripadvisor">📋 Tripadvisor</a>` : ''}</div>` : ''}
+      ${hasExtLinks ? `<div class="ext-links-row">${a.google_maps_url ? `<a href="${afyaUrl(a.google_maps_url)}" target="_blank" rel="noopener" class="ext-link google">🗺️ Google</a>` : ''}${a.trustpilot_url ? `<a href="${afyaUrl(a.trustpilot_url)}" target="_blank" rel="noopener" class="ext-link trustpilot">⭐ Trustpilot</a>` : ''}${a.tripadvisor_url ? `<a href="${afyaUrl(a.tripadvisor_url)}" target="_blank" rel="noopener" class="ext-link tripadvisor">📋 Tripadvisor</a>` : ''}</div>` : ''}
       ${chainSiblings.length > 0 ? renderChainLocationsBlock(a, chainSiblings) : ''}
     </div>
     ${a.description ? `<div class="section"><h2 class="section-title">About this <em>activity</em></h2><p class="about-text">${escapeHtml(a.description)}</p></div>` : ''}
@@ -465,7 +465,7 @@ function renderReviewsList() {
     return;
   }
   document.getElementById('reviewsList').innerHTML = list.map(r => {
-    const avatar = r.authorAvatar ? `<div class="review-avatar" style="background-image:url('${r.authorAvatar}')"></div>` : `<div class="review-avatar" style="background:${r.avatarColor}">${r.authorName.charAt(0).toUpperCase()}</div>`;
+    const avatar = r.authorAvatar ? `<div class="review-avatar" style="background-image:url('${afyaUrl(r.authorAvatar)}')"></div>` : `<div class="review-avatar" style="background:${r.avatarColor}">${afyaEsc(r.authorName.charAt(0).toUpperCase())}</div>`;
     const date = new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     const stars = [1,2,3,4,5].map(n => '<span class="' + (n<=r.stars?'star-f':'star-e') + '">★</span>').join('');
     let badges = '';
@@ -510,7 +510,7 @@ function renderReviewsList() {
 
 function replyHtml(rep) {
   const role = rep.profiles?.role;
-  const name = rep.profiles?.first_name || rep.profiles?.email?.split('@')[0] || 'User';
+  const name = rep.profiles?.first_name || 'User';
   const date = new Date(rep.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   let roleClass = '', roleLabel = '';
   if (role === 'super_admin') { roleClass = 'role-super'; roleLabel = '<span class="reply-role super">👑 SUPER ADMIN</span>'; }
@@ -551,12 +551,7 @@ function addToSchedule() {
   openAddToModal('activity', activity.id, activity.name);
 }
 
-function escapeHtml(text) {
-  if (!text && text !== 0) return '';
-  const div = document.createElement('div');
-  div.textContent = String(text);
-  return div.innerHTML;
-}
+function escapeHtml(text) { return afyaEsc(text); }
 
 function toast(msg) {
   document.getElementById('toastMsg').textContent = msg;

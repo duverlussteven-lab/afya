@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="i18n.js" defer></script>
 <style>
@@ -157,6 +158,8 @@ textarea{min-height:140px;resize:vertical;font-family:var(--body)}
   </div>
 
   <form id="contactForm" class="form-grid" novalidate>
+    <!-- Piège à robots : invisible pour les humains -->
+    <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><input type="text" id="hpField" name="hp_field" tabindex="-1" autocomplete="off"></div>
     <div class="form-row">
       <div>
         <label for="name" data-i18n="contact_name">Name</label>
@@ -220,11 +223,11 @@ async function prefillFromProfile() {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return;
     currentUser = user;
-    const { data: profile } = await sb.from('profiles').select('first_name, last_name, email').eq('id', user.id).single();
+    const { data: profile } = await sb.from('profiles').select('first_name, email').eq('id', user.id).single();
     const nameEl = document.getElementById('name');
     const emailEl = document.getElementById('email');
     if (profile) {
-      const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim();
+      const fullName = (profile.first_name || '').trim();
       if (fullName && !nameEl.value) nameEl.value = fullName;
       if ((profile.email || user.email) && !emailEl.value) emailEl.value = profile.email || user.email;
     } else if (user.email && !emailEl.value) {
@@ -248,6 +251,13 @@ async function handleSubmit(e) {
   if (!emailOk) { errorEl.textContent = (typeof t === 'function' ? t('contact_err_email') : '') || 'Please enter a valid email.'; errorEl.classList.add('show'); return; }
   if (!subject) { errorEl.textContent = (typeof t === 'function' ? t('contact_err_subject') : '') || 'Please choose a subject.'; errorEl.classList.add('show'); return; }
   if (!message || message.length < 10) { errorEl.textContent = (typeof t === 'function' ? t('contact_err_message') : '') || 'Please write a message of at least 10 characters.'; errorEl.classList.add('show'); return; }
+
+  // Un robot a rempli le champ caché : on fait semblant d'avoir envoyé.
+  if (document.getElementById("hpField").value) {
+    document.getElementById('contactForm').style.display = 'none';
+    document.getElementById('successMsg').classList.add('show');
+    return;
+  }
 
   btn.disabled = true;
   const originalLabel = btn.textContent;

@@ -170,7 +170,7 @@
       html += `<div class="ato-divider-label">📅 Add to a program</div>`;
       userPrograms.forEach(p => {
         const inProgram = programItemsMap[p.id];
-        const cityLabel = p.city ? `${p.city} · ` : '';
+        const cityLabel = p.city ? `${afyaEsc(p.city)} · ` : '';
         const datesLabel = p.start_date ? `${formatDate(p.start_date)}${p.end_date ? ' → ' + formatDate(p.end_date) : ''}` : 'No dates';
         html += `
           <button class="ato-option" onclick="addToProgram('${p.id}', '${escapeAttr(p.name)}')" ${inProgram ? 'disabled' : ''}>
@@ -370,15 +370,10 @@
   window.loadOptions = loadOptions;
 
   // ═══ Helpers ═══
-  function escapeHtml(text) {
-    if (!text && text !== 0) return '';
-    const div = document.createElement('div');
-    div.textContent = String(text);
-    return div.innerHTML;
-  }
+  function escapeHtml(text) { return afyaEsc(text); }
 
   function escapeAttr(text) {
-    return String(text || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    return afyaJsArg(text);
   }
 
   function formatDate(d) {

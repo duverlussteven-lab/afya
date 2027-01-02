@@ -1,0 +1,5 @@
+# Fichiers de travail : jamais publiés sur le site
+supabase/
+scripts/
+*.stale-*
+*-BACKUP.html

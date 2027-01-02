@@ -638,6 +638,7 @@ input:focus, select:focus, textarea:focus{outline:none !important;box-shadow:0 0
 [data-theme="dark"] .leaflet-marker-icon{filter:invert(.92) hue-rotate(180deg)}
 [data-theme="dark"] .leaflet-popup-content-wrapper,[data-theme="dark"] .leaflet-popup-tip{filter:invert(.92) hue-rotate(180deg)}
 </style>
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="city-autocomplete.js"></script>
 <script src="i18n.js" defer></script>
@@ -1122,7 +1123,7 @@ async function sendForgotPassword() {
     return;
   }
 
-  successEl.innerHTML = `✅ Email sent to <strong>${email}</strong>. Check your inbox and spam folder.`;
+  successEl.innerHTML = `✅ Email sent to <strong>${afyaEsc(email)}</strong>. Check your inbox and spam folder.`;
   successEl.style.display = 'block';
 }
 
@@ -1847,8 +1848,8 @@ async function generate(){
       }
 
       document.getElementById('resTitle').innerHTML = multi
-        ? `Your Trip to <em>${cityName}</em>`
-        : `Your Day in <em>${cityName}</em>`;
+        ? `Your Trip to <em>${afyaEsc(cityName)}</em>`
+        : `Your Day in <em>${afyaEsc(cityName)}</em>`;
 
       // En mode multi : on vérifie qu'au moins un jour a du contenu
       const hasContent = multi
@@ -1879,7 +1880,7 @@ async function generate(){
       }
     } catch(e){
       console.error('AfyaAI error:', e);
-      document.getElementById('resTitle').innerHTML = `Your Day in <em>${cityName}</em>`;
+      document.getElementById('resTitle').innerHTML = `Your Day in <em>${afyaEsc(cityName)}</em>`;
       document.getElementById('aiSummary').textContent = '';
       document.getElementById('aiSumLabel').textContent = '';
       document.getElementById('priceBreakdown').style.display='none';document.getElementById('timeline').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink3)"><div style="font-size:40px;margin-bottom:14px">⚠️</div><div style="font-size:14px">An error occurred. Please try again.</div></div>';
@@ -1957,7 +1958,7 @@ async function _loadUserLocations(){
     window._userLocations = data;
     if (picker) {
       picker.innerHTML = '<option value="">— Custom address —</option>' +
-        data.map(l => '<option value="' + l.id + '">' + (l.emoji || '📍') + ' ' + _escapeHtml(l.label) + ' — ' + _escapeHtml(l.address) + (l.is_default ? ' (default)' : '') + '</option>').join('');
+        data.map(l => '<option value="' + l.id + '">' + _escapeHtml(l.emoji || '📍') + ' ' + _escapeHtml(l.label) + ' — ' + _escapeHtml(l.address) + (l.is_default ? ' (default)' : '') + '</option>').join('');
       picker.style.display = 'block';
       // Pré-remplir avec la locale par défaut
       const def = data.find(l => l.is_default) || data[0];
@@ -2182,13 +2183,13 @@ function renderActivities(){
   document.getElementById('actGrid').innerHTML = list.map(x=>`
     <a href="activity.html?id=${x.id}" style="text-decoration:none;color:inherit;display:block"><div class="act-card">
       ${x.photoUrl
-        ? `<div class="act-img" style="background-image:url(${x.photoUrl});background-size:cover;background-position:center"></div>`
-        : `<div class="act-img" style="background:${x.bg}">${x.emoji}</div>`
+        ? `<div class="act-img" style="background-image:url(${afyaUrl(x.photoUrl)});background-size:cover;background-position:center"></div>`
+        : `<div class="act-img" style="background:${afyaEsc(x.bg)}">${afyaEsc(x.emoji)}</div>`
       }
       <div class="act-body">
-        <div class="act-tag">${x.tag}</div>
-        <div class="act-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
-        <div class="act-desc">${x.desc}</div>
+        <div class="act-tag">${afyaEsc(x.tag)}</div>
+        <div class="act-name">${afyaEsc(x.name)} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
+        <div class="act-desc">${afyaEsc(x.desc)}</div>
         <div class="act-meta">
           ${x.reviews > 0
   ? `<div class="r-stars-row">${[1,2,3,4,5].map(n=>`<span class="r-star-${n<=Math.floor(x.rating)?'f':'e'}">★</span>`).join('')}<span class="r-score">${x.rating}</span><span class="r-count">(${x.reviews.toLocaleString()})</span></div>`
@@ -2197,16 +2198,16 @@ function renderActivities(){
           <div class="act-price">${x.price===0?'Free':'$'+x.price}${x.priceVerified ? ' <span style="color:var(--green);font-size:9px;margin-left:2px">✓</span>' : ''}</div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px">
-          <button class="act-add-btn" onclick="event.stopPropagation();openAddToModal('activity', '${x.id}', '${x.name.replace(/'/g,"\\'")}');return false" style="flex:1">+ Add to schedule</button>
+          <button class="act-add-btn" onclick="event.stopPropagation();openAddToModal('activity', '${x.id}', '${afyaJsArg(x.name)}');return false" style="flex:1">+ Add to schedule</button>
           ${x.websiteUrl
-            ? `<a href="${x.websiteUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="padding:10px 14px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:4px;transition:all .2s" onmouseover="this.style.background='var(--sage)';this.style.color='white';this.style.borderColor='var(--sage)'" onmouseout="this.style.background='var(--bg2)';this.style.color='var(--ink)';this.style.borderColor='var(--border)'">Visit ↗</a>`
+            ? `<a href="${afyaUrl(x.websiteUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="padding:10px 14px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:4px;transition:all .2s" onmouseover="this.style.background='var(--sage)';this.style.color='white';this.style.borderColor='var(--sage)'" onmouseout="this.style.background='var(--bg2)';this.style.color='var(--ink)';this.style.borderColor='var(--border)'">Visit ↗</a>`
             : ''
           }
         </div>
         ${x.showExternalLinks && (x.googleMapsUrl || x.tripadvisorUrl) ? `
           <div class="external-links">
-            ${x.googleMapsUrl ? `<a href="${x.googleMapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
-            ${x.tripadvisorUrl ? `<a href="${x.tripadvisorUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
+            ${x.googleMapsUrl ? `<a href="${afyaUrl(x.googleMapsUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
+            ${x.tripadvisorUrl ? `<a href="${afyaUrl(x.tripadvisorUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
           </div>
         ` : ''}
       </div>
@@ -2296,32 +2297,32 @@ function filterRestos(){
   document.getElementById('restoGrid').innerHTML = list.map(x=>`
     <a href="restaurant.html?id=${x.id}" style="text-decoration:none;color:inherit;display:block"><div class="resto-card">
       ${x.photoUrl
-        ? `<div class="resto-img" style="background-image:url(${x.photoUrl});background-size:cover;background-position:center"></div>`
-        : `<div class="resto-img" style="background:${x.bg}">${x.emoji}</div>`
+        ? `<div class="resto-img" style="background-image:url(${afyaUrl(x.photoUrl)});background-size:cover;background-position:center"></div>`
+        : `<div class="resto-img" style="background:${afyaEsc(x.bg)}">${afyaEsc(x.emoji)}</div>`
       }
       <div class="resto-body">
-        <div class="resto-name">${x.name} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
-        <div class="resto-cuisine">${x.cuisine}</div>
+        <div class="resto-name">${afyaEsc(x.name)} ${_openNowBadge(x.openingHours, x.minArrivalBeforeClose)} ${x._chainCount > 1 ? '<span class="browse-chain-badge" title="Multiple locations available — click to see them all">🔗 ' + x._chainCount + ' adresses</span>' : ''}</div>
+        <div class="resto-cuisine">${afyaEsc(x.cuisine)}</div>
         ${x.reviews > 0
   ? `<div class="r-stars-row">${[1,2,3,4,5].map(n=>`<span class="r-star-${n<=Math.floor(x.rating)?'f':'e'}">★</span>`).join('')}<span class="r-score">${x.rating}</span><span class="r-count">(${x.reviews.toLocaleString()})</span></div>`
   : `<div class="r-stars-row" style="opacity:.5;font-family:var(--ui);font-size:11px;color:var(--ink3);font-style:italic">Be the first to review</div>`
 }
         <div class="resto-meta">
-          <span class="resto-dist" title="${x.address ? escapeHtml(x.address + (x.postalCode ? ', ' + x.postalCode : '') + (x.city ? ', ' + x.city : '') + (x.country ? ', ' + x.country : '')) : 'No address'}">📍 ${x.address ? (x.address.length > 25 ? x.address.substring(0, 25) + '...' : x.address) : x.dist + 'km'}</span>
+          <span class="resto-dist" title="${x.address ? escapeHtml(x.address + (x.postalCode ? ', ' + x.postalCode : '') + (x.city ? ', ' + x.city : '') + (x.country ? ', ' + x.country : '')) : 'No address'}">📍 ${x.address ? afyaEsc(x.address.length > 25 ? x.address.substring(0, 25) + '...' : x.address) : x.dist + 'km'}</span>
           <span class="resto-price">$${x.priceMin}–$${x.priceMax}${x.priceVerified ? ' <span style="color:var(--green);font-size:9px;margin-left:2px">✓</span>' : ''}</span>
         </div>
-        <div class="resto-review-snip"><div class="resto-review-snip-text">"${x.topReview.text}"</div><div class="resto-review-snip-by">— ${x.topReview.by}</div></div>
+        <div class="resto-review-snip"><div class="resto-review-snip-text">"${afyaEsc(x.topReview.text)}"</div><div class="resto-review-snip-by">— ${afyaEsc(x.topReview.by)}</div></div>
         <div style="display:flex;gap:8px;margin-top:12px">
-          <button class="resto-add-btn" onclick="event.stopPropagation();openAddToModal('restaurant', '${x.id}', '${x.name.replace(/'/g,"\\'")}');return false" style="flex:1">+ Add to schedule</button>
+          <button class="resto-add-btn" onclick="event.stopPropagation();openAddToModal('restaurant', '${x.id}', '${afyaJsArg(x.name)}');return false" style="flex:1">+ Add to schedule</button>
           ${x.websiteUrl
-            ? `<a href="${x.websiteUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="padding:10px 14px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:4px;transition:all .2s" onmouseover="this.style.background='var(--sage)';this.style.color='white';this.style.borderColor='var(--sage)'" onmouseout="this.style.background='var(--bg2)';this.style.color='var(--ink)';this.style.borderColor='var(--border)'">Visit ↗</a>`
+            ? `<a href="${afyaUrl(x.websiteUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="padding:10px 14px;background:var(--bg2);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:4px;transition:all .2s" onmouseover="this.style.background='var(--sage)';this.style.color='white';this.style.borderColor='var(--sage)'" onmouseout="this.style.background='var(--bg2)';this.style.color='var(--ink)';this.style.borderColor='var(--border)'">Visit ↗</a>`
             : ''
           }
         </div>
         ${x.showExternalLinks && (x.googleMapsUrl || x.tripadvisorUrl) ? `
           <div class="external-links">
-            ${x.googleMapsUrl ? `<a href="${x.googleMapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
-            ${x.tripadvisorUrl ? `<a href="${x.tripadvisorUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
+            ${x.googleMapsUrl ? `<a href="${afyaUrl(x.googleMapsUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link google" title="View on Google Maps">🗺️</a>` : ''}
+            ${x.tripadvisorUrl ? `<a href="${afyaUrl(x.tripadvisorUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="ext-link tripadvisor" title="View on Tripadvisor">📋</a>` : ''}
           </div>
         ` : ''}
       </div>
@@ -2369,11 +2370,7 @@ async function loadReviewsFromSupabase() {
     const userIds = [...new Set(allSupabaseReviews.map(r => r.user_id).filter(Boolean))];
     let profilesMap = {};
     if (userIds.length > 0) {
-      const { data: profiles } = await sb
-        .from('profiles')
-        .select('id, first_name, email, avatar_url')
-        .in('id', userIds);
-      (profiles || []).forEach(p => { profilesMap[p.id] = p; });
+      profilesMap = await afyaGetProfiles(sb, userIds);
     }
     
     // 4) Charger toutes les replies des avis chargés
@@ -2382,15 +2379,15 @@ async function loadReviewsFromSupabase() {
     if (reviewIds.length > 0) {
       const { data: replies } = await sb
         .from('review_replies')
-        .select('*, profiles:author_id(id, first_name, email, role, avatar_url)')
+        .select('*')
         .in('review_id', reviewIds);
-      allRepliesData = replies || [];
+      allRepliesData = await afyaWithProfiles(sb, replies);
     }
     
     // 5) Transformer en format compatible avec le rendu existant
     const afyaReviews = allSupabaseReviews.map(r => {
       const profile = profilesMap[r.user_id];
-      const name = profile?.first_name || profile?.email?.split('@')[0] || 'Anonymous';
+      const name = profile?.first_name || 'Anonymous';
       const reviewReplies = allRepliesData.filter(rep => rep.review_id === r.id);
       return {
         id: r.id,
@@ -2465,14 +2462,14 @@ async function loadRestosAndActsForReviewForm() {
   if (allRestosForReviews.length > 0) {
     html += '<optgroup label="🍽️ Restaurants">';
     allRestosForReviews.forEach(r => {
-      html += `<option value="resto:${r.id}">${r.emoji||'🍽️'} ${r.name}</option>`;
+      html += `<option value="resto:${r.id}">${afyaEsc(r.emoji||'🍽️')} ${afyaEsc(r.name)}</option>`;
     });
     html += '</optgroup>';
   }
   if (allActivitiesForReviews.length > 0) {
     html += '<optgroup label="🎯 Activities">';
     allActivitiesForReviews.forEach(a => {
-      html += `<option value="act:${a.id}">${a.emoji||'🎯'} ${a.name}</option>`;
+      html += `<option value="act:${a.id}">${afyaEsc(a.emoji||'🎯')} ${afyaEsc(a.name)}</option>`;
     });
     html += '</optgroup>';
   }
@@ -2631,12 +2628,7 @@ async function markAllNotificationsRead() {
   toast('✅ All notifications marked as read');
 }
 
-function escapeHtml(text) {
-  if (!text && text !== 0) return '';
-  const div = document.createElement('div');
-  div.textContent = String(text);
-  return div.innerHTML;
-}
+function escapeHtml(text) { return afyaEsc(text); }
 
 // Click outside pour fermer le dropdown de notifications
 document.addEventListener('click', (e) => {
@@ -2697,9 +2689,9 @@ function renderReviews(filter='all', page=1){
     
     // Avatar
     const avatarStyle = r.avatarUrl 
-      ? `background-image:url('${r.avatarUrl}');background-size:cover;background-position:center` 
+      ? `background-image:url('${afyaUrl(r.avatarUrl)}');background-size:cover;background-position:center` 
       : `background:${r.color}`;
-    const avatarContent = r.avatarUrl ? '' : r.avatar;
+    const avatarContent = r.avatarUrl ? '' : afyaEsc(r.avatar);
     
     // Replies (uniquement pour les avis AFYA Supabase)
     let repliesHtml = '';
@@ -2712,7 +2704,7 @@ function renderReviews(filter='all', page=1){
       if (replies.length > 0) {
         repliesContent = '<div class="rc-replies-list">' + replies.map(rep => {
           const role = rep.profiles?.role;
-          const name = rep.profiles?.first_name || rep.profiles?.email?.split('@')[0] || 'User';
+          const name = rep.profiles?.first_name || 'User';
           const repDate = new Date(rep.created_at).toLocaleDateString('en-US', { month:'short', day:'numeric' });
           let roleClass = '';
           let roleLabel = '';
@@ -2764,19 +2756,19 @@ function renderReviews(filter='all', page=1){
         <div class="rc-user">
           <div class="rc-avatar" style="${avatarStyle}">${avatarContent}</div>
           <div>
-            <div class="rc-name">${r.name}${badges}</div>
-            <div class="rc-meta">${r.city || ''} ${r.city ? '·' : ''} ${r.trip}</div>
+            <div class="rc-name">${afyaEsc(r.name)}${badges}</div>
+            <div class="rc-meta">${afyaEsc(r.city || '')} ${r.city ? '·' : ''} ${afyaEsc(r.trip)}</div>
           </div>
         </div>
         <div>${labels[r.source]||''}</div>
       </div>
       <div class="rc-stars">${starsHtml(r.stars)}</div>
-      <div class="rc-title">${r.title}</div>
-      <div class="rc-body">${r.body}</div>
+      <div class="rc-title">${afyaEsc(r.title)}</div>
+      <div class="rc-body">${afyaEsc(r.body)}</div>
       <div class="rc-footer">
         <div class="rc-date">${r.date}</div>
         <div style="display:flex;align-items:center;gap:8px">
-          <span class="rc-trip">${r.trip}</span>
+          <span class="rc-trip">${afyaEsc(r.trip)}</span>
           <button class="rc-helpful" onclick="markHelpful('${r.id}',this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14z"/></svg>Helpful (${r.helpful})</button>
         </div>
       </div>
@@ -2964,7 +2956,7 @@ async function _loadUserHotels(){
     if (!data || data.length === 0) { picker.style.display='none'; return; }
     picker.style.display = '';
     picker.innerHTML = '<option value="">Choose a saved hotel, or type a new one below…</option>' +
-      data.map(h => '<option value="'+h.id+'">🏨 '+h.name+(h.is_default ? ' (default)' : '')+'</option>').join('');
+      data.map(h => '<option value="'+h.id+'">🏨 '+afyaEsc(h.name)+(h.is_default ? ' (default)' : '')+'</option>').join('');
     const def = data.find(h => h.is_default);
     if (def) {
       picker.value = def.id;
@@ -3069,7 +3061,7 @@ function _showPreShareModal(defaultTitle, city, result) {
     '  <div style="font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:10px">Share this plan</div>' +
     '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:20px"><em>Ready to share</em></h2>' +
     '  <label style="display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px">Title</label>' +
-    '  <input id="preShareTitle" type="text" value="' + defaultTitle.replace(/"/g,'&quot;') + '" maxlength="120" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-family:var(--ui);font-size:13px;background:var(--bg2);color:var(--ink);margin-bottom:20px"/>' +
+    '  <input id="preShareTitle" type="text" value="' + afyaEsc(defaultTitle) + '" maxlength="120" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-family:var(--ui);font-size:13px;background:var(--bg2);color:var(--ink);margin-bottom:20px"/>' +
     '  <label style="display:block;font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px">Link expires in</label>' +
     '  <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap">' +
     '    <label class="exp-opt"><input type="radio" name="preShareExp" value="0" checked style="margin-right:6px">Never</label>' +
@@ -3114,14 +3106,14 @@ async function _submitShare() {
     user = u;
     if (user) {
       const { data: prof } = await sb.from('profiles').select('first_name').eq('id', user.id).maybeSingle();
-      authorName = prof?.first_name || user.email?.split('@')[0] || null;
+      authorName = prof?.first_name || null;
     }
   } catch(e) {}
 
   // Génère un slug unique (retry 3x)
   let slug = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const candidate = _generateSlug(8);
+    const candidate = _generateSlug(16);
     const { data: existing } = await sb.from('shared_plans').select('slug').eq('slug', candidate).maybeSingle();
     if (!existing) { slug = candidate; break; }
   }
@@ -3134,7 +3126,7 @@ async function _submitShare() {
     title,
     city: ctx.city,
     is_multiday: !!ctx.result.multiDay,
-    payload: ctx.result,
+    payload: afyaSharePayload(ctx.result),
     expires_at
   });
   if (error) { toast('Share failed: ' + error.message); return; }
@@ -3155,7 +3147,7 @@ function _showShareModal(url, title, expiresAt) {
     '<div style="background:var(--sur);border-radius:20px;padding:36px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative">' +
     '  <button onclick="document.getElementById(\'shareModal\').remove()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:24px;color:var(--ink3);cursor:pointer;line-height:1">×</button>' +
     '  <div style="font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--sage);margin-bottom:10px">Your plan is ready to share</div>' +
-    '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:8px"><em>' + title + '</em></h2>' +
+    '  <h2 style="font-family:var(--disp);font-size:28px;font-weight:400;color:var(--ink);margin-bottom:8px"><em>' + afyaEsc(title) + '</em></h2>' +
     '  <p style="color:var(--ink3);font-size:13px;margin-bottom:12px">Anyone with this link can see the plan. No account needed.</p>' +
     (expiresAt ? ('  <p style="color:var(--gold);font-size:12px;margin-bottom:16px;font-family:var(--ui);font-weight:600">⏱ Expires on ' + new Date(expiresAt).toLocaleDateString() + '</p>') : '  <p style="color:var(--ink3);font-size:12px;margin-bottom:16px;font-family:var(--ui)">⏱ Never expires</p>') +
     '  <div style="display:flex;gap:8px;margin-bottom:16px">' +

@@ -59,7 +59,7 @@
     if (legendEl) {
       legendEl.innerHTML = daySets.map((ds, i) => {
         const c = DAY_COLORS[i % DAY_COLORS.length];
-        return '<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;background:' + c + ';border-radius:50%"></span>' + ds.label + '</span>';
+        return '<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;background:' + c + ';border-radius:50%"></span>' + afyaEsc(ds.label) + '</span>';
       }).join('');
     }
 
@@ -72,9 +72,9 @@
         latlngs.push(ll);
         allLatLngs.push(ll);
         const marker = L.marker(ll, { icon: _makeIcon(i + 1, color) }).addTo(_planMap);
-        const safeName = (item.name || '').replace(/[<>]/g, '');
-        const hours = item.startTime && item.endTime ? ('<div style="font-size:11px;color:#6B8A9A;margin-top:3px">' + item.startTime + ' → ' + item.endTime + '</div>') : '';
-        const dayBadge = daySets.length > 1 ? '<div style="font-size:10px;color:' + color + ';font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">' + ds.label + '</div>' : '';
+        const safeName = afyaEsc(item.name || '');
+        const hours = item.startTime && item.endTime ? ('<div style="font-size:11px;color:#6B8A9A;margin-top:3px">' + afyaEsc(item.startTime) + ' → ' + afyaEsc(item.endTime) + '</div>') : '';
+        const dayBadge = daySets.length > 1 ? '<div style="font-size:10px;color:' + color + ';font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">' + afyaEsc(ds.label) + '</div>' : '';
         marker.bindPopup(dayBadge + '<div style="font-family:Syne,sans-serif;font-weight:700;font-size:13px">' + safeName + '</div>' + hours);
         _layers.push(marker);
       });

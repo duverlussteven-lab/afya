@@ -192,6 +192,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14p
   .stats-row{grid-template-columns:1fr 1fr}
 }
 </style>
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="admin-shared.js"></script>
 <script src="i18n.js" defer></script>
@@ -344,8 +345,8 @@ function userCard(u) {
   const isYou = u.id === currentUserId;
   const isFounder = u.id === FOUNDER_ID;
   const avatar = u.avatar_url
-    ? `<div class="user-avatar" style="background-image:url('${u.avatar_url}')"></div>`
-    : `<div class="user-avatar">${(u.first_name || u.email || 'U').charAt(0).toUpperCase()}</div>`;
+    ? `<div class="user-avatar" style="background-image:url('${afyaUrl(u.avatar_url)}')"></div>`
+    : `<div class="user-avatar">${afyaEsc((u.first_name || u.email || 'U').charAt(0).toUpperCase())}</div>`;
   const date = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   return `
@@ -354,11 +355,11 @@ function userCard(u) {
         ${avatar}
         <div class="user-info">
           <div class="user-name">
-            ${u.first_name || 'No name'}
+            ${afyaEsc(u.first_name || 'No name')}
             ${isYou ? '<span class="badge-you">YOU</span>' : ''}
             ${isFounder ? '<span class="badge-founder">👑 FOUNDER</span>' : ''}
           </div>
-          <div class="user-email">${u.email || 'No email'}</div>
+          <div class="user-email">${afyaEsc(u.email || 'No email')}</div>
           <div class="user-meta">
             <span class="role-badge role-${u.role}">${getRoleLabel(u.role)}</span>
             <span>📅 ${date}</span>
@@ -474,7 +475,7 @@ function confirmAction(type, userId, newRole, label) {
     icon.textContent = '🗑️';
     icon.className = 'modal-icon';
     title.textContent = 'Delete user?';
-    message.innerHTML = `Are you sure you want to delete <strong>${user.first_name || user.email}</strong>?<br><br>This action <strong>cannot be undone</strong>.`;
+    message.innerHTML = `Are you sure you want to delete <strong>${afyaEsc(user.first_name || user.email)}</strong>?<br><br>This action <strong>cannot be undone</strong>.`;
     btn.textContent = 'Delete';
     btn.className = 'btn btn-confirm';
   } else if (type === 'promote') {
@@ -482,7 +483,7 @@ function confirmAction(type, userId, newRole, label) {
     icon.textContent = isPromotion ? '⬇️' : '⬆️';
     icon.className = 'modal-icon info';
     title.textContent = label.replace('Promote to', '⬆️ Promote to').replace('Demote to', '⬇️ Demote to');
-    message.innerHTML = `Change <strong>${user.first_name || user.email}</strong>'s role to <strong>${getRoleLabel(newRole)}</strong>?`;
+    message.innerHTML = `Change <strong>${afyaEsc(user.first_name || user.email)}</strong>'s role to <strong>${getRoleLabel(newRole)}</strong>?`;
     btn.textContent = 'Confirm';
     btn.className = 'btn btn-confirm success';
   }

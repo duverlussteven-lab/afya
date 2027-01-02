@@ -51,8 +51,8 @@ function afyaBuildSidebar(profile, activePage) {
   const displayName = profile.first_name || profile.email?.split('@')[0] || 'User';
   const roleInfo = AFYA_ROLES[role] || AFYA_ROLES.user;
   const avatarHtml = profile.avatar_url
-    ? `<div class="afya-sb-avatar" style="background-image:url('${profile.avatar_url}')"></div>`
-    : `<div class="afya-sb-avatar">${displayName.charAt(0).toUpperCase()}</div>`;
+    ? `<div class="afya-sb-avatar" style="background-image:url('${afyaUrl(profile.avatar_url)}')"></div>`
+    : `<div class="afya-sb-avatar">${afyaEsc(displayName.charAt(0).toUpperCase())}</div>`;
 
   const link = (href, icon, label, page) => {
     const active = page === activePage ? ' active' : '';
@@ -121,7 +121,7 @@ function afyaBuildSidebar(profile, activePage) {
         ${avatarHtml}
         <div class="afya-sb-user-info">
           <div class="afya-sb-name">
-            ${displayName}
+            ${afyaEsc(displayName)}
             ${isFounder ? '<span class="afya-sb-founder">👑</span>' : ''}
           </div>
           <div class="afya-sb-role" style="color:${roleInfo.color}">${roleInfo.label}</div>

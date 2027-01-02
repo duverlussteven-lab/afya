@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="afya-security.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="admin-shared.js"></script>
 <style>
@@ -407,11 +408,7 @@ async function loadSuggestions() {
   
   let profilesMap = {};
   if (allIds.length > 0) {
-    const { data: profiles } = await sb
-      .from('profiles')
-      .select('id, first_name, email, role')
-      .in('id', allIds);
-    (profiles || []).forEach(p => { profilesMap[p.id] = p; });
+    profilesMap = await afyaGetProfiles(sb, allIds, true);
   }
 
   allSuggestions = (data || []).map(s => ({
@@ -509,8 +506,8 @@ function suggestionCard(s) {
   const roleCls = { super_admin: 'super', admin: 'admin', moderator: 'mod', user: '' }[authorRole];
 
   const photo = s.photo_url
-    ? `<div class="sug-photo" style="background-image:url('${s.photo_url}')"></div>`
-    : `<div class="sug-photo">${s.emoji || (s.type === 'restaurant' ? '🍽️' : '🎯')}</div>`;
+    ? `<div class="sug-photo" style="background-image:url('${afyaUrl(s.photo_url)}')"></div>`
+    : `<div class="sug-photo">${afyaEsc(s.emoji || (s.type === 'restaurant' ? '🍽️' : '🎯'))}</div>`;
 
   const date = new Date(s.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -522,7 +519,7 @@ function suggestionCard(s) {
         ${s.cuisine ? `<div class="sug-detail-item"><div class="sug-detail-label">Cuisine</div><div class="sug-detail-value">${escapeHtml(s.cuisine)}</div></div>` : ''}
         ${(s.price_min || s.price_max) ? `<div class="sug-detail-item"><div class="sug-detail-label">Price range</div><div class="sug-detail-value">$${s.price_min || '?'} – $${s.price_max || '?'}</div></div>` : ''}
         ${s.distance_km ? `<div class="sug-detail-item"><div class="sug-detail-label">Distance</div><div class="sug-detail-value">${s.distance_km} km</div></div>` : ''}
-        ${s.website_url ? `<div class="sug-detail-item"><div class="sug-detail-label">Website</div><div class="sug-detail-value"><a href="${s.website_url}" target="_blank" style="color:var(--sage)">View ↗</a></div></div>` : ''}
+        ${s.website_url ? `<div class="sug-detail-item"><div class="sug-detail-label">Website</div><div class="sug-detail-value"><a href="${afyaUrl(s.website_url)}" target="_blank" style="color:var(--sage)">View ↗</a></div></div>` : ''}
       </div>
     `;
   } else {
@@ -530,7 +527,7 @@ function suggestionCard(s) {
       <div class="sug-details">
         ${s.tag ? `<div class="sug-detail-item"><div class="sug-detail-label">Tag</div><div class="sug-detail-value">${escapeHtml(s.tag)}</div></div>` : ''}
         ${s.price !== null && s.price !== undefined ? `<div class="sug-detail-item"><div class="sug-detail-label">Price</div><div class="sug-detail-value">${s.price == 0 ? 'Free 🆓' : '$' + s.price}</div></div>` : ''}
-        ${s.website_url ? `<div class="sug-detail-item"><div class="sug-detail-label">Website</div><div class="sug-detail-value"><a href="${s.website_url}" target="_blank" style="color:var(--sage)">View ↗</a></div></div>` : ''}
+        ${s.website_url ? `<div class="sug-detail-item"><div class="sug-detail-label">Website</div><div class="sug-detail-value"><a href="${afyaUrl(s.website_url)}" target="_blank" style="color:var(--sage)">View ↗</a></div></div>` : ''}
       </div>
     `;
   }
@@ -538,7 +535,7 @@ function suggestionCard(s) {
   // Notes du moderator
   const notesHtml = s.notes ? `
     <div class="sug-notes">
-      <div class="sug-notes-label">📝 Note from ${authorName}</div>
+      <div class="sug-notes-label">📝 Note from ${afyaEsc(authorName)}</div>
       <div>${escapeHtml(s.notes)}</div>
     </div>
   ` : '';
@@ -553,7 +550,7 @@ function suggestionCard(s) {
 
   // Notice d'édition par admin
   const editedNotice = s.last_edited_by && s.editor ? `
-    <div class="sug-edited-notice">✏️ Edited by ${s.editor.first_name || 'Admin'} on ${new Date(s.last_edited_at).toLocaleDateString()}</div>
+    <div class="sug-edited-notice">✏️ Edited by ${afyaEsc(s.editor.first_name || 'Admin')} on ${new Date(s.last_edited_at).toLocaleDateString()}</div>
   ` : '';
 
   // Status
@@ -874,12 +871,7 @@ async function executeAction() {
 }
 
 // ═══ UTILS ═══
-function escapeHtml(text) {
-  if (!text && text !== 0) return '';
-  const div = document.createElement('div');
-  div.textContent = String(text);
-  return div.innerHTML;
-}
+function escapeHtml(text) { return afyaEsc(text); }
 
 function toast(msg) {
   document.getElementById('toastMsg').textContent = msg;

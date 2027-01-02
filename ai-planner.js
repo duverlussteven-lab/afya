@@ -939,9 +939,9 @@
       totalCost += itemCost;
       const price    = _getPrice(item);
       const rating   = item.rating ? `⭐ ${parseFloat(item.rating).toFixed(1)}` : '';
-      const desc     = (item.description || item.desc || '').replace(/'/g, '&#39;');
+      const desc     = afyaEsc(item.description || item.desc || '');
       const hoursNote = item.hoursUnverified ? '<span style="font-size:10px;color:#F5A623;margin-left:6px">⚠ Hours not verified</span>' : '';
-      const safeName  = (item.name || '').replace(/'/g, "\\'");
+      const safeName  = afyaJsArg(item.name || '');
 
       var priceHtml;
       if (itemCost === 0) {
@@ -966,12 +966,12 @@
         </div>
         <div style="flex:1">
           <div class="tl-card">
-            <div class="tl-emoji">${_getEmoji(item)}</div>
+            <div class="tl-emoji">${afyaEsc(_getEmoji(item))}</div>
             <div class="tl-info">
-              <div class="tl-name">${item.name || ''}${hoursNote}${item._chain_count > 1 ? ' <span class="tl-chain-badge" title="This place has ' + item._chain_count + ' locations in the area. We picked the closest one to you.">🔗 1 of ' + item._chain_count + '</span>' : ''}</div>
-              <div class="tl-desc">${item._chain_count > 1 && item.address ? '<span style="color:var(--ink3);font-size:11px">📍 ' + item.address + '</span> · ' : ''}${desc ? desc + ' · ' : ''}${rating ? rating + ' · ' : ''}<span>Until ${item.endTime}</span></div>
+              <div class="tl-name">${afyaEsc(item.name || '')}${hoursNote}${item._chain_count > 1 ? ' <span class="tl-chain-badge" title="This place has ' + item._chain_count + ' locations in the area. We picked the closest one to you.">🔗 1 of ' + item._chain_count + '</span>' : ''}</div>
+              <div class="tl-desc">${item._chain_count > 1 && item.address ? '<span style="color:var(--ink3);font-size:11px">📍 ' + afyaEsc(item.address) + '</span> · ' : ''}${desc ? desc + ' · ' : ''}${rating ? rating + ' · ' : ''}<span>Until ${item.endTime}</span></div>
             </div>
-            <div class="tl-tag">${_getTag(item)}</div>
+            <div class="tl-tag">${afyaEsc(_getTag(item))}</div>
             ${priceHtml}
             <button class="add1-btn" onclick="addOne(this,'${safeName}')">+ Cal</button>
             <div class="added-badge">✓ Added</div>
@@ -1212,7 +1212,7 @@
       badge.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;background:var(--hazel-5,rgba(214,186,122,.1));border-left:3px solid var(--sage);border-radius:10px;font-family:var(--ui,sans-serif);font-size:12px;color:var(--ink2)';
       const emoji = sf.kind === 'hotel' ? '🏨' : '📍';
       const prefix = sf.kind === 'hotel' ? 'Starting from your hotel' : 'Starting from';
-      badge.innerHTML = '<span style="font-size:18px">' + emoji + '</span><span><strong>' + prefix + '</strong> · ' + (sf.name || '') + '</span>';
+      badge.innerHTML = '<span style="font-size:18px">' + emoji + '</span><span><strong>' + prefix + '</strong> · ' + afyaEsc(sf.name || '') + '</span>';
       tlEl.insertBefore(badge, tlEl.firstChild);
     },
     _helpers: {
